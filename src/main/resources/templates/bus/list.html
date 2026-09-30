@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý xe</title>
+</head>
+
+<body>
+
+<h1>Danh sách xe</h1>
+<a href="/buses/new">Thêm xe mới</a>
+
+<br><br>
+<table border="1">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Biển số</th>
+        <th>Tên xe</th>
+        <th>Số ghế</th>
+        <th>Thao tác</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="bus : ${buses}">
+        <td th:text="${bus.id}"></td>
+        <td th:text="${bus.licensePlate}"></td>
+        <td th:text="${bus.busName}"></td>
+        <td th:text="${bus.seatCount}"></td>
+        <td>
+            <a th:href="@{/buses/edit/{id}(id=${bus.id})}">
+                Sửa
+            </a>
+
+            |
+
+            <a th:href="@{/buses/delete/{id}(id=${bus.id})}"
+               onclick="return confirm('Bạn có chắc muốn xóa xe này?')">
+                Xóa
+            </a>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

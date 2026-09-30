@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Thông tin tuyến đường</title>
+</head>
+
+<body>
+
+<h1>Thông tin tuyến đường</h1>
+
+<form th:action="@{/routes/save}"
+      th:object="${route}"
+      method="post">
+
+    <input type="hidden" th:field="*{id}">
+
+    <div>
+        <label>Nơi đi:</label>
+        <input type="text" th:field="*{departure}">
+    </div>
+
+    <br>
+
+    <div>
+        <label>Nơi đến:</label>
+        <input type="text" th:field="*{destination}">
+    </div>
+
+    <br>
+
+    <div>
+        <label>Khoảng cách (km):</label>
+        <input type="number"
+               step="0.1"
+               th:field="*{distanceKm}">
+    </div>
+
+    <br>
+
+    <button type="submit">Lưu</button>
+
+</form>
+
+<br>
+
+<a href="/routes">Quay lại danh sách</a>
+
+</body>
+</html>

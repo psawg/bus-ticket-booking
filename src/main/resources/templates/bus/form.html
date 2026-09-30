@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Thêm xe</title>
+</head>
+
+<body>
+
+<h1>Thêm xe mới</h1>
+
+<form th:action="@{/buses/save}"
+      th:object="${bus}"
+      method="post">
+    <input type="hidden" th:field="*{id}">
+    <div>
+        <label>Biển số:</label>
+        <input type="text"
+               th:field="*{licensePlate}">
+    </div>
+
+    <br>
+
+    <div>
+        <label>Tên xe:</label>
+        <input type="text"
+               th:field="*{busName}">
+    </div>
+
+    <br>
+
+    <div>
+        <label>Số ghế:</label>
+        <input type="number"
+               th:field="*{seatCount}">
+    </div>
+
+    <br>
+
+    <button type="submit">Lưu xe</button>
+
+</form>
+
+<br>
+
+<a href="/buses">Quay lại danh sách</a>
+
+</body>
+</html>

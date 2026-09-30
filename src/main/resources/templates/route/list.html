@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý tuyến đường</title>
+</head>
+
+<body>
+
+<h1>Danh sách tuyến đường</h1>
+
+<a href="/routes/new">Thêm tuyến đường</a>
+
+<br><br>
+
+<table border="1">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Nơi đi</th>
+        <th>Nơi đến</th>
+        <th>Khoảng cách</th>
+        <th>Thao tác</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="route : ${routes}">
+        <td th:text="${route.id}"></td>
+        <td th:text="${route.departure}"></td>
+        <td th:text="${route.destination}"></td>
+        <td th:text="${route.distanceKm}"></td>
+
+        <td>
+            <a th:href="@{/routes/edit/{id}(id=${route.id})}">
+                Sửa
+            </a>
+
+            |
+
+            <a th:href="@{/routes/delete/{id}(id=${route.id})}"
+               onclick="return confirm('Bạn có chắc muốn xóa tuyến này?')">
+                Xóa
+            </a>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>
