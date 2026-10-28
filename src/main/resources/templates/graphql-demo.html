@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Demo GraphQL - Khách Hàng Tìm Chuyến</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="text-center mb-4">
+        <h2 class="text-primary fw-bold">🚌 Demo GraphQL - Tìm Chuyến Xe SGU</h2>
+        <p class="text-muted">Giao diện Frontend dùng Javascript (Fetch API) gọi thẳng vào Backend GraphQL</p>
+        <!-- Nút bấm gọi API -->
+        <button id="btnFetchTrips" class="btn btn-success btn-lg shadow-sm">
+            🔍 Bấm vào đây để tải danh sách Chuyến xe (GraphQL)
+        </button>
+    </div>
+
+    <!-- Khu vực hiển thị kết quả -->
+    <div class="row" id="resultContainer">
+        <!-- Javascript sẽ nhét các thẻ hiển thị chuyến xe vào đây -->
+    </div>
+</div>
+
+<script>
+    // Bắt sự kiện khi bấm nút
+    document.getElementById('btnFetchTrips').addEventListener('click', function() {
+
+        // 1. Chuẩn bị câu Query y hệt như bạn đã test trên GraphiQL
+        const graphqlQuery = `
+            query {
+              allTrips {
+                id
+                price
+                departureTime
+                bus {
+                  busName
+                  seatCount
+                }
+                route {
+                  departure
+                  destination
+                }
+              }
+            }
+        `;
+
+        // Đổi màu nút để báo hiệu đang tải
+        this.innerHTML = "⏳ Đang lấy dữ liệu...";
+        this.classList.replace("btn-success", "btn-warning");
+
+        // 2. Dùng Fetch API gọi ngầm xuống backend Spring Boot (không load lại trang)
+        fetch('/graphql', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({ query: graphqlQuery })
+        })
+            .then(response => response.json())
+            .then(data => {
+                // 3. Nhận kết quả và vẽ lên màn hình HTML
+                const trips = data.data.allTrips;
+                const container = document.getElementById('resultContainer');
+                container.innerHTML = ''; // Xóa nội dung cũ
+
+                if (trips.length === 0) {
+                    container.innerHTML = '<div class="alert alert-info">Chưa có chuyến xe nào.</div>';
+                    return;
+                }
+
+                // Lặp qua từng chuyến xe và tạo giao diện thẻ (Card)
+                trips.forEach(trip => {
+                    // Định dạng lại giá tiền
+                    const priceFormatted = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(trip.price);
+                    // Định dạng lại thời gian
+                    const timeFormatted = new Date(trip.departureTime).toLocaleString('vi-VN');
+
+                    const cardHtml = `
+                    <div class="col-md-6 mb-3">
+                        <div class="card shadow-sm border-primary">
+                            <div class="card-header bg-primary text-white fw-bold">
+                                📍 ${trip.route.departure} ➔ ${trip.route.destination}
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title text-danger fw-bold">Giá vé: ${priceFormatted}</h5>
+                                <p class="card-text mb-1"><strong>⏰ Giờ khởi hành:</strong> ${timeFormatted}</p>
+                                <hr>
+                                <p class="card-text mb-0 text-muted">
+                                    <strong>🚐 Thông tin xe:</strong> ${trip.bus.busName} (Chở tối đa ${trip.bus.seatCount} khách)
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                    container.innerHTML += cardHtml;
+                });
+
+                // Trả lại trạng thái nút ban đầu
+                this.innerHTML = "✅ Tải thành công! (Bấm tải lại)";
+                this.classList.replace("btn-warning", "btn-success");
+            })
+            .catch(error => {
+                console.error('Lỗi khi gọi GraphQL:', error);
+                alert("Có lỗi xảy ra khi gọi dữ liệu!");
+            });
+    });
+</script>
+
+</body>
+</html>

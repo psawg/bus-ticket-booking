@@ -1,51 +1,70 @@
 <!DOCTYPE html>
-<html lang="vi"
-      xmlns:th="http://www.thymeleaf.org">
-
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Thêm xe</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Xe - Form</title>
+    <!-- Nhúng Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
+<body class="bg-light">
 
-<body>
-
-<h1>Thêm xe mới</h1>
-
-<form th:action="@{/buses/save}"
-      th:object="${bus}"
-      method="post">
-    <input type="hidden" th:field="*{id}">
-    <div>
-        <label>Biển số:</label>
-        <input type="text"
-               th:field="*{licensePlate}">
+<!-- Thanh Menu giống trang danh sách xe -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/buses">Quản lý Xe</a></li>
+                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
+                <li class="nav-item"><a class="nav-link" href="/trips">Quản lý Chuyến</a></li>
+            </ul>
+        </div>
     </div>
+</nav>
 
-    <br>
+<!-- Khu vực form đặt ở giữa màn hình -->
+<div class="container d-flex justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow border-0 rounded-3">
+            <div class="card-header bg-success text-white text-center py-3">
+                <h3 class="mb-0 fw-bold" th:text="${bus.id != null} ? 'CẬP NHẬT THÔNG TIN XE' : 'THÊM XE MỚI'"></h3>
+            </div>
 
-    <div>
-        <label>Tên xe:</label>
-        <input type="text"
-               th:field="*{busName}">
+            <div class="card-body p-4">
+                <form th:action="@{/buses/save}" th:object="${bus}" method="post">
+                    <!-- Giữ lại trường ID ẩn để Spring Boot biết là Sửa hay Thêm -->
+                    <input type="hidden" th:field="*{id}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary">Biển số xe:</label>
+                        <input type="text" class="form-control" placeholder="Ví dụ: 51B-123.45"
+                               th:field="*{licensePlate}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary">Tên nhà xe / Loại xe:</label>
+                        <input type="text" class="form-control" placeholder="Ví dụ: Phương Trang - Giường nằm"
+                               th:field="*{busName}" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-secondary">Số lượng ghế:</label>
+                        <input type="number" class="form-control" placeholder="Nhập số ghế"
+                               th:field="*{seatCount}" min="10" max="100" required>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/buses" class="btn btn-outline-secondary me-md-2">❌ Hủy bỏ</a>
+                        <button type="submit" class="btn btn-success">💾 Lưu thông tin</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
+</div>
 
-    <br>
-
-    <div>
-        <label>Số ghế:</label>
-        <input type="number"
-               th:field="*{seatCount}">
-    </div>
-
-    <br>
-
-    <button type="submit">Lưu xe</button>
-
-</form>
-
-<br>
-
-<a href="/buses">Quay lại danh sách</a>
-
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

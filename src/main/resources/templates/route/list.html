@@ -1,53 +1,82 @@
 <!DOCTYPE html>
-<html lang="vi"
-      xmlns:th="http://www.thymeleaf.org">
-
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Quản lý tuyến đường</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Tuyến đường</title>
+    <!-- Nhúng Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
+<body class="bg-light">
 
-<body>
+<!-- Thanh Menu điều hướng -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link" href="/buses">Quản lý Xe</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/routes">Quản lý Tuyến</a></li>
+                <li class="nav-item"><a class="nav-link" href="/trips">Quản lý Chuyến</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
 
-<h1>Danh sách tuyến đường</h1>
+<!-- Phần nội dung chính -->
+<div class="container">
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="text-primary fw-bold mb-0">Danh Sách Tuyến Đường</h2>
+                <a href="/routes/new" class="btn btn-success fw-bold shadow-sm">
+                    ➕ Thêm tuyến đường mới
+                </a>
+            </div>
 
-<a href="/routes/new">Thêm tuyến đường</a>
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle text-center mb-0">
+                    <thead class="table-primary">
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Nơi đi</th>
+                        <th scope="col">Nơi đến</th>
+                        <th scope="col">Khoảng cách (km)</th>
+                        <th scope="col">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <!-- Thymeleaf lặp danh sách tuyến đường -->
+                    <tr th:each="route : ${routes}">
+                        <td class="fw-bold text-secondary" th:text="${route.id}"></td>
+                        <td class="fw-semibold text-success" th:text="${route.departure}"></td>
+                        <td class="fw-semibold text-danger" th:text="${route.destination}"></td>
+                        <td th:text="${route.distanceKm} + ' km'"></td>
+                        <td>
+                            <a th:href="@{/routes/edit/{id}(id=${route.id})}" class="btn btn-sm btn-warning fw-bold text-dark me-1">
+                                ✏️ Sửa
+                            </a>
+                            <a th:href="@{/routes/delete/{id}(id=${route.id})}"
+                               class="btn btn-sm btn-danger fw-bold"
+                               onclick="return confirm('⚠️ Bạn có chắc chắn muốn xóa tuyến đường này không?')">
+                                🗑️ Xóa
+                            </a>
+                        </td>
+                    </tr>
+                    <!-- Báo lỗi nếu danh sách tuyến trống -->
+                    <tr th:if="${#lists.isEmpty(routes)}">
+                        <td colspan="5" class="text-muted py-4 fw-semibold">
+                            Chưa có dữ liệu tuyến đường nào trong hệ thống.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
 
-<br><br>
-
-<table border="1">
-    <thead>
-    <tr>
-        <th>ID</th>
-        <th>Nơi đi</th>
-        <th>Nơi đến</th>
-        <th>Khoảng cách</th>
-        <th>Thao tác</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr th:each="route : ${routes}">
-        <td th:text="${route.id}"></td>
-        <td th:text="${route.departure}"></td>
-        <td th:text="${route.destination}"></td>
-        <td th:text="${route.distanceKm}"></td>
-
-        <td>
-            <a th:href="@{/routes/edit/{id}(id=${route.id})}">
-                Sửa
-            </a>
-
-            |
-
-            <a th:href="@{/routes/delete/{id}(id=${route.id})}"
-               onclick="return confirm('Bạn có chắc muốn xóa tuyến này?')">
-                Xóa
-            </a>
-        </td>
-    </tr>
-    </tbody>
-</table>
-
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Chuyến Xe</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<!-- Thanh Menu điều hướng -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link" href="/buses">Quản lý Xe</a></li>
+                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/trips">Quản lý Chuyến</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Phần nội dung chính -->
+<div class="container">
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="text-primary fw-bold mb-0">Danh Sách Chuyến Xe</h2>
+                <a href="/trips/new" class="btn btn-success fw-bold shadow-sm">
+                    ➕ Thêm chuyến xe mới
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle text-center mb-0">
+                    <thead class="table-primary">
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Tuyến đường</th>
+                        <th scope="col">Xe phụ trách</th>
+                        <th scope="col">Khởi hành</th>
+                        <th scope="col">Đến nơi</th>
+                        <th scope="col">Giá vé</th>
+                        <th scope="col">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <!-- Thymeleaf lặp danh sách chuyến xe -->
+                    <tr th:each="trip : ${trips}">
+                        <td class="fw-bold text-secondary" th:text="${trip.id}"></td>
+                        <td>
+                            <span class="fw-semibold text-success" th:text="${trip.route != null ? trip.route.departure + ' ➔ ' + trip.route.destination : 'N/A'}"></span>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary" th:text="${trip.bus != null ? trip.bus.busName + ' (' + trip.bus.licensePlate + ')' : 'N/A'}"></span>
+                        </td>
+                        <td th:text="${trip.departureTime}"></td>
+                        <td th:text="${trip.arrivalTime}"></td>
+                        <td class="fw-bold text-danger" th:text="${trip.price} + ' đ'"></td>
+                        <td>
+                            <a th:href="@{/trips/delete/{id}(id=${trip.id})}"
+                               class="btn btn-sm btn-danger fw-bold"
+                               onclick="return confirm('⚠️ Bạn có chắc chắn muốn xóa chuyến xe này không?')">
+                                🗑️ Xóa
+                            </a>
+                        </td>
+                    </tr>
+                    <!-- Báo lỗi nếu danh sách trống -->
+                    <tr th:if="${#lists.isEmpty(trips)}">
+                        <td colspan="7" class="text-muted py-4 fw-semibold">
+                            Chưa có dữ liệu chuyến xe nào trong hệ thống.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

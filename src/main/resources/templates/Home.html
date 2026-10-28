@@ -1,14 +1,43 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Đặt vé xe đường dài</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hệ Thống Đặt Vé Xe SGU</title>
+    <!-- Nhúng Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
 
-<h1>Website đặt vé xe đường dài</h1>
+<!-- Thanh Menu (Navbar) -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link active" href="/">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link" href="/buses">Quản lý Xe</a></li>
+                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
+                <li class="nav-item"><a class="nav-link" href="/trips">Quản lý Chuyến</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
 
-<p>Spring Boot đang hoạt động!</p>
+<!-- Phần chào mừng -->
+<div class="container mt-5">
+    <div class="p-5 text-center bg-light rounded-3 shadow-sm">
+        <h1 class="text-primary mb-3">Hệ thống Đặt vé xe Đường dài</h1>
+        <p class="lead text-muted">Đồ án môn J2EE - Trải nghiệm đặt vé nhanh chóng và tiện lợi</p>
+        <hr class="my-4">
+        <p>Chọn chức năng quản lý trên thanh menu để bắt đầu làm việc.</p>
+        <a class="btn btn-primary btn-lg mt-2" href="/buses" role="button">Quản lý Xe ngay</a>
+    </div>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

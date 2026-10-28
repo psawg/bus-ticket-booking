@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thêm Chuyến Xe Mới</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<!-- Thanh Menu điều hướng -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link" href="/buses">Quản lý Xe</a></li>
+                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/trips">Quản lý Chuyến</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Khu vực form -->
+<div class="container d-flex justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow border-0 rounded-3">
+            <div class="card-header bg-success text-white text-center py-3">
+                <h3 class="mb-0 fw-bold">THÊM CHUYẾN XE MỚI</h3>
+            </div>
+
+            <div class="card-body p-4">
+                <form th:action="@{/trips/save}" th:object="${trip}" method="post">
+
+                    <!-- Chọn Tuyến đường -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary">Tuyến đường:</label>
+                        <select class="form-select" th:field="*{route.id}" required>
+                            <option value="">-- Chọn tuyến đường --</option>
+                            <option th:each="r : ${routes}" th:value="${r.id}" th:text="${r.departure + ' ➔ ' + r.destination}"></option>
+                        </select>
+                    </div>
+
+                    <!-- Chọn Xe -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary">Xe phụ trách:</label>
+                        <select class="form-select" th:field="*{bus.id}" required>
+                            <option value="">-- Chọn xe buýt --</option>
+                            <option th:each="b : ${buses}" th:value="${b.id}" th:text="${b.busName + ' (' + b.licensePlate + ' - ' + b.seatCount + ' chỗ)'}"></option>
+                        </select>
+                    </div>
+
+                    <!-- Thời gian khởi hành -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary">Thời gian khởi hành:</label>
+                        <input type="datetime-local" class="form-control" th:field="*{departureTime}" required>
+                    </div>
+
+                    <!-- Thời gian đến nơi -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary">Thời gian đến nơi:</label>
+                        <input type="datetime-local" class="form-control" th:field="*{arrivalTime}" required>
+                    </div>
+
+                    <!-- Giá vé -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-secondary">Giá vé (VNĐ):</label>
+                        <input type="number" step="1000" class="form-control" placeholder="Ví dụ: 250000" th:field="*{price}" required>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/trips" class="btn btn-outline-secondary me-md-2">❌ Hủy bỏ</a>
+                        <button type="submit" class="btn btn-success">💾 Lưu chuyến xe</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

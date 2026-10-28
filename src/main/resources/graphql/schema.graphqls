@@ -1,0 +1,40 @@
+# Định nghĩa kiểu dữ liệu dựa trên Entity Bus
+type Bus {
+    id: ID!
+    licensePlate: String
+    busName: String
+    seatCount: Int
+}
+
+# Định nghĩa kiểu dữ liệu dựa trên Entity Route
+type Route {
+    id: ID!
+    departure: String
+    destination: String
+    distanceKm: Float
+}
+
+# Định nghĩa kiểu dữ liệu dựa trên Entity Trip (Nested Object)
+type Trip {
+    id: ID!
+    departureTime: String
+    arrivalTime: String
+    price: Float
+    bus: Bus
+    route: Route
+}
+
+# Định nghĩa các endpoint truy vấn (Queries)
+type Query {
+    # Truy vấn Chuyến xe
+    allTrips: [Trip]
+    tripById(id: ID!): Trip
+
+    # Truy vấn Xe
+    allBuses: [Bus]
+    busById(id: ID!): Bus
+
+    # Truy vấn Tuyến đường
+    allRoutes: [Route]
+    routeById(id: ID!): Route
+}
