@@ -2,68 +2,54 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quản lý Xe</title>
+    <title>SGU Bus Ticket - Quản Lý Xe</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
 <body class="bg-light">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
-        <div class="collapse navbar-collapse">
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
-                <li class="nav-item"><a class="nav-link active" href="/buses">Quản lý Xe</a></li>
-                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
-                <li class="nav-item"><a class="nav-link" href="/trips">Quản lý Chuyến</a></li>
-            </ul>
+<!-- Navbar đồng bộ -->
+<div th:replace="~{fragments/navbar :: navbar('buses')}"></div>
+
+<div class="container mb-5">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <h4 class="fw-bold text-primary mb-0"><i class="bi bi-bus-front me-2"></i>Danh Sách Xe Khách</h4>
+            <a th:href="@{/buses/add}" class="btn btn-success fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-1"></i>Thêm xe mới
+            </a>
         </div>
-    </div>
-</nav>
-
-<div class="container">
-    <div class="card shadow-sm border-0 rounded-3">
-        <div class="card-body p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="text-primary fw-bold mb-0">Danh Sách Xe</h2>
-                <a href="/buses/new" class="btn btn-success fw-bold shadow-sm">
-                    ➕ Thêm xe mới
-                </a>
-            </div>
-
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-bordered align-middle text-center mb-0">
-                    <thead class="table-primary">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-primary text-primary">
                     <tr>
-                        <th scope="col">ID</th>
-                        <th scope="col">Biển số</th>
-                        <th scope="col">Nhà xe / Tên xe</th>
-                        <th scope="col">Số ghế</th>
-                        <th scope="col">Thao tác</th>
+                        <th class="ps-4">ID</th>
+                        <th>Biển số</th>
+                        <th>Nhà xe / Tên xe</th>
+                        <th>Số ghế</th>
+                        <th class="text-end pe-4">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="bus : ${buses}">
-                        <td class="fw-bold text-secondary" th:text="${bus.id}"></td>
-                        <td><span class="badge bg-secondary fs-6" th:text="${bus.licensePlate}"></span></td>
-                        <td class="fw-semibold" th:text="${bus.busName}"></td>
-                        <td th:text="${bus.seatCount} + ' chỗ'"></td>
-                        <td>
-                            <a th:href="@{/buses/edit/{id}(id=${bus.id})}" class="btn btn-sm btn-warning fw-bold text-dark me-1">
-                                ✏️ Sửa
+                        <td class="ps-4"><span class="badge bg-secondary" th:text="'#' + ${bus.id}">#1</span></td>
+                        <td><span class="badge bg-info text-dark font-monospace fs-6" th:text="${bus.licensePlate}">51B-123.45</span></td>
+                        <td class="fw-bold text-dark" th:text="${bus.busName}">Phương Trang - Giường nằm</td>
+                        <td><span class="badge bg-light text-dark border" th:text="${bus.seatCount} + ' chỗ'">40 chỗ</span></td>
+                        <td class="text-end pe-4">
+                            <a th:href="@{/buses/edit/{id}(id=${bus.id})}" class="btn btn-sm btn-outline-warning me-1">
+                                <i class="bi bi-pencil-square me-1"></i>Sửa
                             </a>
-                            <a th:href="@{/buses/delete/{id}(id=${bus.id})}"
-                               class="btn btn-sm btn-danger fw-bold"
-                               onclick="return confirm('⚠️ Bạn có chắc chắn muốn xóa chiếc xe này không?')">
-                                🗑️ Xóa
+                            <a th:href="@{/buses/delete/{id}(id=${bus.id})}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn xóa xe này?')">
+                                <i class="bi bi-trash-fill me-1"></i>Xóa
                             </a>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(buses)}">
-                        <td colspan="5" class="text-muted py-4 fw-semibold">
-                            Chưa có dữ liệu xe nào trong hệ thống.
-                        </td>
+                        <td colspan="5" class="text-center py-4 text-muted">Chưa có thông tin xe nào trong hệ thống.</td>
                     </tr>
                     </tbody>
                 </table>

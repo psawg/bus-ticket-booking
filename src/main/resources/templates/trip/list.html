@@ -2,77 +2,64 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quản lý Chuyến Xe</title>
+    <title>SGU Bus Ticket - Quản Lý Chuyến Xe</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
 <body class="bg-light">
 
-<!-- Thanh Menu điều hướng -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
-        <div class="collapse navbar-collapse">
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
-                <li class="nav-item"><a class="nav-link" href="/buses">Quản lý Xe</a></li>
-                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
-                <li class="nav-item"><a class="nav-link active" href="/trips">Quản lý Chuyến</a></li>
-            </ul>
+<!-- Navbar đồng bộ -->
+<div th:replace="~{fragments/navbar :: navbar('trips')}"></div>
+
+<div class="container mb-5">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <h4 class="fw-bold text-danger mb-0"><i class="bi bi-calendar2-check me-2"></i>Danh Sách Chuyến Xe</h4>
+            <a th:href="@{/trips/add}" class="btn btn-success fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-1"></i>Thêm chuyến xe mới
+            </a>
         </div>
-    </div>
-</nav>
-
-<!-- Phần nội dung chính -->
-<div class="container">
-    <div class="card shadow-sm border-0 rounded-3">
-        <div class="card-body p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="text-primary fw-bold mb-0">Danh Sách Chuyến Xe</h2>
-                <a href="/trips/new" class="btn btn-success fw-bold shadow-sm">
-                    ➕ Thêm chuyến xe mới
-                </a>
-            </div>
-
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-bordered align-middle text-center mb-0">
-                    <thead class="table-primary">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-danger text-danger">
                     <tr>
-                        <th scope="col">ID</th>
-                        <th scope="col">Tuyến đường</th>
-                        <th scope="col">Xe phụ trách</th>
-                        <th scope="col">Khởi hành</th>
-                        <th scope="col">Đến nơi</th>
-                        <th scope="col">Giá vé</th>
-                        <th scope="col">Thao tác</th>
+                        <th class="ps-4">ID</th>
+                        <th>Tuyến đường</th>
+                        <th>Xe phụ trách</th>
+                        <th>Khởi hành</th>
+                        <th>Đến nơi</th>
+                        <th>Giá vé</th>
+                        <th class="text-end pe-4">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <!-- Thymeleaf lặp danh sách chuyến xe -->
                     <tr th:each="trip : ${trips}">
-                        <td class="fw-bold text-secondary" th:text="${trip.id}"></td>
-                        <td>
-                            <span class="fw-semibold text-success" th:text="${trip.route != null ? trip.route.departure + ' ➔ ' + trip.route.destination : 'N/A'}"></span>
+                        <td class="ps-4"><span class="badge bg-secondary" th:text="'#' + ${trip.id}">#1</span></td>
+                        <td class="fw-bold text-primary">
+                            <span th:if="${trip.route != null}" th:text="${trip.route.departure} + ' ➔ ' + ${trip.route.destination}">TP.HCM ➔ Đà Lạt</span>
+                            <span th:if="${trip.route == null}" class="text-muted">N/A</span>
                         </td>
                         <td>
-                            <span class="badge bg-secondary" th:text="${trip.bus != null ? trip.bus.busName + ' (' + trip.bus.licensePlate + ')' : 'N/A'}"></span>
+                                <span th:if="${trip.bus != null}" class="badge bg-light text-dark border">
+                                    <i class="bi bi-bus-front me-1 text-info"></i>
+                                    <span th:text="${trip.bus.busName} + ' (' + ${trip.bus.licensePlate} + ')'">Phương Trang</span>
+                                </span>
+                            <span th:if="${trip.bus == null}" class="text-muted">Chưa phân công</span>
                         </td>
-                        <td th:text="${trip.departureTime}"></td>
-                        <td th:text="${trip.arrivalTime}"></td>
-                        <td class="fw-bold text-danger" th:text="${trip.price} + ' đ'"></td>
-                        <td>
-                            <a th:href="@{/trips/delete/{id}(id=${trip.id})}"
-                               class="btn btn-sm btn-danger fw-bold"
-                               onclick="return confirm('⚠️ Bạn có chắc chắn muốn xóa chuyến xe này không?')">
-                                🗑️ Xóa
+                        <td class="small" th:text="${trip.departureTime}">2026-10-30T08:00</td>
+                        <td class="small" th:text="${trip.arrivalTime}">2026-10-31T10:00</td>
+                        <td class="fw-bold text-success" th:text="${#numbers.formatDecimal(trip.price, 0, 'COMMA', 0, 'POINT')} + ' đ'">250,000 đ</td>
+                        <td class="text-end pe-4">
+                            <a th:href="@{/trips/delete/{id}(id=${trip.id})}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn xóa chuyến xe này?')">
+                                <i class="bi bi-trash-fill me-1"></i>Xóa
                             </a>
                         </td>
                     </tr>
-                    <!-- Báo lỗi nếu danh sách trống -->
                     <tr th:if="${#lists.isEmpty(trips)}">
-                        <td colspan="7" class="text-muted py-4 fw-semibold">
-                            Chưa có dữ liệu chuyến xe nào trong hệ thống.
-                        </td>
+                        <td colspan="7" class="text-center py-4 text-muted">Chưa có thông tin chuyến xe nào.</td>
                     </tr>
                     </tbody>
                 </table>

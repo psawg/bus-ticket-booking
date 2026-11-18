@@ -1,0 +1,33 @@
+query {
+  allTrips {
+    price
+    departureTime
+  }
+}
+
+
+query {
+  allTrips {
+    id
+    price
+    bus {
+      busName
+      licensePlate
+    }
+    route {
+      departure
+      destination
+    }
+  }
+}
+
+query {
+  tripById(id: "10") {
+    price
+    departureTime
+    route {
+      departure
+      destination
+    }
+  }
+}

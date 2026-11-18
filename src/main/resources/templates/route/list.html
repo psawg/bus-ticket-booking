@@ -2,73 +2,54 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quản lý Tuyến đường</title>
-    <!-- Nhúng Bootstrap 5 -->
+    <title>SGU Bus Ticket - Quản Lý Tuyến Đường</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
 <body class="bg-light">
 
-<!-- Thanh Menu điều hướng -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
-        <div class="collapse navbar-collapse">
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
-                <li class="nav-item"><a class="nav-link" href="/buses">Quản lý Xe</a></li>
-                <li class="nav-item"><a class="nav-link active" href="/routes">Quản lý Tuyến</a></li>
-                <li class="nav-item"><a class="nav-link" href="/trips">Quản lý Chuyến</a></li>
-            </ul>
+<!-- Navbar đồng bộ -->
+<div th:replace="~{fragments/navbar :: navbar('routes')}"></div>
+
+<div class="container mb-5">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <h4 class="fw-bold text-success mb-0"><i class="bi bi-signpost-split me-2"></i>Danh Sách Tuyến Đường</h4>
+            <a th:href="@{/routes/add}" class="btn btn-success fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-1"></i>Thêm tuyến đường mới
+            </a>
         </div>
-    </div>
-</nav>
-
-<!-- Phần nội dung chính -->
-<div class="container">
-    <div class="card shadow-sm border-0 rounded-3">
-        <div class="card-body p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="text-primary fw-bold mb-0">Danh Sách Tuyến Đường</h2>
-                <a href="/routes/new" class="btn btn-success fw-bold shadow-sm">
-                    ➕ Thêm tuyến đường mới
-                </a>
-            </div>
-
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-bordered align-middle text-center mb-0">
-                    <thead class="table-primary">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-success text-success">
                     <tr>
-                        <th scope="col">ID</th>
-                        <th scope="col">Nơi đi</th>
-                        <th scope="col">Nơi đến</th>
-                        <th scope="col">Khoảng cách (km)</th>
-                        <th scope="col">Thao tác</th>
+                        <th class="ps-4">ID</th>
+                        <th>Nơi đi</th>
+                        <th>Nơi đến</th>
+                        <th>Khoảng cách</th>
+                        <th class="text-end pe-4">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <!-- Thymeleaf lặp danh sách tuyến đường -->
                     <tr th:each="route : ${routes}">
-                        <td class="fw-bold text-secondary" th:text="${route.id}"></td>
-                        <td class="fw-semibold text-success" th:text="${route.departure}"></td>
-                        <td class="fw-semibold text-danger" th:text="${route.destination}"></td>
-                        <td th:text="${route.distanceKm} + ' km'"></td>
-                        <td>
-                            <a th:href="@{/routes/edit/{id}(id=${route.id})}" class="btn btn-sm btn-warning fw-bold text-dark me-1">
-                                ✏️ Sửa
+                        <td class="ps-4"><span class="badge bg-secondary" th:text="'#' + ${route.id}">#1</span></td>
+                        <td class="fw-bold text-primary"><i class="bi bi-geo-alt me-1"></i><span th:text="${route.departure}">TP.HCM</span></td>
+                        <td class="fw-bold text-danger"><i class="bi bi-geo-alt-fill me-1"></i><span th:text="${route.destination}">Đà Lạt</span></td>
+                        <td><span class="badge bg-light text-dark border" th:text="${route.distanceKm} + ' km'">300.5 km</span></td>
+                        <td class="text-end pe-4">
+                            <a th:href="@{/routes/edit/{id}(id=${route.id})}" class="btn btn-sm btn-outline-warning me-1">
+                                <i class="bi bi-pencil-square me-1"></i>Sửa
                             </a>
-                            <a th:href="@{/routes/delete/{id}(id=${route.id})}"
-                               class="btn btn-sm btn-danger fw-bold"
-                               onclick="return confirm('⚠️ Bạn có chắc chắn muốn xóa tuyến đường này không?')">
-                                🗑️ Xóa
+                            <a th:href="@{/routes/delete/{id}(id=${route.id})}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn xóa tuyến này?')">
+                                <i class="bi bi-trash-fill me-1"></i>Xóa
                             </a>
                         </td>
                     </tr>
-                    <!-- Báo lỗi nếu danh sách tuyến trống -->
                     <tr th:if="${#lists.isEmpty(routes)}">
-                        <td colspan="5" class="text-muted py-4 fw-semibold">
-                            Chưa có dữ liệu tuyến đường nào trong hệ thống.
-                        </td>
+                        <td colspan="5" class="text-center py-4 text-muted">Chưa có thông tin tuyến đường nào.</td>
                     </tr>
                     </tbody>
                 </table>

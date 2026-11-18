@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chọn Ghế & Đặt Vé - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .seat-btn {
+            width: 64px;
+            height: 44px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-radius: 0.6rem;
+            transition: all 0.15s ease;
+        }
+        .seat-btn.selected {
+            background-color: #0d6efd;
+            color: #fff;
+            border-color: #0d6efd;
+            transform: scale(1.05);
+            box-shadow: 0 0.25rem 0.5rem rgba(13, 110, 253, 0.35);
+        }
+        .bus-cabin {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 1.5rem;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div th:replace="~{fragments/navbar :: navbar('home')}"></div>
+
+<div class="container my-4">
+    <div class="mb-3">
+        <a href="/#danh-sach-chuyen" class="btn btn-outline-secondary btn-sm fw-semibold">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại chọn chuyến khác
+        </a>
+    </div>
+
+    <div th:if="${errorMessage}" class="alert alert-danger shadow-sm" th:text="${errorMessage}"></div>
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: SƠ ĐỒ CHỌN GHẾ -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-primary mb-0"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Sơ Đồ Chọn Ghế</h5>
+                    <span class="badge bg-success-subtle text-success border border-success"
+                          th:text="'Còn trống ' + ${availableCount} + ' ghế'"></span>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Chú thích trạng thái ghế -->
+                    <div class="d-flex justify-content-center gap-4 mb-4 small fw-semibold">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-inline-block border border-primary rounded bg-white" style="width:22px;height:22px;"></span>
+                            <span>Ghế trống</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-inline-block rounded bg-primary" style="width:22px;height:22px;"></span>
+                            <span>Đang chọn</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-inline-block rounded bg-secondary opacity-50" style="width:22px;height:22px;"></span>
+                            <span>Đã đặt</span>
+                        </div>
+                    </div>
+
+                    <!-- Khung khoang xe -->
+                    <div class="bus-cabin p-4 mx-auto" style="max-width: 480px;">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 text-muted small fw-bold">
+                            <span><i class="bi bi-life-preserver me-1"></i>Vị trí Tài xế</span>
+                            <span>Cửa lên xuống <i class="bi bi-door-open ms-1"></i></span>
+                        </div>
+
+                        <div class="row g-4">
+                            <!-- Dãy A -->
+                            <div class="col-6 border-end">
+                                <div class="text-center text-muted small fw-bold mb-2">DÃY A</div>
+                                <div class="d-flex flex-wrap justify-content-center gap-2">
+                                    <button type="button"
+                                            th:each="seat : ${rowA}"
+                                            th:text="${seat}"
+                                            th:data-seat="${seat}"
+                                            th:disabled="${bookedSeats.contains(seat)}"
+                                            th:classappend="${bookedSeats.contains(seat)} ? 'btn-secondary opacity-50' : 'btn-outline-primary bg-white available-seat'"
+                                            class="btn seat-btn">
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Dãy B -->
+                            <div class="col-6">
+                                <div class="text-center text-muted small fw-bold mb-2">DÃY B</div>
+                                <div class="d-flex flex-wrap justify-content-center gap-2">
+                                    <button type="button"
+                                            th:each="seat : ${rowB}"
+                                            th:text="${seat}"
+                                            th:data-seat="${seat}"
+                                            th:disabled="${bookedSeats.contains(seat)}"
+                                            th:classappend="${bookedSeats.contains(seat)} ? 'btn-secondary opacity-50' : 'btn-outline-primary bg-white available-seat'"
+                                            class="btn seat-btn">
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: THÔNG TIN CHUYẾN & XÁC NHẬN ĐẶT VÉ -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-primary text-white py-3 rounded-top-4">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-ticket-detailed me-2"></i>Thông Tin Đặt Vé</h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Tóm tắt chuyến xe -->
+                    <div class="bg-light rounded-3 p-3 mb-4 border">
+                        <div class="fw-bold fs-5 text-primary mb-1" th:if="${trip.route != null}"
+                             th:text="${trip.route.departure} + ' ➔ ' + ${trip.route.destination}"></div>
+                        <div class="small text-muted mb-1" th:if="${trip.bus != null}">
+                            <i class="bi bi-bus-front me-1"></i>
+                            <span th:text="${trip.bus.busName} + ' (' + ${trip.bus.licensePlate} + ')'"></span>
+                        </div>
+                        <div class="small text-muted mb-1">
+                            <i class="bi bi-clock text-success me-1"></i>Khởi hành:
+                            <strong class="text-dark" th:text="${trip.departureTime != null ? #temporals.format(trip.departureTime, 'HH:mm - dd/MM/yyyy') : ''}"></strong>
+                        </div>
+                        <div class="small text-muted">
+                            <i class="bi bi-tag text-danger me-1"></i>Giá vé / ghế:
+                            <strong class="text-danger" th:text="${#numbers.formatDecimal(trip.price, 0, 'COMMA', 0, 'POINT')} + ' đ'"></strong>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/booking/{id}(id=${trip.id})}" method="post" id="bookingForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary">Họ tên hành khách</label>
+                            <input type="text" name="passengerName" class="form-control"
+                                   th:value="${session.currentUser != null ? session.currentUser.fullName : ''}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary">Số điện thoại liên hệ</label>
+                            <input type="text" name="passengerPhone" class="form-control"
+                                   th:value="${session.currentUser != null ? session.currentUser.phone : ''}" required>
+                        </div>
+
+                        <!-- Vùng chứa input ẩn các ghế đã chọn -->
+                        <div id="selectedSeatsInputs"></div>
+
+                        <div class="border-top border-bottom py-3 my-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Ghế đã chọn:</span>
+                                <span id="selectedSeatsDisplay" class="fw-bold text-primary">Chưa chọn ghế nào</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Tổng thanh toán:</span>
+                                <span id="totalPriceDisplay" class="fs-4 fw-bold text-danger">0 đ</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submitBookingBtn" class="btn btn-primary btn-lg w-100 fw-bold shadow-sm" disabled>
+                            <i class="bi bi-check2-circle me-1"></i>Xác Nhận Đặt Vé
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const unitPrice = /*[[${trip.price}]]*/ 0;
+    const selectedSet = new Set();
+
+    const seatButtons = document.querySelectorAll('.available-seat');
+    const selectedDisplay = document.getElementById('selectedSeatsDisplay');
+    const totalPriceDisplay = document.getElementById('totalPriceDisplay');
+    const hiddenInputsContainer = document.getElementById('selectedSeatsInputs');
+    const submitBtn = document.getElementById('submitBookingBtn');
+
+    function updateBookingSummary() {
+        const seatsArray = Array.from(selectedSet).sort();
+        hiddenInputsContainer.innerHTML = '';
+
+        if (seatsArray.length === 0) {
+            selectedDisplay.textContent = 'Chưa chọn ghế nào';
+            totalPriceDisplay.textContent = '0 đ';
+            submitBtn.disabled = true;
+            return;
+        }
+
+        selectedDisplay.textContent = seatsArray.join(', ') + ' (' + seatsArray.length + ' ghế)';
+        const total = seatsArray.length * Number(unitPrice);
+        totalPriceDisplay.textContent = total.toLocaleString('vi-VN') + ' đ';
+        submitBtn.disabled = false;
+
+        seatsArray.forEach(seat => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'selectedSeats';
+            input.value = seat;
+            hiddenInputsContainer.appendChild(input);
+        });
+    }
+
+    seatButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const seatCode = btn.getAttribute('data-seat');
+            if (selectedSet.has(seatCode)) {
+                selectedSet.delete(seatCode);
+                btn.classList.remove('selected');
+            } else {
+                selectedSet.add(seatCode);
+                btn.classList.add('selected');
+            }
+            updateBookingSummary();
+        });
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

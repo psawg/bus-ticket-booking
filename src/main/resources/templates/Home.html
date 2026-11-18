@@ -2,41 +2,241 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Hệ Thống Đặt Vé Xe SGU</title>
-    <!-- Nhúng Bootstrap 5 -->
+    <title>SGU Bus Ticket - Đặt Vé Xe Đường Dài Trực Tuyến</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            color: white;
+            padding: 60px 0 70px 0;
+            border-radius: 0 0 2rem 2rem;
+            margin-bottom: 40px;
+        }
+        .trip-card, .admin-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .trip-card:hover, .admin-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 .5rem 1.2rem rgba(0,0,0,.1) !important;
+        }
+    </style>
 </head>
-<body>
+<body class="bg-light">
 
-<!-- Thanh Menu (Navbar) -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+<!-- Navbar dùng chung -->
+<div th:replace="~{fragments/navbar :: navbar('home')}"></div>
+
+<!-- Hero Banner + Thanh Tìm Kiếm Chuyến Xe -->
+<div class="hero-section shadow">
     <div class="container">
-        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item"><a class="nav-link active" href="/">Trang chủ</a></li>
-                <li class="nav-item"><a class="nav-link" href="/buses">Quản lý Xe</a></li>
-                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
-                <li class="nav-item"><a class="nav-link" href="/trips">Quản lý Chuyến</a></li>
-            </ul>
+        <div class="text-center mb-4">
+            <h1 class="display-5 fw-bold mb-2">Đặt Vé Xe Đường Dài Trực Tuyến</h1>
+            <p class="lead opacity-75 mb-0">Hành trình an toàn – Đặt chỗ nhanh chóng – Giá vé minh bạch</p>
         </div>
-    </div>
-</nav>
 
-<!-- Phần chào mừng -->
-<div class="container mt-5">
-    <div class="p-5 text-center bg-light rounded-3 shadow-sm">
-        <h1 class="text-primary mb-3">Hệ thống Đặt vé xe Đường dài</h1>
-        <p class="lead text-muted">Đồ án môn J2EE - Trải nghiệm đặt vé nhanh chóng và tiện lợi</p>
-        <hr class="my-4">
-        <p>Chọn chức năng quản lý trên thanh menu để bắt đầu làm việc.</p>
-        <a class="btn btn-primary btn-lg mt-2" href="/buses" role="button">Quản lý Xe ngay</a>
+        <!-- Form tìm kiếm & lọc chuyến xe -->
+        <form action="/#danh-sach-chuyen" method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-secondary mb-1">Điểm khởi hành</label>
+                <input type="text" name="departure" class="form-control" th:value="${departure}" placeholder="Ví dụ: TP.HCM">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-secondary mb-1">Điểm đến</label>
+                <input type="text" name="destination" class="form-control" th:value="${destination}" placeholder="Ví dụ: Đà Lạt">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-secondary mb-1">Ngày đi</label>
+                <input type="date" name="departureDate" class="form-control" th:value="${departureDate}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-secondary mb-1">Sắp xếp</label>
+                <select name="sortBy" class="form-select">
+                    <option value="time_asc" th:selected="${sortBy == 'time_asc'}">Giờ sớm nhất</option>
+                    <option value="price_asc" th:selected="${sortBy == 'price_asc'}">Giá thấp ➔ cao</option>
+                    <option value="price_desc" th:selected="${sortBy == 'price_desc'}">Giá cao ➔ thấp</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary fw-bold w-100">
+                    <i class="bi bi-search me-1"></i>Tìm
+                </button>
+                <a href="/#danh-sach-chuyen" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+        </form>
     </div>
 </div>
+
+<div class="container mb-5">
+
+    <!-- KHU VỰC 1: BẢNG ĐIỀU HÀNH NHANH DÀNH RIÊNG CHO ADMIN -->
+    <div th:if="${session.currentUser != null and session.currentUser.role == 'ADMIN'}" class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold text-dark mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>Khu Vực Quản Trị Hệ Thống</h4>
+            <span class="badge bg-primary">Quyền: Quản trị viên</span>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card admin-card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted fw-semibold mb-1">Đội xe hoạt động</p>
+                            <h2 class="fw-bold text-primary mb-2" th:text="${totalBuses} + ' xe'">0 xe</h2>
+                            <a href="/buses" class="btn btn-sm btn-outline-primary fw-semibold">Quản lý Xe ➔</a>
+                        </div>
+                        <div class="display-4 text-primary opacity-25"><i class="bi bi-bus-front"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card admin-card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted fw-semibold mb-1">Tuyến đường khai thác</p>
+                            <h2 class="fw-bold text-success mb-2" th:text="${totalRoutes} + ' tuyến'">0 tuyến</h2>
+                            <a href="/routes" class="btn btn-sm btn-outline-success fw-semibold">Quản lý Tuyến ➔</a>
+                        </div>
+                        <div class="display-4 text-success opacity-25"><i class="bi bi-signpost-split"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card admin-card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted fw-semibold mb-1">Lịch chuyến đang mở</p>
+                            <h2 class="fw-bold text-danger mb-2" th:text="${totalTrips} + ' chuyến'">0 chuyến</h2>
+                            <a href="/trips" class="btn btn-sm btn-outline-danger fw-semibold">Quản lý Chuyến ➔</a>
+                        </div>
+                        <div class="display-4 text-danger opacity-25"><i class="bi bi-calendar2-check"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 2: BÀN LÀM VIỆC DÀNH RIÊNG CHO NHÂN VIÊN (EMPLOYEE) -->
+    <div th:if="${session.currentUser != null and session.currentUser.role == 'EMPLOYEE'}" class="mb-5">
+        <div class="card border-0 shadow-sm rounded-4 border-start border-warning border-5">
+            <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h4 class="fw-bold mb-1"><i class="bi bi-person-badge text-warning me-2"></i>Bàn Làm Việc Nhân Viên Điều Hành</h4>
+                    <p class="text-muted mb-0">Theo dõi lịch xuất bến trong ngày, kiểm tra danh sách hành khách và xác nhận check-in lên xe.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/employee/trips" class="btn btn-primary fw-bold"><i class="bi bi-calendar-week me-1"></i>Chuyến xe phụ trách</a>
+                    <a href="/employee/tickets" class="btn btn-warning fw-bold"><i class="bi bi-qr-code-scan me-1"></i>Soát vé khách</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 3: DANH SÁCH CHUYẾN XE ĐANG MỞ BÁN (HIỂN THỊ CHO KHÁCH HÀNG & TẤT CẢ NGƯỜI DÙNG) -->
+    <div id="danh-sach-chuyen" class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold text-dark mb-0">
+                <i class="bi bi-ticket-perforated-fill text-primary me-2"></i>Các Chuyến Xe Đang Mở Bán
+            </h4>
+            <span class="text-muted small" th:text="'Tìm thấy ' + ${#lists.size(trips)} + ' chuyến phù hợp'"></span>
+        </div>
+
+        <div class="row g-4" th:if="${!#lists.isEmpty(trips)}">
+            <div class="col-md-6 col-lg-4" th:each="trip : ${trips}">
+                <div class="card trip-card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-1 flex-wrap mb-2">
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+        <i class="bi bi-bus-front me-1"></i>
+        <span th:text="${trip.bus != null ? trip.bus.busName : 'Xe khách'}">Phương Trang</span>
+    </span>
+                            <div class="d-flex gap-1">
+        <span class="badge bg-light text-dark border" th:if="${trip.bus != null}"
+              th:text="${trip.bus.seatCount} + ' ghế'">40 ghế</span>
+                                <span class="badge"
+                                      th:classappend="${availableSeatsMap[trip.id] > 0 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'}">
+            <i class="bi bi-person-check me-1"></i>
+            <span th:text="${availableSeatsMap[trip.id] > 0 ? 'Còn ' + availableSeatsMap[trip.id] + ' ghế trống' : 'Hết vé'}"></span>
+        </span>
+                            </div>
+                        </div>
+
+                        <h5 class="fw-bold text-dark my-2">
+                            <span th:if="${trip.route != null}"
+                                  th:text="${trip.route.departure} + ' ➔ ' + ${trip.route.destination}">TP.HCM ➔ Đà Lạt</span>
+                            <span th:if="${trip.route == null}">Tuyến đang cập nhật</span>
+                        </h5>
+
+                        <div class="small text-muted mb-3">
+                            <div class="mb-1">
+                                <i class="bi bi-clock text-success me-1"></i>Khởi hành:
+                                <strong class="text-dark" th:text="${trip.departureTime != null ? #temporals.format(trip.departureTime, 'HH:mm - dd/MM/yyyy') : ''}"></strong>
+                            </div>
+                            <div class="mb-1">
+                                <i class="bi bi-flag text-danger me-1"></i>Dự kiến đến:
+                                <span th:text="${trip.arrivalTime != null ? #temporals.format(trip.arrivalTime, 'HH:mm - dd/MM/yyyy') : ''}"></span>
+                            </div>
+                            <div th:if="${trip.bus != null}">
+                                <i class="bi bi-upc-scan me-1"></i>Biển số:
+                                <span class="font-monospace" th:text="${trip.bus.licensePlate}">51B-123.45</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small d-block">Giá vé</span>
+                                <span class="fs-5 fw-bold text-danger"
+                                      th:text="${#numbers.formatDecimal(trip.price, 0, 'COMMA', 0, 'POINT')} + ' đ'">250,000 đ</span>
+                            </div>
+                            <a th:if="${availableSeatsMap[trip.id] > 0}"
+                               th:href="@{/booking/{id}(id=${trip.id})}" class="btn btn-primary fw-bold px-3">
+                                Chọn ghế & Đặt vé
+                            </a>
+                            <button th:if="${availableSeatsMap[trip.id] == 0}"
+                                    type="button" class="btn btn-secondary fw-bold px-3" disabled>
+                                Đã hết ghế
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(trips)}" class="card border-0 shadow-sm rounded-4 p-5 text-center">
+            <p class="text-muted mb-2">Không tìm thấy chuyến xe nào phù hợp với điều kiện tìm kiếm.</p>
+            <div><a href="/" class="btn btn-outline-primary btn-sm">Xem tất cả chuyến xe</a></div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 4: CÁC TUYẾN ĐƯỜNG PHỔ BIẾN -->
+    <div class="mb-4" th:if="${!#lists.isEmpty(routes)}">
+        <h4 class="fw-bold text-dark mb-3"><i class="bi bi-signpost-2-fill text-success me-2"></i>Tuyến Đường Phổ Biến</h4>
+        <div class="row g-3">
+            <div class="col-sm-6 col-md-3" th:each="r : ${routes}">
+                <a th:href="@{/(departure=${r.departure}, destination=${r.destination})}"
+                   class="card border-0 shadow-sm rounded-3 text-decoration-none text-dark h-100">
+                    <div class="card-body p-3">
+                        <div class="fw-bold text-primary mb-1" th:text="${r.departure} + ' ➔ ' + ${r.destination}"></div>
+                        <div class="small text-muted">
+                            <i class="bi bi-speedometer2 me-1"></i>Quãng đường: <span th:text="${r.distanceKm} + ' km'"></span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Footer -->
+<footer class="bg-white border-top py-4 mt-5">
+    <div class="container text-center text-muted small">
+        <strong>SGU BUS TICKET</strong> — Hệ thống đặt vé xe đường dài trực tuyến &copy; 2026
+    </div>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>

@@ -2,65 +2,68 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quản lý Xe - Form</title>
-    <!-- Nhúng Bootstrap 5 -->
+    <title>SGU Bus Ticket - Thông Tin Xe Khách</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
 <body class="bg-light">
 
-<!-- Thanh Menu giống trang danh sách xe -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="/">🚌 SGU BUS TICKET</a>
-        <div class="collapse navbar-collapse">
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
-                <li class="nav-item"><a class="nav-link active" href="/buses">Quản lý Xe</a></li>
-                <li class="nav-item"><a class="nav-link" href="/routes">Quản lý Tuyến</a></li>
-                <li class="nav-item"><a class="nav-link" href="/trips">Quản lý Chuyến</a></li>
-            </ul>
+<!-- Navbar đồng bộ -->
+<div th:replace="~{fragments/navbar :: navbar('buses')}"></div>
+
+<div class="container mb-5" style="max-width: 650px;">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="card-title fw-bold mb-0">
+                <i class="bi bi-bus-front me-2"></i>
+                <span th:text="${bus.id == null ? 'Thêm Xe Khách Mới' : 'Cập Nhật Thông Tin Xe'}">Thông tin xe</span>
+            </h5>
         </div>
-    </div>
-</nav>
-
-<!-- Khu vực form đặt ở giữa màn hình -->
-<div class="container d-flex justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow border-0 rounded-3">
-            <div class="card-header bg-success text-white text-center py-3">
-                <h3 class="mb-0 fw-bold" th:text="${bus.id != null} ? 'CẬP NHẬT THÔNG TIN XE' : 'THÊM XE MỚI'"></h3>
+        <div class="card-body p-4">
+            <!-- Khung hiển thị lỗi nhập liệu -->
+            <div th:if="${errorMessage}" class="alert alert-danger d-flex align-items-center shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <span th:text="${errorMessage}"></span>
             </div>
+            <form th:action="@{/buses/save}" th:object="${bus}" method="post">
+                <!-- ID ẩn để phục vụ Sửa -->
+                <input type="hidden" th:field="*{id}" />
 
-            <div class="card-body p-4">
-                <form th:action="@{/buses/save}" th:object="${bus}" method="post">
-                    <!-- Giữ lại trường ID ẩn để Spring Boot biết là Sửa hay Thêm -->
-                    <input type="hidden" th:field="*{id}">
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-secondary">Biển số xe:</label>
-                        <input type="text" class="form-control" placeholder="Ví dụ: 51B-123.45"
-                               th:field="*{licensePlate}" required>
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary">Biển số xe</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-card-heading"></i></span>
+                        <input type="text" class="form-control" th:field="*{licensePlate}" placeholder="Ví dụ: 51B-123.45" required />
                     </div>
+                </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-secondary">Tên nhà xe / Loại xe:</label>
-                        <input type="text" class="form-control" placeholder="Ví dụ: Phương Trang - Giường nằm"
-                               th:field="*{busName}" required>
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary">Tên nhà xe / Dòng xe</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-info-circle"></i></span>
+                        <input type="text" class="form-control" th:field="*{busName}" placeholder="Ví dụ: Phương Trang - Giường nằm" required />
                     </div>
+                </div>
 
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold text-secondary">Số lượng ghế:</label>
-                        <input type="number" class="form-control" placeholder="Nhập số ghế"
-                               th:field="*{seatCount}" min="10" max="100" required>
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-secondary">Số lượng ghế</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-person-badge"></i></span>
+                        <input type="number" class="form-control" th:field="*{seatCount}" min="1" max="100" placeholder="Ví dụ: 40" required />
                     </div>
+                </div>
 
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a href="/buses" class="btn btn-outline-secondary me-md-2">❌ Hủy bỏ</a>
-                        <button type="submit" class="btn btn-success">💾 Lưu thông tin</button>
-                    </div>
-                </form>
-            </div>
+                <div class="d-flex justify-content-between pt-2">
+                    <a href="/buses" class="btn btn-outline-secondary fw-semibold">
+                        <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách
+                    </a>
+                    <button type="submit" class="btn btn-primary fw-bold shadow-sm px-4">
+                        <i class="bi bi-check-circle me-1"></i>Lưu thông tin
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

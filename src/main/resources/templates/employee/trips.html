@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Điều Hành Chuyến Xe - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+
+<div th:replace="~{fragments/navbar :: navbar('employee-trips')}"></div>
+
+<div class="container my-4">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <div>
+                <h4 class="fw-bold text-primary mb-1"><i class="bi bi-calendar-week me-2"></i>Lịch Chuyến Xe Điều Hành</h4>
+                <p class="text-muted small mb-0">Theo dõi tình trạng lấp đầy ghế và kiểm tra hành khách từng chuyến</p>
+            </div>
+            <a href="/employee/tickets" class="btn btn-warning fw-bold shadow-sm">
+                <i class="bi bi-qr-code-scan me-1"></i>Soát vé nhanh
+            </a>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-primary text-primary">
+                    <tr>
+                        <th class="ps-4">Mã chuyến</th>
+                        <th>Tuyến đường</th>
+                        <th>Xe & Biển số</th>
+                        <th>Giờ khởi hành</th>
+                        <th>Tình trạng ghế</th>
+                        <th class="text-end pe-4">Nghiệp vụ</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="trip : ${trips}">
+                        <td class="ps-4"><span class="badge bg-secondary" th:text="'#' + ${trip.id}">#1</span></td>
+                        <td class="fw-bold text-dark">
+                            <span th:if="${trip.route != null}" th:text="${trip.route.departure} + ' ➔ ' + ${trip.route.destination}"></span>
+                        </td>
+                        <td>
+                            <div th:if="${trip.bus != null}">
+                                <span class="fw-semibold" th:text="${trip.bus.busName}"></span><br>
+                                <span class="badge bg-light text-dark border font-monospace" th:text="${trip.bus.licensePlate}"></span>
+                            </div>
+                        </td>
+                        <td class="small">
+                            <i class="bi bi-clock text-success me-1"></i>
+                            <span th:text="${trip.departureTime != null ? #temporals.format(trip.departureTime, 'HH:mm - dd/MM/yyyy') : ''}"></span>
+                        </td>
+                        <td>
+                            <span class="badge bg-info text-dark fs-6"
+                                  th:text="${bookedSeatsMap[trip.id]} + ' / ' + (${trip.bus != null ? trip.bus.seatCount : 0}) + ' ghế'">
+                            </span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <a th:href="@{/employee/trips/{id}/passengers(id=${trip.id})}" class="btn btn-sm btn-primary fw-bold">
+                                <i class="bi bi-people-fill me-1"></i>Danh sách khách & Check-in
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(trips)}">
+                        <td colspan="6" class="text-center py-4 text-muted">Hiện chưa có chuyến xe nào được lên lịch.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản Lý Vé Hệ Thống - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+
+<div th:replace="~{fragments/navbar :: navbar('admin-tickets')}"></div>
+
+<div class="container my-4">
+    <div th:if="${successMessage}" class="alert alert-success shadow-sm" th:text="${successMessage}"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 border-0">
+            <h4 class="fw-bold text-dark mb-3"><i class="bi bi-ticket-detailed-fill text-danger me-2"></i>Quản Lý Toàn Bộ Vé Đặt</h4>
+
+            <form th:action="@{/admin/tickets}" method="get" class="row g-2">
+                <div class="col-md-5">
+                    <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                           placeholder="Tìm theo mã vé, tên hoặc SĐT hành khách...">
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select">
+                        <option value="ALL" th:selected="${status == 'ALL'}">Tất cả trạng thái</option>
+                        <option value="BOOKED" th:selected="${status == 'BOOKED'}">Chờ lên xe (BOOKED)</option>
+                        <option value="CHECKED_IN" th:selected="${status == 'CHECKED_IN'}">Đã check-in (CHECKED_IN)</option>
+                        <option value="CANCELLED" th:selected="${status == 'CANCELLED'}">Đã hủy (CANCELLED)</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary fw-bold px-4"><i class="bi bi-search me-1"></i>Lọc dữ liệu</button>
+                    <a href="/admin/tickets" class="btn btn-outline-secondary">Đặt lại</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                    <tr>
+                        <th class="ps-4">Mã vé</th>
+                        <th>Hành khách</th>
+                        <th>Tuyến & Thời gian</th>
+                        <th>Ghế</th>
+                        <th>Thành tiền</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-4">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tk : ${tickets}">
+                        <td class="ps-4 font-monospace fw-bold text-primary" th:text="${tk.ticketCode}"></td>
+                        <td>
+                            <div class="fw-bold" th:text="${tk.passengerName}"></div>
+                            <div class="small text-muted" th:text="${tk.passengerPhone}"></div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold" th:if="${tk.trip != null and tk.trip.route != null}"
+                                 th:text="${tk.trip.route.departure} + ' ➔ ' + ${tk.trip.route.destination}"></div>
+                            <div class="small text-muted" th:if="${tk.trip != null and tk.trip.departureTime != null}"
+                                 th:text="${#temporals.format(tk.trip.departureTime, 'HH:mm - dd/MM/yyyy')}"></div>
+                        </td>
+                        <td><span class="badge bg-dark" th:text="${tk.seatNumber}"></span></td>
+                        <td class="fw-bold text-success"
+                            th:text="${#numbers.formatDecimal(tk.totalPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                        <td>
+                            <span th:if="${tk.status == 'BOOKED'}" class="badge bg-warning text-dark">Chờ lên xe</span>
+                            <span th:if="${tk.status == 'CHECKED_IN'}" class="badge bg-success">Đã lên xe</span>
+                            <span th:if="${tk.status == 'CANCELLED'}" class="badge bg-secondary">Đã hủy</span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <form th:if="${tk.status != 'CANCELLED'}"
+                                  th:action="@{/admin/tickets/cancel/{id}(id=${tk.id})}" method="post"
+                                  onsubmit="return confirm('Xác nhận hủy vé này trên hệ thống?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Hủy vé</button>
+                            </form>
+                            <span th:if="${tk.status == 'CANCELLED'}" class="text-muted small">—</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(tickets)}">
+                        <td colspan="7" class="text-center py-4 text-muted">Không có dữ liệu vé phù hợp.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
