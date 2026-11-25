@@ -9,10 +9,11 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/employee")
@@ -89,5 +90,59 @@ public class EmployeeController {
                                @RequestParam(defaultValue = "/employee/tickets") String redirectTo) {
         ticketService.cancelTicket(id);
         return "redirect:" + redirectTo;
+    }
+
+    // 6. Trang bán vé trực tiếp tại quầy (POS Offline) (/employee/pos)
+    @GetMapping("/pos")
+    public String showOfflinePos(@RequestParam(required = false) Long tripId, Model model) {
+        List<Trip> trips = tripService.getAllTrips();
+        model.addAttribute("trips", trips);
+
+        Trip selectedTrip = null;
+        if (tripId != null) {
+            selectedTrip = tripService.getTripById(tripId);
+        } else if (!trips.isEmpty()) {
+            selectedTrip = trips.get(0);
+        }
+
+        if (selectedTrip != null) {
+            int seatCount = (selectedTrip.getBus() != null && selectedTrip.getBus().getSeatCount() != null)
+                    ? selectedTrip.getBus().getSeatCount() : 40;
+            Map<String, List<String>> seatLayout = ticketService.generateSeatLayout(seatCount);
+            Set<String> bookedSeats = ticketService.getBookedSeatNumbers(selectedTrip.getId());
+
+            model.addAttribute("selectedTrip", selectedTrip);
+            model.addAttribute("rowA", seatLayout.get("rowA"));
+            model.addAttribute("rowB", seatLayout.get("rowB"));
+            model.addAttribute("bookedSeats", bookedSeats);
+            model.addAttribute("availableCount", seatCount - bookedSeats.size());
+        }
+        return "employee/pos";
+    }
+
+    // 7. Xử lý xuất vé trực tiếp tại quầy
+    @PostMapping("/pos")
+    public String processOfflineBooking(@RequestParam Long tripId,
+                                        @RequestParam String passengerName,
+                                        @RequestParam String passengerPhone,
+                                        @RequestParam(required = false) String passengerEmail,
+                                        @RequestParam(defaultValue = "CASH") String paymentMethod,
+                                        @RequestParam(required = false) List<String> selectedSeats,
+                                        RedirectAttributes redirectAttributes) {
+        Trip trip = tripService.getTripById(tripId);
+        if (trip == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Chuyến xe không tồn tại!");
+            return "redirect:/employee/pos";
+        }
+        try {
+            List<Ticket> tickets = ticketService.bookSeatsOffline(
+                    trip, passengerName, passengerPhone, passengerEmail, selectedSeats, paymentMethod);
+            String codes = tickets.stream().map(Ticket::getTicketCode).collect(java.util.stream.Collectors.joining(", "));
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Xuất vé tại quầy thành công (" + tickets.size() + " vé): " + codes);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/employee/pos?tripId=" + tripId;
     }
 }

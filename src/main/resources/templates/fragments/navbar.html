@@ -37,6 +37,9 @@
                     <a class="nav-link" th:classappend="${activePage == 'employee-trips' ? 'active fw-bold' : ''}" href="/employee/trips">Điều hành chuyến</a>
                 </li>
                 <li class="nav-item" th:if="${session.currentUser != null and session.currentUser.role == 'EMPLOYEE'}">
+                    <a class="nav-link" th:classappend="${activePage == 'employee-pos' ? 'active fw-bold' : ''}" href="/employee/pos">Bán vé tại quầy</a>
+                </li>
+                <li class="nav-item" th:if="${session.currentUser != null and session.currentUser.role == 'EMPLOYEE'}">
                     <a class="nav-link" th:classappend="${activePage == 'employee-tickets' ? 'active fw-bold' : ''}" href="/employee/tickets">Soát vé & Check-in</a>
                 </li>
 

@@ -22,7 +22,7 @@ public class Ticket {
     @Column(name = "ticket_code", nullable = false, unique = true, length = 30)
     private String ticketCode;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
 
@@ -36,14 +36,17 @@ public class Ticket {
     @Column(name = "passenger_phone", nullable = false, length = 15)
     private String passengerPhone;
 
+    @Column(name = "passenger_email", length = 120)
+    private String passengerEmail;
+
     @Column(name = "seat_number", nullable = false, length = 10)
     private String seatNumber;
 
     @Column(name = "total_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalPrice;
 
-    // Trạng thái: BOOKED (Chờ lên xe), CHECKED_IN (Đã soát vé), CANCELLED (Đã hủy)
-    @Column(nullable = false, length = 20)
+    // Trạng thái vé: PENDING_PAYMENT (Đang giữ ghế chờ thanh toán), BOOKED (Đã đặt), CHECKED_IN (Đã lên xe), CANCELLED (Đã hủy)
+    @Column(nullable = false, length = 25)
     private String status = "BOOKED";
 
     @Column(name = "booking_time")
@@ -51,4 +54,35 @@ public class Ticket {
 
     @Column(name = "checked_in_by", length = 100)
     private String checkedInBy;
+
+    // Kênh đặt: ONLINE / OFFLINE
+    @Column(name = "booking_channel", length = 20)
+    private String bookingChannel = "ONLINE";
+
+    // Phương thức thanh toán: QR_BANK / VNPAY / CASH
+    @Column(name = "payment_method", length = 20)
+    private String paymentMethod = "QR_BANK";
+
+    // Trạng thái thanh toán: PENDING / PAID / EXPIRED / REFUND_PENDING / REFUNDED
+    @Column(name = "payment_status", length = 25)
+    private String paymentStatus = "PAID";
+
+    // Mã đơn thanh toán chung (gom nhiều ghế đặt trong 1 lần)
+    @Column(name = "payment_ref", length = 50)
+    private String paymentRef;
+
+    @Column(name = "payment_expires_at")
+    private LocalDateTime paymentExpiresAt;
+
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
+    @Column(name = "refund_amount", precision = 12, scale = 2)
+    private BigDecimal refundAmount;
+
+    @Column(name = "cancel_reason", length = 255)
+    private String cancelReason;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
 }

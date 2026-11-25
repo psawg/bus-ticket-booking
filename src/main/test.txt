@@ -31,3 +31,21 @@ query {
     }
   }
 }
+
+
+
+query {
+  allTrips {
+    id
+    price
+    availableSeats
+    bus {
+      busName
+      licensePlate
+    }
+    route {
+      departure
+      destination
+    }
+  }
+}

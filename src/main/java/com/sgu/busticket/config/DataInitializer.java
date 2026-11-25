@@ -53,7 +53,6 @@ public class DataInitializer implements CommandLineRunner {
                     null, null, null, null);
             userRepository.save(customer);
         } else {
-            // Bổ sung thông tin công tác nếu tài khoản nhân viên mẫu đã tồn tại từ bản cũ
             userRepository.findByUsername("nhanvien").ifPresent(staff -> {
                 if (staff.getEmployeeCode() == null || staff.getEmployeeCode().isEmpty()) {
                     staff.setEmployeeCode("NV-001");
@@ -72,15 +71,36 @@ public class DataInitializer implements CommandLineRunner {
 
             if (!trips.isEmpty()) {
                 Trip firstTrip = trips.get(0);
-                ticketRepository.save(new Ticket(null, "SGU-1001", customer, firstTrip, "Nguyễn Văn Khách", "0901000003", "A01", firstTrip.getPrice(), "BOOKED", LocalDateTime.now().minusHours(3), null));
-                ticketRepository.save(new Ticket(null, "SGU-1002", null, firstTrip, "Trần Thị Minh Thư", "0912345678", "A02", firstTrip.getPrice(), "CHECKED_IN", LocalDateTime.now().minusHours(5), "Trần Minh Điều Hành"));
+                ticketRepository.save(buildSampleTicket("SGU-1001", customer, firstTrip, "Nguyễn Văn Khách", "0901000003", "A01", "BOOKED", LocalDateTime.now().minusHours(3), null));
+                ticketRepository.save(buildSampleTicket("SGU-1002", null, firstTrip, "Trần Thị Minh Thư", "0912345678", "A02", "CHECKED_IN", LocalDateTime.now().minusHours(5), "Trần Minh Điều Hành"));
 
                 if (trips.size() > 1) {
                     Trip secondTrip = trips.get(1);
-                    ticketRepository.save(new Ticket(null, "SGU-1003", customer, secondTrip, "Nguyễn Văn Khách", "0901000003", "B04", secondTrip.getPrice(), "BOOKED", LocalDateTime.now().minusHours(1), null));
-                    ticketRepository.save(new Ticket(null, "SGU-1004", null, secondTrip, "Lê Hoàng Nam", "0987654321", "B05", secondTrip.getPrice(), "BOOKED", LocalDateTime.now().minusMinutes(30), null));
+                    ticketRepository.save(buildSampleTicket("SGU-1003", customer, secondTrip, "Nguyễn Văn Khách", "0901000003", "B04", "BOOKED", LocalDateTime.now().minusHours(1), null));
+                    ticketRepository.save(buildSampleTicket("SGU-1004", null, secondTrip, "Lê Hoàng Nam", "0987654321", "B05", "BOOKED", LocalDateTime.now().minusMinutes(30), null));
                 }
             }
         }
+    }
+
+    private Ticket buildSampleTicket(String code, User user, Trip trip, String name, String phone,
+                                     String seat, String status, LocalDateTime bookingTime, String checkedInBy) {
+        Ticket t = new Ticket();
+        t.setTicketCode(code);
+        t.setUser(user);
+        t.setTrip(trip);
+        t.setPassengerName(name);
+        t.setPassengerPhone(phone);
+        t.setPassengerEmail(user != null ? user.getEmail() : null);
+        t.setSeatNumber(seat);
+        t.setTotalPrice(trip.getPrice());
+        t.setStatus(status);
+        t.setBookingTime(bookingTime);
+        t.setCheckedInBy(checkedInBy);
+        t.setBookingChannel("ONLINE");
+        t.setPaymentMethod("QR_BANK");
+        t.setPaymentStatus("PAID");
+        t.setPaidAt(bookingTime);
+        return t;
     }
 }
