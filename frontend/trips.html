@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản Lý Chuyến Xe - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="stat-chip bg-danger-subtle text-danger"><i class="bi bi-calendar2-check"></i></div>
+            <div>
+                <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Chuyến Xe</h1>
+                <p class="text-muted small mb-0">Lịch chạy, xe phụ trách và giá vé của từng chuyến</p>
+            </div>
+        </div>
+        <a href="trip-form.html" class="btn btn-danger fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>Thêm chuyến xe mới</a>
+    </div>
+
+    <div id="flash"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <span class="fw-bold text-dark"><i class="bi bi-list-ul me-2 text-danger"></i>Danh sách chuyến xe</span>
+            <span class="badge bg-danger-subtle text-danger border" id="countBadge">0 chuyến</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted text-uppercase small">
+                    <tr><th class="ps-4">ID</th><th>Tuyến đường</th><th>Xe phụ trách</th><th>Khởi hành</th><th>Đến nơi</th><th>Giá vé</th><th class="text-end pe-4">Thao tác</th></tr>
+                    </thead>
+                    <tbody id="tripsBody"><tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-danger"></div></td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml, formatDateTime, formatMoney } from '/src/js/format.js';
+
+    const me = requireRole('ADMIN');
+    renderNavbar('trips');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    renderFlash(flashBox);
+
+    async function load() {
+        try {
+            const data = await gql('query { allTrips { id departureTime arrivalTime price bus { busName licensePlate } route { departure destination } } }');
+            const trips = data.allTrips ?? [];
+            $('countBadge').textContent = `${trips.length} chuyến`;
+            $('tripsBody').innerHTML = trips.length ? trips.map((t) => `
+                <tr>
+                    <td class="ps-4"><span class="badge bg-secondary">#${t.id}</span></td>
+                    <td class="fw-bold text-primary">${t.route ? `${escapeHtml(t.route.departure)} ➔ ${escapeHtml(t.route.destination)}` : '<span class="text-muted">N/A</span>'}</td>
+                    <td>${t.bus ? `<span class="badge bg-light text-dark border"><i class="bi bi-bus-front me-1 text-info"></i>${escapeHtml(t.bus.busName)} (${escapeHtml(t.bus.licensePlate)})</span>` : '<span class="text-muted">Chưa phân công</span>'}</td>
+                    <td class="small">${formatDateTime(t.departureTime)}</td>
+                    <td class="small">${formatDateTime(t.arrivalTime)}</td>
+                    <td class="fw-bold text-success">${formatMoney(t.price)}</td>
+                    <td class="text-end pe-4">
+                        <a href="trip-form.html?id=${t.id}" class="btn btn-sm btn-outline-warning me-1"><i class="bi bi-pencil-square me-1"></i>Sửa</a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-delete="${t.id}"><i class="bi bi-trash-fill me-1"></i>Xóa</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-calendar2-x fs-1 d-block mb-2 opacity-25"></i>Chưa có thông tin chuyến xe nào.</td></tr>`;
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    $('tripsBody').addEventListener('click', async (event) => {
+        const btn = event.target.closest('button[data-delete]');
+        if (!btn || !confirm('Bạn có chắc chắn muốn xóa chuyến xe này?')) return;
+        try {
+            await gql('mutation($id: ID!) { deleteTrip(id: $id) }', { id: btn.dataset.delete });
+            showAlert(flashBox, 'success', 'Đã xóa chuyến xe thành công!');
+            load();
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    if (me) load();
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chọn Ghế & Đặt Vé - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+    <style>
+        .seat-btn {
+            width: 64px; height: 44px; font-weight: 600; font-size: 0.85rem; border-radius: 0.6rem;
+            transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .seat-btn.available-seat:hover { transform: translateY(-2px); box-shadow: 0 0.35rem 0.6rem rgba(13, 110, 253, 0.18); }
+        .seat-btn.selected { background-color: #0d6efd; color: #fff; border-color: #0d6efd; transform: scale(1.05); box-shadow: 0 0.25rem 0.5rem rgba(13, 110, 253, 0.35); }
+        .bus-cabin { background: #f8f9fa; border: 2px solid #dee2e6; border-radius: 1.5rem; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div class="mb-3">
+        <a href="index.html#danh-sach-chuyen" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại chọn chuyến khác</a>
+    </div>
+
+    <div id="flash"></div>
+    <div id="returnTripBanner" class="alert alert-info shadow-sm d-none"></div>
+    <div id="seatLiveAlert" class="alert alert-warning shadow-sm d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h1 class="fs-5 fw-bold text-primary mb-0"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Sơ Đồ Chọn Ghế</h1>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="availableCountBadge" class="badge bg-success-subtle text-success border border-success"></span>
+                        <button type="button" id="btnRefreshSeats" class="btn btn-outline-primary btn-sm fw-semibold" title="Cập nhật trạng thái ghế mới nhất">
+                            <i class="bi bi-arrow-repeat me-1"></i>Làm mới
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-center gap-4 mb-4 small fw-semibold">
+                        <div class="d-flex align-items-center gap-2"><span class="d-inline-block border border-primary rounded bg-white" style="width:22px;height:22px;"></span><span>Ghế trống</span></div>
+                        <div class="d-flex align-items-center gap-2"><span class="d-inline-block rounded bg-primary" style="width:22px;height:22px;"></span><span>Đang chọn</span></div>
+                        <div class="d-flex align-items-center gap-2"><span class="d-inline-block rounded bg-secondary opacity-50" style="width:22px;height:22px;"></span><span>Đã đặt / Đang giữ</span></div>
+                    </div>
+
+                    <div class="bus-cabin p-4 mx-auto" style="max-width: 480px;">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 text-muted small fw-bold">
+                            <span><i class="bi bi-life-preserver me-1"></i>Vị trí Tài xế</span>
+                            <span>Cửa lên xuống <i class="bi bi-door-open ms-1"></i></span>
+                        </div>
+                        <div class="row g-4">
+                            <div class="col-6 border-end">
+                                <div class="text-center text-muted small fw-bold mb-2">DÃY A</div>
+                                <div id="rowA" class="d-flex flex-wrap justify-content-center gap-2"></div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-center text-muted small fw-bold mb-2">DÃY B</div>
+                                <div id="rowB" class="d-flex flex-wrap justify-content-center gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-primary text-white py-3 rounded-top-4">
+                    <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-ticket-detailed me-2"></i>Thông Tin Đặt Vé</h2>
+                </div>
+                <div class="card-body p-4">
+                    <div class="rounded-3 overflow-hidden mb-3 shadow-sm" style="height: 155px; background: linear-gradient(135deg, #1d4ed8, #0ea5e9);">
+                        <img id="busImage" src="/images/buses/sleeper.jpg" alt="Nội thất xe khách" class="w-100 h-100" style="object-fit: cover;" onerror="this.style.display='none'">
+                    </div>
+
+                    <div class="bg-light rounded-3 p-3 mb-4 border">
+                        <div id="tripRoute" class="fw-bold fs-5 text-primary mb-1"></div>
+                        <div class="small text-muted mb-1"><i class="bi bi-bus-front me-1"></i><span id="tripBus"></span></div>
+                        <div class="small text-muted mb-1"><i class="bi bi-clock text-success me-1"></i>Khởi hành: <strong class="text-dark" id="tripTime"></strong></div>
+                        <div class="small text-muted"><i class="bi bi-tag text-danger me-1"></i>Giá vé / ghế: <strong class="text-danger" id="tripPrice"></strong></div>
+                    </div>
+
+                    <form id="bookingForm" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary" for="passengerName">Họ tên hành khách</label>
+                            <input type="text" id="passengerName" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary" for="passengerPhone">Số điện thoại liên hệ</label>
+                            <input type="text" id="passengerPhone" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary" for="passengerEmail">Email nhận vé điện tử & mã QR</label>
+                            <input type="email" id="passengerEmail" class="form-control" placeholder="example@gmail.com">
+                        </div>
+
+                        <div class="border-top border-bottom py-3 my-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Ghế đã chọn:</span>
+                                <span id="selectedSeatsDisplay" class="fw-bold text-primary">Chưa chọn ghế nào</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Tổng thanh toán:</span>
+                                <span id="totalPriceDisplay" class="fs-4 fw-bold text-danger">0 đ</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submitBookingBtn" class="btn btn-primary btn-lg w-100 fw-bold shadow-sm" disabled>
+                            <i class="bi bi-arrow-right-circle me-1"></i>Tiếp Tục Thanh Toán
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/src/js/pages/seat-selection.js"></script>
+</body>
+</html>

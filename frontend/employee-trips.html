@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Điều Hành Chuyến Xe - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div id="flash"></div>
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <div>
+                <h1 class="fs-4 fw-bold text-primary mb-1"><i class="bi bi-calendar-week me-2"></i>Lịch Chuyến Xe Điều Hành</h1>
+                <p class="text-muted small mb-0">Theo dõi tình trạng lấp đầy ghế và kiểm tra hành khách từng chuyến</p>
+            </div>
+            <a href="employee-tickets.html" class="btn btn-warning fw-bold shadow-sm"><i class="bi bi-qr-code-scan me-1"></i>Soát vé nhanh</a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-primary text-primary">
+                    <tr>
+                        <th class="ps-4">Mã chuyến</th><th>Tuyến đường</th><th>Xe & Biển số</th><th>Giờ khởi hành</th><th>Tình trạng ghế</th><th class="text-end pe-4">Nghiệp vụ</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tripsBody"><tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml, formatDateTime } from '/src/js/format.js';
+
+    const user = requireRole('EMPLOYEE', 'ADMIN');
+    renderNavbar('employee-trips');
+    const flashBox = document.getElementById('flash');
+    renderFlash(flashBox);
+
+    async function load() {
+        try {
+            const data = await gql('query { allTrips { id departureTime bookedSeats bus { busName licensePlate seatCount } route { departure destination } } }');
+            const trips = [...(data.allTrips ?? [])].sort((a, b) => String(a.departureTime).localeCompare(String(b.departureTime)));
+            document.getElementById('tripsBody').innerHTML = trips.length ? trips.map((t) => `
+                <tr>
+                    <td class="ps-4"><span class="badge bg-secondary">#${t.id}</span></td>
+                    <td class="fw-bold text-dark">${t.route ? `${escapeHtml(t.route.departure)} ➔ ${escapeHtml(t.route.destination)}` : ''}</td>
+                    <td>${t.bus ? `<span class="fw-semibold">${escapeHtml(t.bus.busName)}</span><br><span class="badge bg-light text-dark border font-monospace">${escapeHtml(t.bus.licensePlate)}</span>` : ''}</td>
+                    <td class="small"><i class="bi bi-clock text-success me-1"></i>${formatDateTime(t.departureTime)}</td>
+                    <td><span class="badge bg-info text-dark fs-6">${(t.bookedSeats ?? []).length} / ${t.bus?.seatCount ?? 0} ghế</span></td>
+                    <td class="text-end pe-4"><a href="employee-trip-passengers.html?tripId=${t.id}" class="btn btn-sm btn-primary fw-bold"><i class="bi bi-people-fill me-1"></i>Danh sách khách & Check-in</a></td>
+                </tr>`).join('') : '<tr><td colspan="6" class="text-center py-4 text-muted">Hiện chưa có chuyến xe nào được lên lịch.</td></tr>';
+        } catch (error) {
+            document.getElementById('tripsBody').innerHTML = '';
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+    if (user) load();
+</script>
+</body>
+</html>

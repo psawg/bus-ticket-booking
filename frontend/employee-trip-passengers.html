@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Danh Sách Hành Khách - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div class="mb-3"><a href="employee-trips.html" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại danh sách chuyến</a></div>
+    <div id="flash"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <span class="badge bg-primary mb-2" id="tripBadge"></span>
+                <h1 class="fs-4 fw-bold mb-1" id="tripRoute"></h1>
+                <p class="text-muted small mb-0" id="tripInfo"></p>
+            </div>
+            <div class="d-flex gap-3 text-center">
+                <div class="bg-warning-subtle border border-warning rounded-3 px-3 py-2"><div class="small text-muted">Chờ lên xe</div><div class="fs-5 fw-bold text-warning-emphasis" id="bookedCount">0</div></div>
+                <div class="bg-success-subtle border border-success rounded-3 px-3 py-2"><div class="small text-muted">Đã lên xe</div><div class="fs-5 fw-bold text-success" id="checkedInCount">0</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 border-0">
+            <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Danh Sách Hành Khách Trên Chuyến</h2>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr><th class="ps-4">Ghế</th><th>Mã vé</th><th>Họ tên hành khách</th><th>Số điện thoại</th><th>Trạng thái</th><th class="text-end pe-4">Xác nhận</th></tr>
+                    </thead>
+                    <tbody id="passengersBody"><tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml, formatDateTime, queryParam, ticketStatusBadge } from '/src/js/format.js';
+
+    const user = requireRole('EMPLOYEE', 'ADMIN');
+    renderNavbar('employee-trips');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    renderFlash(flashBox);
+    const tripId = queryParam('tripId');
+
+    function actionCell(tk) {
+        if (tk.status === 'BOOKED') {
+            return `<button type="button" class="btn btn-sm btn-success fw-bold" data-checkin="${tk.id}"><i class="bi bi-check2-square me-1"></i>Xác nhận lên xe</button>`;
+        }
+        if (tk.status === 'CHECKED_IN') return `<span class="text-muted small">Bởi: ${escapeHtml(tk.checkedInBy)}</span>`;
+        return '';
+    }
+
+    async function load() {
+        try {
+            const data = await gql(`query($id: ID!) { tripById(id: $id) {
+                id departureTime bus { busName licensePlate } route { departure destination }
+                tickets { id seatNumber ticketCode passengerName passengerPhone status paymentStatus checkedInBy }
+            } }`, { id: tripId });
+            const trip = data.tripById;
+            if (!trip) { window.location.href = 'employee-trips.html'; return; }
+            $('tripBadge').textContent = `Chuyến #${trip.id}`;
+            $('tripRoute').textContent = trip.route ? `${trip.route.departure} ➔ ${trip.route.destination}` : '';
+            $('tripInfo').innerHTML = `${trip.bus ? `${escapeHtml(trip.bus.busName)} (${escapeHtml(trip.bus.licensePlate)}) | ` : ''}Khởi hành: <strong>${formatDateTime(trip.departureTime)}</strong>`;
+            const tickets = trip.tickets ?? [];
+            $('bookedCount').textContent = tickets.filter((t) => t.status === 'BOOKED').length;
+            $('checkedInCount').textContent = tickets.filter((t) => t.status === 'CHECKED_IN').length;
+            $('passengersBody').innerHTML = tickets.length ? tickets.map((tk) => `
+                <tr>
+                    <td class="ps-4"><span class="badge bg-dark fs-6">${escapeHtml(tk.seatNumber)}</span></td>
+                    <td class="font-monospace fw-bold text-primary">${escapeHtml(tk.ticketCode)}</td>
+                    <td class="fw-semibold">${escapeHtml(tk.passengerName)}</td>
+                    <td>${escapeHtml(tk.passengerPhone)}</td>
+                    <td>${ticketStatusBadge(tk)}</td>
+                    <td class="text-end pe-4">${actionCell(tk)}</td>
+                </tr>`).join('') : '<tr><td colspan="6" class="text-center py-4 text-muted">Chuyến xe này chưa có hành khách nào đặt vé.</td></tr>';
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    $('passengersBody').addEventListener('click', async (event) => {
+        const button = event.target.closest('button[data-checkin]');
+        if (!button) return;
+        button.disabled = true;
+        try {
+            const data = await gql('mutation($id: ID!) { checkInTicket(ticketId: $id) { ticketCode } }', { id: button.dataset.checkin });
+            showAlert(flashBox, 'success', `Đã check-in thành công vé ${data.checkInTicket.ticketCode}.`);
+            load();
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+            button.disabled = false;
+        }
+    });
+
+    if (user) {
+        if (!tripId) window.location.href = 'employee-trips.html'; else load();
+    }
+</script>
+</body>
+</html>

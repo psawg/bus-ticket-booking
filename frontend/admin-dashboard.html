@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thống Kê Doanh Thu - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div id="flash"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h1 class="fs-3 fw-bold text-dark mb-1"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Báo Cáo Thống Kê & Doanh Thu</h1>
+            <p class="text-muted small mb-0">Tổng hợp số liệu kinh doanh, tình trạng vé và hiệu suất khai thác các tuyến xe</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="admin-users.html" class="btn btn-outline-primary fw-semibold"><i class="bi bi-people me-1"></i>Quản lý Tài khoản</a>
+            <a href="admin-tickets.html" class="btn btn-outline-dark fw-semibold"><i class="bi bi-ticket-detailed me-1"></i>Quản lý Vé</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
+                <div class="stat-chip bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></div>
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Tổng Doanh Thu</div>
+                    <div class="fs-3 fw-bold text-dark mb-1" id="kpiRevenue">—</div>
+                    <div class="small text-muted">Tính trên <strong id="kpiValid1">0</strong> vé hợp lệ</div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
+                <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-ticket-perforated"></i></div>
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Tình Trạng Vé</div>
+                    <div class="fs-3 fw-bold text-dark mb-1" id="kpiValid2">—</div>
+                    <div class="small text-muted" id="kpiTicketBreakdown"></div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
+                <div class="stat-chip bg-warning-subtle text-warning-emphasis"><i class="bi bi-bus-front"></i></div>
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Hạ Tầng Khai Thác</div>
+                    <div class="fs-3 fw-bold text-dark mb-1" id="kpiTrips">—</div>
+                    <div class="small text-muted" id="kpiInfra"></div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
+                <div class="stat-chip bg-info-subtle text-info-emphasis"><i class="bi bi-people"></i></div>
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Người Dùng Hệ Thống</div>
+                    <div class="fs-3 fw-bold text-dark mb-1" id="kpiUsers">—</div>
+                    <div class="small text-muted" id="kpiUserBreakdown"></div>
+                </div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-primary mb-0"><i class="bi bi-graph-up me-2"></i>Doanh Thu 14 Ngày Gần Nhất</h2></div>
+                <div class="card-body p-3"><canvas id="dailyRevenueChart" height="110"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-success mb-0"><i class="bi bi-bar-chart-fill me-2"></i>Doanh Thu 12 Tháng Gần Nhất</h2></div>
+                <div class="card-body p-3"><canvas id="monthlyRevenueChart" height="110"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-success mb-0"><i class="bi bi-signpost-split me-2"></i>Doanh Thu Theo Tuyến Đường</h2></div>
+                <div class="card-body p-0"><div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th class="ps-3">Tuyến đường</th><th class="text-center">Vé bán</th><th class="text-end pe-3">Doanh thu</th></tr></thead>
+                        <tbody id="routeStatsBody"></tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-primary mb-0"><i class="bi bi-speedometer2 me-2"></i>Hiệu Suất Lấp Đầy Chuyến Xe</h2></div>
+                <div class="card-body p-0"><div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th class="ps-3">Chuyến xe</th><th>Tỷ lệ đặt ghế</th><th class="text-end pe-3">Doanh thu</th></tr></thead>
+                        <tbody id="tripStatsBody"></tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml, formatDateTime, formatMoney } from '/src/js/format.js';
+
+    const user = requireRole('ADMIN');
+    renderNavbar('admin-dashboard');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    renderFlash(flashBox);
+
+    const yAxis = { y: { beginAtZero: true, ticks: { callback: (v) => Number(v).toLocaleString('vi-VN') } } };
+
+    function drawCharts(daily, monthly) {
+        new Chart($('dailyRevenueChart'), {
+            type: 'line',
+            data: { labels: daily.map((p) => p.label), datasets: [{ label: 'Doanh thu (đ)', data: daily.map((p) => p.value), borderColor: '#0d6efd', backgroundColor: 'rgba(13, 110, 253, 0.15)', tension: 0.3, fill: true, pointRadius: 3 }] },
+            options: { plugins: { legend: { display: false } }, scales: yAxis },
+        });
+        new Chart($('monthlyRevenueChart'), {
+            type: 'bar',
+            data: { labels: monthly.map((p) => p.label), datasets: [{ label: 'Doanh thu (đ)', data: monthly.map((p) => p.value), backgroundColor: '#198754' }] },
+            options: { plugins: { legend: { display: false } }, scales: yAxis },
+        });
+    }
+
+    async function load() {
+        try {
+            const { dashboard: d } = await gql(`query { dashboard {
+                totalRevenue validTicketCount checkedInCount bookedCount cancelledCount
+                totalBuses totalRoutes totalTrips customerCount employeeCount
+                routeStats { routeName distance ticketsSold revenue }
+                tripStats { sold capacity fillRate revenue trip { departureTime route { departure destination } } }
+                dailyRevenue { label value } monthlyRevenue { label value }
+            } }`);
+            $('kpiRevenue').textContent = formatMoney(d.totalRevenue);
+            $('kpiValid1').textContent = d.validTicketCount;
+            $('kpiValid2').textContent = `${d.validTicketCount} vé`;
+            $('kpiTicketBreakdown').innerHTML = `<span class="text-success fw-semibold">${d.checkedInCount} đã đi</span> • <span class="text-warning-emphasis fw-semibold">${d.bookedCount} chờ</span> • <span class="text-secondary">${d.cancelledCount} hủy</span>`;
+            $('kpiTrips').textContent = `${d.totalTrips} chuyến`;
+            $('kpiInfra').innerHTML = `<strong>${d.totalBuses}</strong> xe khách • <strong>${d.totalRoutes}</strong> tuyến đường`;
+            $('kpiUsers').textContent = `${d.customerCount + d.employeeCount + 1} tài khoản`;
+            $('kpiUserBreakdown').innerHTML = `<strong>${d.customerCount}</strong> khách hàng • <strong>${d.employeeCount}</strong> nhân viên`;
+
+            $('routeStatsBody').innerHTML = d.routeStats.length ? d.routeStats.map((rs) => `
+                <tr>
+                    <td class="ps-3"><div class="fw-bold text-dark">${escapeHtml(rs.routeName)}</div><div class="small text-muted">${rs.distance ?? 0} km</div></td>
+                    <td class="text-center"><span class="badge bg-primary-subtle text-primary border">${rs.ticketsSold} vé</span></td>
+                    <td class="text-end pe-3 fw-bold text-success">${formatMoney(rs.revenue)}</td>
+                </tr>`).join('') : '<tr><td colspan="3" class="text-center py-4 text-muted">Chưa có dữ liệu.</td></tr>';
+
+            $('tripStatsBody').innerHTML = d.tripStats.length ? d.tripStats.map((ts) => `
+                <tr>
+                    <td class="ps-3">
+                        <div class="fw-bold text-dark">${ts.trip.route ? `${escapeHtml(ts.trip.route.departure)} ➔ ${escapeHtml(ts.trip.route.destination)}` : ''}</div>
+                        <div class="small text-muted">${formatDateTime(ts.trip.departureTime)}</div>
+                    </td>
+                    <td style="min-width: 170px;">
+                        <div class="d-flex justify-content-between small mb-1"><span>${ts.sold}/${ts.capacity} ghế</span><strong>${ts.fillRate}%</strong></div>
+                        <div class="progress" style="height: 8px;"><div class="progress-bar bg-primary" role="progressbar" style="width: ${ts.fillRate}%"></div></div>
+                    </td>
+                    <td class="text-end pe-3 fw-bold text-danger">${formatMoney(ts.revenue)}</td>
+                </tr>`).join('') : '<tr><td colspan="3" class="text-center py-4 text-muted">Chưa có dữ liệu.</td></tr>';
+
+            drawCharts(d.dailyRevenue, d.monthlyRevenue);
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    if (user) load();
+</script>
+</body>
+</html>

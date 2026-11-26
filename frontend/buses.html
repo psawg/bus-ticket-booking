@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản Lý Xe - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-bus-front"></i></div>
+            <div>
+                <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Đội Xe</h1>
+                <p class="text-muted small mb-0">Theo dõi và cập nhật thông tin các xe khách đang khai thác</p>
+            </div>
+        </div>
+        <a href="bus-form.html" class="btn btn-primary fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>Thêm xe mới</a>
+    </div>
+
+    <div id="flash"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <span class="fw-bold text-dark"><i class="bi bi-list-ul me-2 text-primary"></i>Danh sách xe</span>
+            <span class="badge bg-primary-subtle text-primary border" id="countBadge">0 xe</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted text-uppercase small">
+                    <tr><th class="ps-4">ID</th><th>Biển số</th><th>Nhà xe / Tên xe</th><th>Số ghế</th><th class="text-end pe-4">Thao tác</th></tr>
+                    </thead>
+                    <tbody id="busesBody"><tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml } from '/src/js/format.js';
+
+    const me = requireRole('ADMIN');
+    renderNavbar('buses');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    renderFlash(flashBox);
+
+    async function load() {
+        try {
+            const data = await gql('query { allBuses { id licensePlate busName seatCount } }');
+            const buses = data.allBuses ?? [];
+            $('countBadge').textContent = `${buses.length} xe`;
+            $('busesBody').innerHTML = buses.length ? buses.map((bus) => `
+                <tr>
+                    <td class="ps-4"><span class="badge bg-secondary">#${bus.id}</span></td>
+                    <td><span class="badge bg-info-subtle text-info-emphasis font-monospace fs-6">${escapeHtml(bus.licensePlate)}</span></td>
+                    <td class="fw-bold text-dark">${escapeHtml(bus.busName)}</td>
+                    <td><span class="badge bg-light text-dark border">${bus.seatCount} chỗ</span></td>
+                    <td class="text-end pe-4">
+                        <a href="bus-form.html?id=${bus.id}" class="btn btn-sm btn-outline-warning me-1"><i class="bi bi-pencil-square me-1"></i>Sửa</a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-delete="${bus.id}"><i class="bi bi-trash-fill me-1"></i>Xóa</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="5" class="text-center py-5 text-muted"><i class="bi bi-bus-front fs-1 d-block mb-2 opacity-25"></i>Chưa có thông tin xe nào trong hệ thống.</td></tr>`;
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    $('busesBody').addEventListener('click', async (event) => {
+        const btn = event.target.closest('button[data-delete]');
+        if (!btn || !confirm('Bạn có chắc chắn muốn xóa xe này?')) return;
+        try {
+            await gql('mutation($id: ID!) { deleteBus(id: $id) }', { id: btn.dataset.delete });
+            showAlert(flashBox, 'success', 'Đã xóa xe thành công!');
+            load();
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    if (me) load();
+</script>
+</body>
+</html>

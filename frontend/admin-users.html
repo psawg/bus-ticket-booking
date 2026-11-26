@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản Lý Người Dùng & Nhân Viên - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="stat-chip bg-info-subtle text-info-emphasis"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Người Dùng & Nhân Viên</h1>
+            <p class="text-muted small mb-0">Cấp tài khoản, phân quyền và quản lý trạng thái hoạt động</p>
+        </div>
+    </div>
+
+    <div id="flash"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white py-3">
+                    <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-person-plus-fill me-2"></i>Cấp Tài Khoản Mới</h2>
+                </div>
+                <div class="card-body p-4">
+                    <form id="createUserForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small" for="cRole">Vai trò hệ thống</label>
+                            <select id="cRole" class="form-select fw-bold border-primary">
+                                <option value="EMPLOYEE">EMPLOYEE (Nhân viên điều hành)</option>
+                                <option value="ADMIN">ADMIN (Quản trị viên)</option>
+                                <option value="CUSTOMER">CUSTOMER (Khách hàng)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small" for="cFullName">Họ và tên <span class="text-danger">*</span></label>
+                            <input type="text" id="cFullName" class="form-control" placeholder="Ví dụ: Lê Minh Nhân Viên" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold small" for="cUsername">Tên đăng nhập <span class="text-danger">*</span></label>
+                                <input type="text" id="cUsername" class="form-control" placeholder="nhanvien2" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold small" for="cPassword">Mật khẩu <span class="text-danger">*</span></label>
+                                <input type="password" id="cPassword" class="form-control" placeholder="123456" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold small" for="cPhone">Số điện thoại</label>
+                                <input type="text" id="cPhone" class="form-control" placeholder="090xxxxxxx">
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold small" for="cEmail">Email</label>
+                                <input type="email" id="cEmail" class="form-control" placeholder="nv@sgu.edu.vn">
+                            </div>
+                        </div>
+                        <div id="staffFieldsSection" class="bg-warning-subtle border border-warning rounded-3 p-3 mb-3">
+                            <div class="fw-bold small text-dark mb-2"><i class="bi bi-briefcase me-1"></i>Hồ sơ Nhân sự nội bộ</div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6"><label class="form-label small mb-1" for="cEmployeeCode">Mã nhân viên</label><input type="text" id="cEmployeeCode" class="form-control form-control-sm" placeholder="NV-002"></div>
+                                <div class="col-6"><label class="form-label small mb-1" for="cCccd">Số CCCD</label><input type="text" id="cCccd" class="form-control form-control-sm" placeholder="079200xxxxxx"></div>
+                            </div>
+                            <div class="mb-2"><label class="form-label small mb-1" for="cDepartment">Bộ phận công tác</label><input type="text" id="cDepartment" class="form-control form-control-sm" placeholder="Điều hành bến / Soát vé"></div>
+                            <div><label class="form-label small mb-1" for="cWorkingStation">Bến xe / Chi nhánh trực thuộc</label><input type="text" id="cWorkingStation" class="form-control form-control-sm" placeholder="Bến xe Miền Đông"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm"><i class="bi bi-check-circle me-1"></i>Tạo Tài Khoản</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-0">
+                    <h2 class="fs-5 fw-bold text-dark mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Danh Sách Tài Khoản</h2>
+                    <div class="btn-group btn-group-sm" id="roleFilter">
+                        <button type="button" class="btn" data-role="ALL">Tất cả</button>
+                        <button type="button" class="btn" data-role="EMPLOYEE">Nhân viên</button>
+                        <button type="button" class="btn" data-role="CUSTOMER">Khách hàng</button>
+                        <button type="button" class="btn" data-role="ADMIN">Admin</button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr><th class="ps-3">Tài khoản</th><th>Hồ sơ chi tiết</th><th>Vai trò</th><th>Trạng thái</th><th class="text-end pe-3">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="usersBody"><tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-center gap-2 py-3" id="pager"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal phân quyền & hồ sơ nhân sự (dùng chung) -->
+<div class="modal fade" id="editRoleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form id="editRoleForm">
+                <div class="modal-header bg-primary text-white">
+                    <h2 class="fs-5 modal-title fw-bold">Phân Quyền & Hồ Sơ: <span id="eUsername"></span></h2>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small" for="eRole">Vai trò hệ thống</label>
+                        <select id="eRole" class="form-select fw-semibold">
+                            <option value="CUSTOMER">CUSTOMER (Khách hàng)</option>
+                            <option value="EMPLOYEE">EMPLOYEE (Nhân viên)</option>
+                            <option value="ADMIN">ADMIN (Quản trị viên)</option>
+                        </select>
+                    </div>
+                    <hr>
+                    <div class="fw-bold small text-primary mb-2">Thông tin nhân sự (Điền nếu là Nhân viên / Admin)</div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6"><label class="form-label small" for="eEmployeeCode">Mã nhân viên</label><input type="text" id="eEmployeeCode" class="form-control" placeholder="NV-002"></div>
+                        <div class="col-6"><label class="form-label small" for="eCccd">Số CCCD</label><input type="text" id="eCccd" class="form-control"></div>
+                    </div>
+                    <div class="mb-2"><label class="form-label small" for="eDepartment">Bộ phận công tác</label><input type="text" id="eDepartment" class="form-control" placeholder="Điều hành bến"></div>
+                    <div><label class="form-label small" for="eWorkingStation">Bến xe / Chi nhánh trực thuộc</label><input type="text" id="eWorkingStation" class="form-control" placeholder="Bến xe Miền Đông"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary fw-bold">Lưu Phân Quyền</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml } from '/src/js/format.js';
+
+    const me = requireRole('ADMIN');
+    renderNavbar('admin-users');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    renderFlash(flashBox);
+    const roleModal = new bootstrap.Modal($('editRoleModal'));
+    const STAFF_FIELDS = ['employeeCode', 'cccd', 'department', 'workingStation'];
+    const USER_FIELDS = 'id username fullName phone email role status address employeeCode cccd department workingStation';
+    const ROLE_ACTIVE = { ALL: 'btn-primary', EMPLOYEE: 'btn-warning fw-bold', CUSTOMER: 'btn-info fw-bold', ADMIN: 'btn-danger fw-bold' };
+    const ROLE_BADGE = { ADMIN: '<span class="badge bg-danger">ADMIN</span>', EMPLOYEE: '<span class="badge bg-warning text-dark">EMPLOYEE</span>', CUSTOMER: '<span class="badge bg-info text-dark">CUSTOMER</span>' };
+
+    const params = new URLSearchParams(location.search);
+    let role = params.get('role') || 'ALL';
+    let page = Number(params.get('page')) || 1;
+    let usersById = new Map();
+    let editingId = null;
+
+    const valueOrNull = (id) => $(id).value.trim() || null;
+
+    function renderFilter() {
+        for (const btn of $('roleFilter').querySelectorAll('button')) {
+            const r = btn.dataset.role;
+            btn.className = `btn ${r === role ? ROLE_ACTIVE[r] : (r === 'ALL' ? 'btn-outline-primary' : 'btn-outline-secondary')}`;
+        }
+    }
+
+    function userRow(u) {
+        const locked = u.status === 'LOCKED';
+        const contact = [u.phone, u.email].filter(Boolean).map(escapeHtml).join(' • ');
+        return `<tr>
+            <td class="ps-3">
+                <div class="fw-bold font-monospace text-primary">${escapeHtml(u.username)}</div>
+                ${u.employeeCode ? `<span class="badge bg-warning-subtle text-dark border">${escapeHtml(u.employeeCode)}</span>` : ''}
+            </td>
+            <td>
+                <div class="fw-semibold">${escapeHtml(u.fullName)}</div>
+                <div class="small text-muted">${contact}</div>
+                ${u.workingStation ? `<div class="small text-success"><i class="bi bi-geo-alt-fill me-1"></i>${escapeHtml(u.department ?? '')} - ${escapeHtml(u.workingStation)}</div>` : ''}
+                ${u.role === 'CUSTOMER' && u.address ? `<div class="small text-muted"><i class="bi bi-house me-1"></i>${escapeHtml(u.address)}</div>` : ''}
+            </td>
+            <td>${ROLE_BADGE[u.role] ?? ''}</td>
+            <td>${locked ? '<span class="badge bg-secondary">Đã khóa</span>' : '<span class="badge bg-success">Hoạt động</span>'}</td>
+            <td class="text-end pe-3">
+                <div class="d-inline-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit" data-id="${u.id}" title="Phân quyền & Hồ sơ" aria-label="Phân quyền"><i class="bi bi-pencil-square"></i></button>
+                    <button type="button" class="btn btn-sm ${locked ? 'btn-outline-success' : 'btn-outline-warning'}" data-action="toggle" data-id="${u.id}" title="${locked ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}" aria-label="${locked ? 'Mở khóa' : 'Khóa'}"><i class="bi ${locked ? 'bi-unlock-fill' : 'bi-lock-fill'}"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${u.id}" title="Xóa tài khoản" aria-label="Xóa"><i class="bi bi-trash"></i></button>
+                </div>
+            </td>
+        </tr>`;
+    }
+
+    async function load() {
+        history.replaceState(null, '', `?role=${role}&page=${page}`);
+        renderFilter();
+        try {
+            const data = await gql(`query($role: String, $page: Int) { users(role: $role, page: $page) { page totalPages items { ${USER_FIELDS} } } }`, { role, page });
+            const result = data.users;
+            page = result.page;
+            usersById = new Map(result.items.map((u) => [String(u.id), u]));
+            $('usersBody').innerHTML = result.items.length ? result.items.map(userRow).join('')
+                : '<tr><td colspan="5" class="text-center py-4 text-muted">Không có tài khoản nào.</td></tr>';
+            $('pager').innerHTML = result.totalPages > 1 ? Array.from({ length: result.totalPages }, (_, i) => i + 1)
+                .map((p) => `<button type="button" class="btn btn-sm ${p === page ? 'btn-primary' : 'btn-outline-secondary'}" data-page="${p}">${p}</button>`).join('') : '';
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    function toggleStaffFields() {
+        $('staffFieldsSection').classList.toggle('d-none', $('cRole').value === 'CUSTOMER');
+    }
+    $('cRole').addEventListener('change', toggleStaffFields);
+    toggleStaffFields();
+
+    $('createUserForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const isStaff = $('cRole').value !== 'CUSTOMER';
+        const input = {
+            role: $('cRole').value,
+            fullName: $('cFullName').value.trim(),
+            username: $('cUsername').value.trim(),
+            password: $('cPassword').value,
+            phone: valueOrNull('cPhone'),
+            email: valueOrNull('cEmail'),
+        };
+        for (const f of STAFF_FIELDS) {
+            input[f] = isStaff ? valueOrNull(`c${f[0].toUpperCase()}${f.slice(1)}`) : null;
+        }
+        try {
+            const data = await gql('mutation($in: CreateUserInput!) { createUser(input: $in) { username role } }', { in: input });
+            showAlert(flashBox, 'success', `Đã cấp tài khoản ${data.createUser.role} '${data.createUser.username}' thành công!`);
+            event.target.reset();
+            toggleStaffFields();
+            load();
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    $('roleFilter').addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-role]');
+        if (!btn) return;
+        role = btn.dataset.role;
+        page = 1;
+        load();
+    });
+
+    $('pager').addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-page]');
+        if (!btn) return;
+        page = Number(btn.dataset.page);
+        load();
+    });
+
+    $('usersBody').addEventListener('click', async (event) => {
+        const btn = event.target.closest('button[data-action]');
+        if (!btn) return;
+        const u = usersById.get(btn.dataset.id);
+        if (!u) return;
+        try {
+            if (btn.dataset.action === 'edit') {
+                editingId = u.id;
+                $('eUsername').textContent = u.username;
+                $('eRole').value = u.role;
+                $('eEmployeeCode').value = u.employeeCode ?? '';
+                $('eCccd').value = u.cccd ?? '';
+                $('eDepartment').value = u.department ?? '';
+                $('eWorkingStation').value = u.workingStation ?? '';
+                roleModal.show();
+            } else if (btn.dataset.action === 'toggle') {
+                const data = await gql('mutation($id: ID!) { toggleUserStatus(id: $id) { username status } }', { id: u.id });
+                const locked = data.toggleUserStatus.status === 'LOCKED';
+                showAlert(flashBox, 'success', `Đã ${locked ? 'khóa' : 'mở khóa'} tài khoản '${data.toggleUserStatus.username}'.`);
+                load();
+            } else if (btn.dataset.action === 'delete') {
+                if (!confirm('Xóa vĩnh viễn tài khoản này?')) return;
+                await gql('mutation($id: ID!) { deleteUser(id: $id) }', { id: u.id });
+                showAlert(flashBox, 'success', `Đã xóa tài khoản '${u.username}'.`);
+                load();
+            }
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    $('editRoleForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+            const input = { role: $('eRole').value };
+            for (const f of STAFF_FIELDS) input[f] = valueOrNull(`e${f[0].toUpperCase()}${f.slice(1)}`);
+            const data = await gql('mutation($id: ID!, $in: UpdateRoleInput!) { updateUserRole(id: $id, input: $in) { username role } }', { id: editingId, in: input });
+            roleModal.hide();
+            showAlert(flashBox, 'success', `Đã cập nhật quyền ${data.updateUserRole.role} cho '${data.updateUserRole.username}'.`);
+            load();
+        } catch (error) {
+            roleModal.hide();
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    if (me) load();
+</script>
+</body>
+</html>

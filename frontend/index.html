@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SGU Bus Ticket - Đặt Vé Xe Đường Dài Trực Tuyến</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+    <style>
+        @keyframes heroRise {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hero-section {
+            background: linear-gradient(135deg, rgba(13, 110, 253, 0.82) 0%, rgba(10, 40, 100, 0.9) 100%),
+            url('/images/banners/hero-banner.jpg') center/cover no-repeat;
+            color: white;
+            padding: 40px 0 44px 0;
+            border-radius: 0 0 1.5rem 1.5rem;
+            margin-bottom: 32px;
+        }
+        .hero-section .hero-copy { margin-bottom: 1.5rem !important; animation: heroRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .hero-section .hero-copy h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
+        .hero-section .hero-search { animation: heroRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+        .trip-card, .admin-card, .dest-card { transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease; }
+        .trip-card:hover, .admin-card:hover, .dest-card:hover { transform: translateY(-5px); box-shadow: 0 .65rem 1.4rem rgba(13, 30, 80, .14) !important; }
+        .trip-thumb-wrap { height: 170px; overflow: hidden; position: relative; background: linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 100%); }
+        .trip-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
+        .trip-card:hover .trip-thumb-wrap img { transform: scale(1.06); }
+        .dest-card { height: 175px; overflow: hidden; position: relative; cursor: pointer; background: linear-gradient(135deg, #0f766e 0%, #2563eb 100%); }
+        .dest-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
+        .dest-card:hover img { transform: scale(1.08); }
+        .dest-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 10%, rgba(0, 0, 0, 0.12) 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 1rem; color: #fff; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div id="navbar"></div>
+
+<div class="hero-section shadow">
+    <div class="container">
+        <div class="text-center hero-copy">
+            <h1 class="display-5 fw-bold mb-2">Đặt Vé Xe Đường Dài Trực Tuyến</h1>
+            <p class="lead opacity-75 mb-0">Hành trình an toàn – Chọn ghế trực quan – Thanh toán nhanh chóng</p>
+        </div>
+
+        <div class="card border-0 shadow-lg rounded-4 mx-auto hero-search" style="max-width: 1020px;">
+            <div class="card-body p-3 p-md-4 text-dark">
+                <div class="btn-group mb-3" role="group">
+                    <input type="radio" class="btn-check" name="tripTypeRadio" id="tripTypeOneway" autocomplete="off" checked>
+                    <label class="btn btn-outline-primary btn-sm fw-semibold" for="tripTypeOneway">Một chiều</label>
+                    <input type="radio" class="btn-check" name="tripTypeRadio" id="tripTypeRoundtrip" autocomplete="off">
+                    <label class="btn btn-outline-primary btn-sm fw-semibold" for="tripTypeRoundtrip">Khứ hồi</label>
+                </div>
+
+                <form id="tripSearchForm" class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-secondary mb-1" for="departureInput"><i class="bi bi-geo-alt text-primary me-1"></i>Điểm khởi hành</label>
+                        <input type="text" id="departureInput" class="form-control" placeholder="VD: TP.HCM, sg, hn...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-secondary mb-1" for="destinationInput"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Điểm đến</label>
+                        <input type="text" id="destinationInput" class="form-control" placeholder="VD: Đà Lạt, dl, nt...">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-secondary mb-1" for="departureDateInput"><i class="bi bi-calendar3 text-success me-1"></i>Ngày đi</label>
+                        <input type="date" id="departureDateInput" class="form-control">
+                    </div>
+                    <div class="col-md-2 d-none" id="returnDateWrap">
+                        <label class="form-label small fw-bold text-secondary mb-1" for="returnDateInput"><i class="bi bi-calendar3 text-danger me-1"></i>Ngày về</label>
+                        <input type="date" id="returnDateInput" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold text-secondary mb-1" for="sortBySelect">Sắp xếp</label>
+                        <select id="sortBySelect" class="form-select">
+                            <option value="time_asc">Giờ sớm nhất</option>
+                            <option value="price_asc">Giá thấp ➔ cao</option>
+                            <option value="price_desc">Giá cao ➔ thấp</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-secondary mb-1" for="busTypeSelect"><i class="bi bi-bus-front text-primary me-1"></i>Loại xe</label>
+                        <select id="busTypeSelect" class="form-select">
+                            <option value="ALL">Tất cả loại xe</option>
+                            <option value="SLEEPER">Giường nằm</option>
+                            <option value="LIMOUSINE">Limousine</option>
+                            <option value="CABIN">Cabin (Phòng đôi)</option>
+                            <option value="SEATER">Ghế ngồi</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-secondary mb-1" for="timeSlotSelect"><i class="bi bi-clock-history text-success me-1"></i>Giờ khởi hành</label>
+                        <select id="timeSlotSelect" class="form-select">
+                            <option value="ALL">Tất cả khung giờ</option>
+                            <option value="EARLY_MORNING">Sáng sớm (00:00 - 06:00)</option>
+                            <option value="MORNING">Buổi sáng (06:00 - 12:00)</option>
+                            <option value="AFTERNOON">Buổi chiều (12:00 - 18:00)</option>
+                            <option value="EVENING">Buổi tối (18:00 - 24:00)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex gap-1">
+                        <button type="submit" class="btn btn-primary fw-bold flex-grow-1"><i class="bi bi-search me-1"></i>Tìm Chuyến Xe</button>
+                        <button type="button" id="btnResetSearch" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="bi bi-arrow-clockwise"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div id="flash"></div>
+
+    <!-- Bảng điều hành nhanh cho Admin -->
+    <div id="adminPanel" class="mb-5 d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>Khu Vực Quản Trị Hệ Thống</h2>
+            <a href="admin-dashboard.html" class="btn btn-sm btn-primary fw-semibold">Xem Thống Kê Doanh Thu ➔</a>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card admin-card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
+                    <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-bus-front"></i></div>
+                    <div><p class="text-muted fw-semibold mb-1 small">Đội xe hoạt động</p>
+                        <h3 class="fs-2 fw-bold text-dark mb-2" id="statBuses">0 xe</h3>
+                        <a href="buses.html" class="btn btn-sm btn-outline-primary fw-semibold">Quản lý Xe ➔</a></div>
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card admin-card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
+                    <div class="stat-chip bg-success-subtle text-success"><i class="bi bi-signpost-split"></i></div>
+                    <div><p class="text-muted fw-semibold mb-1 small">Tuyến đường khai thác</p>
+                        <h3 class="fs-2 fw-bold text-dark mb-2" id="statRoutes">0 tuyến</h3>
+                        <a href="routes.html" class="btn btn-sm btn-outline-success fw-semibold">Quản lý Tuyến ➔</a></div>
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card admin-card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
+                    <div class="stat-chip bg-danger-subtle text-danger"><i class="bi bi-calendar2-check"></i></div>
+                    <div><p class="text-muted fw-semibold mb-1 small">Lịch chuyến đang mở</p>
+                        <h3 class="fs-2 fw-bold text-dark mb-2" id="statTrips">0 chuyến</h3>
+                        <a href="trips.html" class="btn btn-sm btn-outline-danger fw-semibold">Quản lý Chuyến ➔</a></div>
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bàn làm việc nhân viên -->
+    <div id="employeePanel" class="mb-5 d-none">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h2 class="fs-4 fw-bold mb-1"><i class="bi bi-person-badge text-warning me-2"></i>Bàn Làm Việc Nhân Viên Điều Hành</h2>
+                    <p class="text-muted mb-0">Theo dõi lịch xuất bến, bán vé trực tiếp tại quầy và soát vé check-in hành khách.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="employee-trips.html" class="btn btn-primary fw-bold"><i class="bi bi-calendar-week me-1"></i>Chuyến phụ trách</a>
+                    <a href="employee-pos.html" class="btn btn-success fw-bold"><i class="bi bi-shop me-1"></i>Bán vé tại quầy</a>
+                    <a href="employee-tickets.html" class="btn btn-warning fw-bold"><i class="bi bi-qr-code-scan me-1"></i>Soát vé khách</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách chuyến -->
+    <div id="danh-sach-chuyen" class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-ticket-perforated-fill text-primary me-2"></i><span id="outboundTitle">Các Chuyến Xe Đang Mở Bán</span></h2>
+            <span id="tripCountText" class="text-muted small fw-semibold"></span>
+        </div>
+        <div id="tripsGrid" class="row g-4">
+            <div class="col-12 text-center py-5 text-muted"><div class="spinner-border text-primary"></div></div>
+        </div>
+    </div>
+
+    <!-- Chuyến về (khứ hồi) -->
+    <div id="returnSection" class="mb-5 d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-arrow-return-left text-danger me-2"></i>Chuyến Về</h2>
+            <span class="text-muted small fw-semibold">Chọn 1 chuyến về để ghép cùng vé khứ hồi</span>
+        </div>
+        <div id="returnGrid" class="row g-4"></div>
+    </div>
+
+    <!-- Tuyến đường phổ biến -->
+    <div class="mb-4" id="popularSection">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-compass-fill text-success me-2"></i>Tuyến Đường Phổ Biến</h2>
+            <span class="text-muted small">Nhấn vào điểm đến để lọc nhanh chuyến xe</span>
+        </div>
+        <div id="routesGrid" class="row g-3"></div>
+    </div>
+</div>
+
+<footer class="bg-white border-top py-4 mt-5">
+    <div class="container text-center text-muted small"><strong>SGU BUS TICKET</strong> — Hệ thống đặt vé xe đường dài trực tuyến &copy; 2026</div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/src/js/pages/index.js"></script>
+</body>
+</html>

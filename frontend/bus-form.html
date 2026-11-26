@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thông Tin Xe Khách - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4" style="max-width: 650px;">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-primary text-white py-3">
+            <h1 class="fs-5 card-title fw-bold mb-0"><i class="bi bi-bus-front me-2"></i><span id="formTitle">Thêm Xe Khách Mới</span></h1>
+        </div>
+        <div class="card-body p-4">
+            <div id="flash"></div>
+            <form id="busForm">
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary" for="licensePlate">Biển số xe</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-card-heading"></i></span>
+                        <input type="text" class="form-control" id="licensePlate" placeholder="Ví dụ: 51B-123.45" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary" for="busName">Tên nhà xe / Dòng xe</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-info-circle"></i></span>
+                        <input type="text" class="form-control" id="busName" placeholder="Ví dụ: Phương Trang - Giường nằm" required>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-secondary" for="seatCount">Số lượng ghế</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-person-badge"></i></span>
+                        <input type="number" class="form-control" id="seatCount" min="1" max="100" placeholder="Ví dụ: 40" required>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between pt-2">
+                    <a href="buses.html" class="btn btn-outline-secondary fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại danh sách</a>
+                    <button type="submit" class="btn btn-primary fw-bold shadow-sm px-4"><i class="bi bi-check-circle me-1"></i>Lưu thông tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { setFlash, showAlert } from '/src/js/flash.js';
+    import { queryParam } from '/src/js/format.js';
+
+    const me = requireRole('ADMIN');
+    renderNavbar('buses');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    const id = queryParam('id');
+
+    async function load() {
+        if (!id) return;
+        $('formTitle').textContent = 'Cập Nhật Thông Tin Xe';
+        try {
+            const data = await gql('query($id: ID!) { busById(id: $id) { id licensePlate busName seatCount } }', { id });
+            const bus = data.busById;
+            if (!bus) { setFlash('danger', 'Không tìm thấy xe!'); window.location.href = 'buses.html'; return; }
+            $('licensePlate').value = bus.licensePlate ?? '';
+            $('busName').value = bus.busName ?? '';
+            $('seatCount').value = bus.seatCount ?? '';
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    $('busForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+            await gql('mutation($in: BusInput!) { saveBus(input: $in) { id } }', {
+                in: { id: id || null, licensePlate: $('licensePlate').value.trim(), busName: $('busName').value.trim(), seatCount: Number($('seatCount').value) },
+            });
+            setFlash('success', id ? 'Cập nhật thông tin xe thành công!' : 'Thêm xe mới thành công!');
+            window.location.href = 'buses.html';
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    if (me) load();
+</script>
+</body>
+</html>

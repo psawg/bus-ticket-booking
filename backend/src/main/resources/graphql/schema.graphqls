@@ -1,0 +1,281 @@
+type Bus {
+    id: ID!
+    licensePlate: String
+    busName: String
+    seatCount: Int
+}
+
+type Route {
+    id: ID!
+    departure: String
+    destination: String
+    distanceKm: Float
+}
+
+type Ticket {
+    id: ID!
+    ticketCode: String
+    passengerName: String
+    passengerPhone: String
+    passengerEmail: String
+    seatNumber: String
+    totalPrice: Float
+    status: String
+    paymentStatus: String
+    paymentRef: String
+    paymentExpiresAt: String
+    refundAmount: Float
+    bookingTime: String
+    checkedInBy: String
+    trip: Trip
+    review: TripReview
+}
+
+type TripReview {
+    id: ID!
+    rating: Int!
+    comment: String
+    createdAt: String
+}
+
+type SeatLayout {
+    rowA: [String!]!
+    rowB: [String!]!
+}
+
+type RouteRating {
+    routeId: ID!
+    average: Float!
+    count: Int!
+}
+
+type PaymentOrder {
+    paymentRef: String!
+    status: String!
+    trip: Trip
+    tickets: [Ticket!]!
+    seatList: String!
+    totalAmount: Float!
+    remainingSeconds: Int!
+}
+
+type PaymentResult {
+    success: Boolean!
+    message: String!
+    paymentRef: String
+    ticketCodes: [String!]
+}
+
+type UserPage {
+    items: [User!]!
+    page: Int!
+    totalPages: Int!
+}
+
+type TicketPage {
+    items: [Ticket!]!
+    page: Int!
+    totalPages: Int!
+}
+
+type RouteStat {
+    routeName: String!
+    distance: Float
+    ticketsSold: Int!
+    revenue: Float!
+}
+
+type TripStat {
+    trip: Trip!
+    sold: Int!
+    capacity: Int!
+    fillRate: Int!
+    revenue: Float!
+}
+
+type ChartPoint {
+    label: String!
+    value: Float!
+}
+
+type Dashboard {
+    totalRevenue: Float!
+    validTicketCount: Int!
+    checkedInCount: Int!
+    bookedCount: Int!
+    cancelledCount: Int!
+    totalBuses: Int!
+    totalRoutes: Int!
+    totalTrips: Int!
+    customerCount: Int!
+    employeeCount: Int!
+    routeStats: [RouteStat!]!
+    tripStats: [TripStat!]!
+    dailyRevenue: [ChartPoint!]!
+    monthlyRevenue: [ChartPoint!]!
+}
+
+input BusInput {
+    id: ID
+    licensePlate: String!
+    busName: String!
+    seatCount: Int!
+}
+
+input RouteInput {
+    id: ID
+    departure: String!
+    destination: String!
+    distanceKm: Float!
+}
+
+input TripInput {
+    id: ID
+    routeId: ID!
+    busId: ID!
+    departureTime: String!
+    arrivalTime: String!
+    price: Float!
+}
+
+input CreateUserInput {
+    username: String!
+    password: String!
+    fullName: String!
+    phone: String
+    email: String
+    role: String
+    employeeCode: String
+    cccd: String
+    department: String
+    workingStation: String
+}
+
+input UpdateRoleInput {
+    role: String!
+    employeeCode: String
+    cccd: String
+    department: String
+    workingStation: String
+}
+
+input OfflineBookingInput {
+    passengerName: String!
+    passengerPhone: String!
+    passengerEmail: String
+    paymentMethod: String
+    seats: [String!]!
+}
+
+input BookingInput {
+    passengerName: String!
+    passengerPhone: String!
+    passengerEmail: String
+    seats: [String!]!
+}
+
+type Trip {
+    id: ID!
+    departureTime: String
+    arrivalTime: String
+    price: Float
+    availableSeats: Int
+    bookedSeats: [String]
+    seatLayout: SeatLayout
+    tickets: [Ticket]
+    bus: Bus
+    route: Route
+}
+
+type User {
+    id: ID!
+    username: String
+    fullName: String
+    phone: String
+    email: String
+    role: String
+    status: String
+    gender: String
+    dateOfBirth: String
+    address: String
+    employeeCode: String
+    cccd: String
+    department: String
+    workingStation: String
+    googleAccount: Boolean!
+}
+
+type AuthPayload {
+    token: String!
+    user: User!
+}
+
+input RegisterInput {
+    username: String!
+    password: String!
+    fullName: String!
+    phone: String
+    email: String
+}
+
+input ProfileInput {
+    fullName: String!
+    phone: String
+    email: String
+    gender: String
+    dateOfBirth: String
+    address: String
+}
+
+type Query {
+    me: User
+    allTrips: [Trip]
+    tripById(id: ID!): Trip
+    searchTrips(departure: String, destination: String, departureDate: String, busType: String, timeSlot: String, sortBy: String): [Trip]
+
+    allBuses: [Bus]
+    busById(id: ID!): Bus
+
+    allRoutes: [Route]
+    routeById(id: ID!): Route
+
+    searchTickets(keyword: String, status: String): [Ticket]
+
+    routeRatings: [RouteRating!]!
+    paymentOrder(paymentRef: String!): PaymentOrder!
+    myTickets: [Ticket!]!
+
+    dashboard: Dashboard!
+    users(role: String, page: Int): UserPage!
+    adminTickets(keyword: String, status: String, page: Int): TicketPage!
+}
+
+type Mutation {
+    login(username: String!, password: String!): AuthPayload!
+    register(input: RegisterInput!): AuthPayload!
+    updateProfile(input: ProfileInput!): User!
+    changePassword(currentPassword: String!, newPassword: String!): Boolean!
+    checkInTicket(ticketId: ID!, staffName: String): Ticket
+    cancelTicket(ticketId: ID!): Ticket
+    confirmRefund(ticketId: ID!): Ticket
+
+    bookSeats(tripId: ID!, input: BookingInput!): PaymentOrder!
+    cancelPendingPayment(paymentRef: String!): Boolean!
+    createVnPayUrl(paymentRef: String!): String!
+    vnpayReturn(queryString: String!): PaymentResult!
+    cancelMyTicket(ticketId: ID!): Ticket!
+    submitReview(ticketId: ID!, rating: Int!, comment: String): TripReview!
+
+    sellTicketsOffline(tripId: ID!, input: OfflineBookingInput!): [Ticket!]!
+
+    saveBus(input: BusInput!): Bus!
+    deleteBus(id: ID!): Boolean!
+    saveRoute(input: RouteInput!): Route!
+    deleteRoute(id: ID!): Boolean!
+    saveTrip(input: TripInput!): Trip!
+    deleteTrip(id: ID!): Boolean!
+    createUser(input: CreateUserInput!): User!
+    updateUserRole(id: ID!, input: UpdateRoleInput!): User!
+    toggleUserStatus(id: ID!): User!
+    deleteUser(id: ID!): Boolean!
+}

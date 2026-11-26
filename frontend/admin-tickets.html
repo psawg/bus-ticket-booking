@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản Lý Vé Hệ Thống - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="stat-chip bg-danger-subtle text-danger"><i class="bi bi-ticket-detailed-fill"></i></div>
+        <div>
+            <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Toàn Bộ Vé Đặt</h1>
+            <p class="text-muted small mb-0">Tra cứu, lọc và xử lý mọi vé trong hệ thống</p>
+        </div>
+    </div>
+
+    <div id="flash"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 border-0">
+            <form id="filterForm" class="row g-2">
+                <div class="col-md-5"><input type="text" id="keywordInput" class="form-control" placeholder="Tìm theo mã vé, tên hoặc SĐT hành khách..." aria-label="Từ khóa"></div>
+                <div class="col-md-3">
+                    <select id="statusSelect" class="form-select" aria-label="Trạng thái">
+                        <option value="ALL">Tất cả trạng thái</option>
+                        <option value="BOOKED">Chờ lên xe (BOOKED)</option>
+                        <option value="CHECKED_IN">Đã check-in (CHECKED_IN)</option>
+                        <option value="CANCELLED">Đã hủy (CANCELLED)</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary fw-bold px-4"><i class="bi bi-search me-1"></i>Lọc dữ liệu</button>
+                    <button type="button" id="btnReset" class="btn btn-outline-secondary">Đặt lại</button>
+                </div>
+            </form>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                    <tr><th class="ps-4">Mã vé</th><th>Hành khách</th><th>Tuyến & Thời gian</th><th>Ghế</th><th>Thành tiền</th><th>Trạng thái</th><th class="text-end pe-4">Thao tác</th></tr>
+                    </thead>
+                    <tbody id="ticketsBody"><tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-center gap-2 py-3" id="pager"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận hủy vé (dùng chung) -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h2 class="fs-5 modal-title fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Xác Nhận Hủy Vé</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3">Bạn sắp hủy vé <strong class="font-monospace" id="cCode"></strong> của <strong id="cName"></strong> — ghế <strong id="cSeat"></strong>.</p>
+                <div class="alert alert-warning small mb-0" id="cPaidNote">
+                    <i class="bi bi-cash-coin me-1"></i>Vé này đã thanh toán (<strong id="cAmount"></strong>).
+                    Sau khi hủy, vé sẽ chuyển sang trạng thái <strong>Chờ hoàn tiền</strong> cho đến khi được xác nhận đã chuyển khoản lại cho khách.
+                </div>
+                <div class="alert alert-secondary small mb-0" id="cUnpaidNote">Vé chưa thanh toán nên không phát sinh hoàn tiền. Ghế sẽ được mở lại ngay.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-danger fw-bold" id="cConfirm"><i class="bi bi-x-circle me-1"></i>Xác nhận hủy vé</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận hoàn tiền (dùng chung) -->
+<div class="modal fade" id="refundModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-warning">
+                <h2 class="fs-5 modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Xác Nhận Hoàn Tiền</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3">Xác nhận đã chuyển khoản hoàn tiền cho vé <strong class="font-monospace" id="rCode"></strong> của <strong id="rName"></strong>.</p>
+                <div class="bg-light rounded-3 p-3 border d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Số tiền hoàn</span>
+                    <span class="fs-4 fw-bold text-success" id="rAmount"></span>
+                </div>
+                <div class="alert alert-secondary small mb-0 mt-3"><i class="bi bi-info-circle me-1"></i>Chỉ bấm xác nhận sau khi đã thực sự chuyển khoản/trả tiền mặt cho khách ngoài hệ thống.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Chưa xong</button>
+                <button type="button" class="btn btn-warning fw-bold" id="rConfirm"><i class="bi bi-check-circle me-1"></i>Đã hoàn tiền xong</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml, formatDateTime, formatMoney, ticketStatusBadge } from '/src/js/format.js';
+
+    const me = requireRole('ADMIN');
+    renderNavbar('admin-tickets');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    renderFlash(flashBox);
+    const cancelModal = new bootstrap.Modal($('cancelModal'));
+    const refundModal = new bootstrap.Modal($('refundModal'));
+
+    const params = new URLSearchParams(location.search);
+    $('keywordInput').value = params.get('keyword') ?? '';
+    $('statusSelect').value = params.get('status') || 'ALL';
+    let page = Number(params.get('page')) || 1;
+    let ticketsById = new Map();
+    let current = null;
+
+    function actions(tk) {
+        if (tk.status !== 'CANCELLED' && tk.status !== 'CHECKED_IN') {
+            return `<button type="button" class="btn btn-sm btn-outline-danger" data-action="cancel" data-id="${tk.id}"><i class="bi bi-x-circle me-1"></i>Hủy vé</button>`;
+        }
+        if (tk.status === 'CANCELLED' && tk.paymentStatus === 'REFUND_PENDING') {
+            return `<button type="button" class="btn btn-sm btn-warning fw-semibold" data-action="refund" data-id="${tk.id}"><i class="bi bi-cash-coin me-1"></i>Xác nhận hoàn tiền</button>`;
+        }
+        return '<span class="text-muted small">—</span>';
+    }
+
+    function row(tk) {
+        return `<tr>
+            <td class="ps-4 font-monospace fw-bold text-primary">${escapeHtml(tk.ticketCode)}</td>
+            <td><div class="fw-bold">${escapeHtml(tk.passengerName)}</div><div class="small text-muted">${escapeHtml(tk.passengerPhone)}</div></td>
+            <td>
+                <div class="fw-semibold">${tk.trip?.route ? `${escapeHtml(tk.trip.route.departure)} ➔ ${escapeHtml(tk.trip.route.destination)}` : ''}</div>
+                <div class="small text-muted">${formatDateTime(tk.trip?.departureTime)}</div>
+            </td>
+            <td><span class="badge bg-dark">${escapeHtml(tk.seatNumber)}</span></td>
+            <td class="fw-bold text-success">${formatMoney(tk.totalPrice)}</td>
+            <td>${ticketStatusBadge(tk)}</td>
+            <td class="text-end pe-4">${actions(tk)}</td>
+        </tr>`;
+    }
+
+    async function load() {
+        const keyword = $('keywordInput').value.trim();
+        const status = $('statusSelect').value;
+        history.replaceState(null, '', `?${new URLSearchParams({ keyword, status, page })}`);
+        try {
+            const data = await gql(`query($kw: String, $status: String, $page: Int) { adminTickets(keyword: $kw, status: $status, page: $page) {
+                page totalPages items {
+                    id ticketCode passengerName passengerPhone seatNumber totalPrice status paymentStatus refundAmount
+                    trip { departureTime route { departure destination } }
+                }
+            } }`, { kw: keyword || null, status, page });
+            const result = data.adminTickets;
+            page = result.page;
+            ticketsById = new Map(result.items.map((t) => [String(t.id), t]));
+            $('ticketsBody').innerHTML = result.items.length ? result.items.map(row).join('')
+                : '<tr><td colspan="7" class="text-center py-4 text-muted">Không có dữ liệu vé phù hợp.</td></tr>';
+            $('pager').innerHTML = result.totalPages > 1 ? Array.from({ length: result.totalPages }, (_, i) => i + 1)
+                .map((p) => `<button type="button" class="btn btn-sm ${p === page ? 'btn-primary' : 'btn-outline-secondary'}" data-page="${p}">${p}</button>`).join('') : '';
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    $('filterForm').addEventListener('submit', (event) => { event.preventDefault(); page = 1; load(); });
+    $('btnReset').addEventListener('click', () => { $('keywordInput').value = ''; $('statusSelect').value = 'ALL'; page = 1; load(); });
+    $('pager').addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-page]');
+        if (!btn) return;
+        page = Number(btn.dataset.page);
+        load();
+    });
+
+    $('ticketsBody').addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-action]');
+        if (!btn) return;
+        current = ticketsById.get(btn.dataset.id);
+        if (!current) return;
+        if (btn.dataset.action === 'cancel') {
+            $('cCode').textContent = current.ticketCode;
+            $('cName').textContent = current.passengerName;
+            $('cSeat').textContent = current.seatNumber;
+            $('cAmount').textContent = formatMoney(current.totalPrice);
+            const paid = current.paymentStatus === 'PAID';
+            $('cPaidNote').classList.toggle('d-none', !paid);
+            $('cUnpaidNote').classList.toggle('d-none', paid);
+            cancelModal.show();
+        } else {
+            $('rCode').textContent = current.ticketCode;
+            $('rName').textContent = current.passengerName;
+            $('rAmount').textContent = formatMoney(current.refundAmount ?? current.totalPrice);
+            refundModal.show();
+        }
+    });
+
+    $('cConfirm').addEventListener('click', async () => {
+        cancelModal.hide();
+        try {
+            const data = await gql('mutation($id: ID!) { cancelTicket(ticketId: $id) { ticketCode paymentStatus } }', { id: current.id });
+            const note = data.cancelTicket.paymentStatus === 'REFUND_PENDING' ? ' Vé đã thanh toán nên đang chờ hoàn tiền.' : '';
+            showAlert(flashBox, 'success', `Đã hủy vé ${data.cancelTicket.ticketCode}.${note}`);
+            load();
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    $('rConfirm').addEventListener('click', async () => {
+        refundModal.hide();
+        try {
+            const data = await gql('mutation($id: ID!) { confirmRefund(ticketId: $id) { ticketCode } }', { id: current.id });
+            showAlert(flashBox, 'success', `Đã xác nhận hoàn tiền cho vé ${data.confirmRefund.ticketCode}.`);
+            load();
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    });
+
+    if (me) load();
+</script>
+</body>
+</html>

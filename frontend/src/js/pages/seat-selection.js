@@ -1,0 +1,169 @@
+import { gql } from '../api.js';
+import { requireRole } from '../auth.js';
+import { renderNavbar } from '../navbar.js';
+import { renderFlash, setFlash, showAlert } from '../flash.js';
+import { busImage, escapeHtml, formatDateTime, formatMoney, queryParam, seatsLabel } from '../format.js';
+
+const RETURN_TRIP_KEY = 'sgu_return_trip';
+const user = requireRole();
+renderNavbar('home');
+const $ = (id) => document.getElementById(id);
+const flashBox = $('flash');
+renderFlash(flashBox);
+
+const tripId = queryParam('tripId');
+const returnTripId = queryParam('returnTripId');
+const selected = new Set();
+let unitPrice = 0;
+
+function seatButton(code, booked) {
+    return `<button type="button" data-seat="${escapeHtml(code)}" class="btn seat-btn ${booked ? 'btn-secondary opacity-50' : 'btn-outline-primary bg-white available-seat'}" ${booked ? 'disabled' : ''}>${escapeHtml(code)}</button>`;
+}
+
+function updateSummary() {
+    const seats = [...selected];
+    $('selectedSeatsDisplay').textContent = seatsLabel(seats);
+    $('totalPriceDisplay').textContent = formatMoney(seats.length * unitPrice);
+    $('submitBookingBtn').disabled = seats.length === 0;
+}
+
+function applySeatStatus(availableSeats, bookedSeats) {
+    const booked = new Set(bookedSeats ?? []);
+    const stolen = [];
+    $('availableCountBadge').textContent = `Còn trống ${availableSeats} ghế`;
+    document.querySelectorAll('.seat-btn').forEach((btn) => {
+        const code = btn.dataset.seat;
+        if (booked.has(code)) {
+            if (selected.delete(code)) stolen.push(code);
+            btn.disabled = true;
+            btn.classList.remove('btn-outline-primary', 'bg-white', 'available-seat', 'selected');
+            btn.classList.add('btn-secondary', 'opacity-50');
+        } else {
+            btn.disabled = false;
+            btn.classList.remove('btn-secondary', 'opacity-50');
+            btn.classList.add('btn-outline-primary', 'bg-white', 'available-seat');
+        }
+    });
+    if (stolen.length) {
+        $('seatLiveAlert').innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>Ghế <b>${stolen.map(escapeHtml).join(', ')}</b> vừa có hành khách khác đặt hoặc đang giữ. Vui lòng chọn ghế trống khác!`;
+        $('seatLiveAlert').classList.remove('d-none');
+    }
+    updateSummary();
+}
+
+async function loadTrip() {
+    const data = await gql(`query($id: ID!) {
+        tripById(id: $id) {
+            id departureTime price availableSeats bookedSeats seatLayout { rowA rowB }
+            bus { busName licensePlate } route { departure destination }
+        }
+    }`, { id: tripId });
+    const trip = data.tripById;
+    if (!trip) {
+        setFlash('danger', 'Không tìm thấy chuyến xe!');
+        window.location.href = 'index.html';
+        return;
+    }
+    unitPrice = Number(trip.price);
+    $('tripRoute').textContent = trip.route ? `${trip.route.departure} ➔ ${trip.route.destination}` : '';
+    $('tripBus').textContent = trip.bus ? `${trip.bus.busName} (${trip.bus.licensePlate})` : '';
+    $('tripTime').textContent = formatDateTime(trip.departureTime);
+    $('tripPrice').textContent = formatMoney(trip.price);
+    $('busImage').src = busImage(trip.bus?.busName);
+
+    const booked = new Set(trip.bookedSeats ?? []);
+    $('rowA').innerHTML = trip.seatLayout.rowA.map((s) => seatButton(s, booked.has(s))).join('');
+    $('rowB').innerHTML = trip.seatLayout.rowB.map((s) => seatButton(s, booked.has(s))).join('');
+    applySeatStatus(trip.availableSeats, trip.bookedSeats);
+}
+
+// Vé khứ hồi: ghi nhớ chuyến về để nhắc đặt tiếp sau khi thanh toán xong chuyến đi
+async function loadReturnTrip() {
+    if (!returnTripId || returnTripId === tripId) {
+        sessionStorage.removeItem(RETURN_TRIP_KEY);
+        return;
+    }
+    const data = await gql('query($id: ID!) { tripById(id: $id) { id departureTime route { departure destination } } }', { id: returnTripId });
+    const back = data.tripById;
+    if (!back) {
+        sessionStorage.removeItem(RETURN_TRIP_KEY);
+        return;
+    }
+    const label = `${back.route?.departure ?? ''} ➔ ${back.route?.destination ?? ''} lúc ${formatDateTime(back.departureTime)}`;
+    sessionStorage.setItem(RETURN_TRIP_KEY, JSON.stringify({ id: back.id, label }));
+    $('returnTripBanner').innerHTML = `<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: sau khi thanh toán xong chuyến đi này, hệ thống sẽ nhắc bạn đặt tiếp chuyến về <strong>${escapeHtml(label)}</strong>.`;
+    $('returnTripBanner').classList.remove('d-none');
+}
+
+async function refreshSeats(manual) {
+    const button = $('btnRefreshSeats');
+    if (manual) {
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang cập nhật';
+    }
+    try {
+        const data = await gql('query($id: ID!) { tripById(id: $id) { availableSeats bookedSeats } }', { id: tripId });
+        if (data.tripById) applySeatStatus(data.tripById.availableSeats, data.tripById.bookedSeats);
+    } catch {
+        // đồng bộ nền thất bại thì bỏ qua, lần sau thử lại
+    } finally {
+        if (manual) {
+            button.disabled = false;
+            button.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Làm mới';
+        }
+    }
+}
+
+document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.seat-btn');
+    if (!btn || btn.disabled) return;
+    const code = btn.dataset.seat;
+    if (selected.has(code)) {
+        selected.delete(code);
+        btn.classList.remove('selected');
+    } else {
+        selected.add(code);
+        btn.classList.add('selected');
+    }
+    updateSummary();
+});
+
+$('btnRefreshSeats').addEventListener('click', () => refreshSeats(true));
+
+$('bookingForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = $('submitBookingBtn');
+    button.disabled = true;
+    try {
+        const data = await gql(`mutation($tripId: ID!, $in: BookingInput!) { bookSeats(tripId: $tripId, input: $in) { paymentRef } }`, {
+            tripId,
+            in: {
+                passengerName: $('passengerName').value.trim(),
+                passengerPhone: $('passengerPhone').value.trim(),
+                passengerEmail: $('passengerEmail').value.trim(),
+                seats: [...selected],
+            },
+        });
+        window.location.href = `payment.html?ref=${encodeURIComponent(data.bookSeats.paymentRef)}`;
+    } catch (error) {
+        showAlert(flashBox, 'danger', error.message);
+        button.disabled = false;
+        refreshSeats(false);
+    }
+});
+
+if (user) {
+    if (!tripId) {
+        window.location.href = 'index.html';
+    } else if (!/^\d+$/.test(tripId)) {
+        setFlash('danger', 'Không tìm thấy chuyến xe!');
+        window.location.href = 'index.html';
+    } else {
+        $('passengerName').value = user.fullName ?? '';
+        $('passengerPhone').value = user.phone ?? '';
+        $('passengerEmail').value = user.email ?? '';
+        loadTrip().catch((error) => showAlert(flashBox, 'danger', error.message));
+        loadReturnTrip().catch(() => sessionStorage.removeItem(RETURN_TRIP_KEY));
+        setInterval(() => refreshSeats(false), 8000);
+    }
+}

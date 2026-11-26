@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bán Vé Tại Quầy (POS) - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+    <style>
+        .seat-btn { width: 60px; height: 40px; font-weight: 600; font-size: 0.82rem; border-radius: 0.5rem; }
+        .seat-btn.selected { background-color: #198754; color: #fff; border-color: #198754; }
+    </style>
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div id="flash"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-3 row g-2 align-items-center">
+            <div class="col-md-3"><h1 class="fs-6 fw-bold text-primary mb-0"><i class="bi bi-shop me-2"></i>Bán Vé Tại Quầy (Offline):</h1></div>
+            <div class="col-md-7"><select id="tripSelect" class="form-select" aria-label="Chọn chuyến xe"></select></div>
+            <div class="col-md-2"><a href="employee-tickets.html" class="btn btn-outline-warning text-dark fw-bold w-100">Sang Soát vé</a></div>
+        </div>
+    </div>
+
+    <div class="row g-4 d-none" id="posArea">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+                    <h2 class="fs-5 fw-bold text-success mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Chọn Ghế Xuất Vé</h2>
+                    <span id="availableBadge" class="badge bg-success-subtle text-success border border-success"></span>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 bg-light p-3 rounded-4 border">
+                        <div class="col-6 border-end"><div class="text-center text-muted small fw-bold mb-2">DÃY A</div><div id="rowA" class="d-flex flex-wrap justify-content-center gap-2"></div></div>
+                        <div class="col-6"><div class="text-center text-muted small fw-bold mb-2">DÃY B</div><div id="rowB" class="d-flex flex-wrap justify-content-center gap-2"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-success text-white py-3 rounded-top-4">
+                    <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-cash-coin me-2"></i>Thu Tiền & Xuất Vé Ngay</h2>
+                </div>
+                <div class="card-body p-4">
+                    <form id="posForm" novalidate>
+                        <div class="mb-3"><label class="form-label fw-bold small" for="passengerName">Họ tên hành khách</label><input type="text" id="passengerName" class="form-control" placeholder="Nguyễn Văn A" required></div>
+                        <div class="mb-3"><label class="form-label fw-bold small" for="passengerPhone">Số điện thoại</label><input type="text" id="passengerPhone" class="form-control" placeholder="09xxxxxxxx" required></div>
+                        <div class="mb-3"><label class="form-label fw-bold small" for="passengerEmail">Email khách (để gửi vé QR)</label><input type="email" id="passengerEmail" class="form-control" placeholder="khachhang@gmail.com"></div>
+                        <div class="mb-3"><label class="form-label fw-bold small" for="paymentMethod">Hình thức thu tiền tại quầy</label>
+                            <select id="paymentMethod" class="form-select">
+                                <option value="CASH">Tiền mặt tại quầy (CASH)</option>
+                                <option value="QR_BANK">Chuyển khoản tại quầy (QR_BANK)</option>
+                            </select>
+                        </div>
+                        <div class="border-top border-bottom py-3 my-3">
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Ghế chọn:</span><span id="seatsDisplay" class="fw-bold text-success">Chưa chọn</span></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted">Tổng thu:</span><span id="totalDisplay" class="fs-4 fw-bold text-danger">0 đ</span></div>
+                        </div>
+                        <button type="submit" id="btnSell" class="btn btn-success btn-lg w-100 fw-bold" disabled><i class="bi bi-printer me-1"></i>Thu Tiền & Xuất Vé</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { renderFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml, formatDateTime, formatMoney, queryParam } from '/src/js/format.js';
+
+    const user = requireRole('EMPLOYEE', 'ADMIN');
+    renderNavbar('employee-pos');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    renderFlash(flashBox);
+    const selected = new Set();
+    let unitPrice = 0;
+
+    function seatButton(code, booked) {
+        return `<button type="button" data-seat="${escapeHtml(code)}" class="btn seat-btn ${booked ? 'btn-secondary opacity-50' : 'btn-outline-success bg-white pos-seat'}" ${booked ? 'disabled' : ''}>${escapeHtml(code)}</button>`;
+    }
+
+    function updateSummary() {
+        const seats = [...selected].sort();
+        $('seatsDisplay').textContent = seats.length ? seats.join(', ') : 'Chưa chọn';
+        $('totalDisplay').textContent = formatMoney(seats.length * unitPrice);
+        $('btnSell').disabled = seats.length === 0;
+    }
+
+    async function loadTrip(tripId) {
+        selected.clear();
+        const data = await gql(`query($id: ID!) { tripById(id: $id) { id price availableSeats bookedSeats seatLayout { rowA rowB } } }`, { id: tripId });
+        const trip = data.tripById;
+        if (!trip) return;
+        unitPrice = Number(trip.price);
+        const booked = new Set(trip.bookedSeats ?? []);
+        $('rowA').innerHTML = trip.seatLayout.rowA.map((s) => seatButton(s, booked.has(s))).join('');
+        $('rowB').innerHTML = trip.seatLayout.rowB.map((s) => seatButton(s, booked.has(s))).join('');
+        $('availableBadge').textContent = `Còn trống ${trip.availableSeats} ghế`;
+        $('posArea').classList.remove('d-none');
+        updateSummary();
+    }
+
+    async function init() {
+        try {
+            const data = await gql('query { allTrips { id departureTime price route { departure destination } } }');
+            const trips = [...(data.allTrips ?? [])].sort((a, b) => String(a.departureTime).localeCompare(String(b.departureTime)));
+            $('tripSelect').innerHTML = trips.map((t) => `<option value="${t.id}">Chuyến #${t.id} | ${t.route ? `${escapeHtml(t.route.departure)} ➔ ${escapeHtml(t.route.destination)}` : ''} | ${formatDateTime(t.departureTime)} (${formatMoney(t.price)})</option>`).join('');
+            const wanted = queryParam('tripId');
+            if (wanted && trips.some((t) => String(t.id) === wanted)) $('tripSelect').value = wanted;
+            if (trips.length) await loadTrip($('tripSelect').value);
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    $('tripSelect').addEventListener('change', () => {
+        history.replaceState(null, '', `?tripId=${$('tripSelect').value}`);
+        loadTrip($('tripSelect').value).catch((error) => showAlert(flashBox, 'danger', error.message));
+    });
+
+    document.addEventListener('click', (event) => {
+        const btn = event.target.closest('.pos-seat');
+        if (!btn || btn.disabled) return;
+        const seat = btn.dataset.seat;
+        if (selected.has(seat)) { selected.delete(seat); btn.classList.remove('selected'); }
+        else { selected.add(seat); btn.classList.add('selected'); }
+        updateSummary();
+    });
+
+    $('posForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        $('btnSell').disabled = true;
+        try {
+            const data = await gql(`mutation($tripId: ID!, $in: OfflineBookingInput!) { sellTicketsOffline(tripId: $tripId, input: $in) { ticketCode } }`, {
+                tripId: $('tripSelect').value,
+                in: {
+                    passengerName: $('passengerName').value.trim(),
+                    passengerPhone: $('passengerPhone').value.trim(),
+                    passengerEmail: $('passengerEmail').value.trim() || null,
+                    paymentMethod: $('paymentMethod').value,
+                    seats: [...selected],
+                },
+            });
+            const codes = data.sellTicketsOffline.map((t) => t.ticketCode).join(', ');
+            showAlert(flashBox, 'success', `Xuất vé tại quầy thành công (${data.sellTicketsOffline.length} vé): ${codes}`);
+            event.target.reset();
+            await loadTrip($('tripSelect').value);
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+            updateSummary();
+        }
+    });
+
+    if (user) init();
+</script>
+</body>
+</html>

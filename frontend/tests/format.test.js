@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { formatMoney, formatDateTime, busImage, destImage, escapeHtml } from '../src/js/format.js';
+
+test('formatMoney dùng dấu phẩy ngăn cách hàng nghìn', () => {
+    assert.equal(formatMoney(250000), '250,000 đ');
+    assert.equal(formatMoney(null), '0 đ');
+});
+
+test('formatDateTime đổi ISO sang HH:mm - dd/MM/yyyy', () => {
+    assert.equal(formatDateTime('2026-11-28T20:00'), '20:00 - 28/11/2026');
+    assert.equal(formatDateTime('2026-11-28T20:00:00'), '20:00 - 28/11/2026');
+    assert.equal(formatDateTime(null), '');
+});
+
+test('busImage nhận diện loại xe theo tên', () => {
+    assert.equal(busImage('Sao Việt - Cabin Đôi Sapa'), '/images/buses/cabin.jpg');
+    assert.equal(busImage('Kumho Samco - Ghế ngồi'), '/images/buses/seater.jpg');
+    assert.equal(busImage('Thành Bưởi - Limousine'), '/images/buses/limousine.jpg');
+    assert.equal(busImage('Phương Trang - Giường nằm'), '/images/buses/sleeper.jpg');
+});
+
+test('destImage nhận diện điểm đến', () => {
+    assert.equal(destImage('Đà Lạt'), '/images/destinations/dalat.jpg');
+    assert.equal(destImage('Nơi lạ'), '/images/banners/hero-banner.jpg');
+});
+
+test('escapeHtml chặn chèn HTML từ dữ liệu người dùng', () => {
+    assert.equal(escapeHtml('<b>"A" & \'B\'</b>'), '&lt;b&gt;&quot;A&quot; &amp; &#39;B&#39;&lt;/b&gt;');
+    assert.equal(escapeHtml(null), '');
+});
+
+import { ticketStatusBadge, seatsLabel } from '../src/js/format.js';
+
+test('ticketStatusBadge hiển thị đúng trạng thái hoàn tiền', () => {
+    assert.match(ticketStatusBadge({ status: 'CANCELLED', paymentStatus: 'REFUND_PENDING' }), /Chờ hoàn tiền/);
+    assert.match(ticketStatusBadge({ status: 'CANCELLED', paymentStatus: 'REFUNDED' }), /Đã hoàn tiền/);
+    assert.match(ticketStatusBadge({ status: 'CANCELLED', paymentStatus: 'EXPIRED' }), /Hết hạn/);
+    assert.match(ticketStatusBadge({ status: 'BOOKED', paymentStatus: 'PAID' }), /Chờ lên xe/);
+    assert.match(ticketStatusBadge({ status: 'CHECKED_IN', paymentStatus: 'PAID' }), /Đã lên xe/);
+    assert.match(ticketStatusBadge({ status: 'PENDING_PAYMENT', paymentStatus: 'PENDING' }), /Chờ thanh toán/);
+});
+
+test('seatsLabel sắp xếp ghế và đếm số lượng', () => {
+    assert.equal(seatsLabel(['A02', 'A01']), 'A01, A02 (2 ghế)');
+    assert.equal(seatsLabel([]), 'Chưa chọn ghế nào');
+});

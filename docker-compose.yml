@@ -1,3 +1,8 @@
+# Chạy toàn bộ hệ thống: docker compose up --build -d
+#   Frontend : http://localhost:3000
+#   Backend  : http://localhost:8080 (GraphQL /graphql, GraphiQL /graphiql)
+#   MySQL    : localhost:3307 (root / root)
+# Đăng nhập Gmail: tạo file .env cạnh file này (xem .env.example) với GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET.
 services:
   mysql-db:
     image: mysql:8.0
@@ -6,19 +11,22 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: bus_ticket_db
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     ports:
       - "3307:3306"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - bus_mysql_data:/var/lib/mysql
+      # Chỉ nạp khi volume bus_mysql_data còn trống (lần chạy đầu). Muốn nạp lại: docker compose down -v
       - ./bus_ticket_db_backup.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   bus-ticket-app:
-    build: .
+    build: ./backend
     container_name: sgu-bus-app
     restart: unless-stopped
     ports:
@@ -32,6 +40,25 @@ services:
       SPRING_DATASOURCE_PASSWORD: root
       DB_USERNAME: root
       DB_PASSWORD: root
+      FRONTEND_URL: http://localhost:3000
+      BACKEND_URL: http://localhost:8080
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-google-client-id-not-set}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-google-client-secret-not-set}
+      # Giờ Việt Nam cho các quy tắc theo thời gian (giữ ghế, hủy vé, lọc chuyến đã chạy)
+      TZ: Asia/Ho_Chi_Minh
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Ho_Chi_Minh
+
+  bus-ticket-frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080
+    container_name: sgu-bus-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - bus-ticket-app
 
 volumes:
-  mysql_data:
+  bus_mysql_data:

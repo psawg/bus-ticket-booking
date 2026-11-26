@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vé Của Tôi - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+    <style>
+        .star-rating-picker { display: flex; gap: 0.35rem; font-size: 1.9rem; }
+        .star-rating-picker button { background: none; border: none; padding: 0; line-height: 1; color: #dee2e6; cursor: pointer; transition: transform 0.12s ease, color 0.12s ease; }
+        .star-rating-picker button:hover { transform: scale(1.12); }
+        .star-rating-picker button.is-active { color: var(--accent); }
+    </style>
+</head>
+<body class="bg-light">
+
+<div id="navbar"></div>
+
+<div class="container my-4">
+    <div id="flash"></div>
+    <div id="returnPrompt" class="alert alert-success shadow-sm border-0 rounded-4 d-none flex-wrap justify-content-between align-items-center gap-2"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+            <div>
+                <h1 class="fs-4 fw-bold text-primary mb-1"><i class="bi bi-ticket-perforated-fill me-2"></i>Lịch Sử Đặt Vé Của Tôi</h1>
+                <p class="text-muted small mb-0">Quản lý các vé xe đã đặt và xuất trình mã vé khi lên xe</p>
+            </div>
+            <a href="index.html#danh-sach-chuyen" class="btn btn-primary fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>Đặt thêm vé mới</a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-primary text-primary">
+                    <tr>
+                        <th class="ps-4">Mã vé</th>
+                        <th>Tuyến đường & Giờ chạy</th>
+                        <th>Xe & Biển số</th>
+                        <th>Ghế</th>
+                        <th>Hành khách</th>
+                        <th>Giá vé</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-4">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody id="ticketsBody">
+                    <tr><td colspan="8" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận hủy vé đã thanh toán -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h2 class="fs-5 modal-title fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Xác Nhận Hủy Vé</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="bg-light rounded-3 p-3 border mb-3" id="cancelSummary"></div>
+                <div class="alert alert-warning small mb-0">
+                    <i class="bi bi-cash-coin me-1"></i>Vé này đã thanh toán. Sau khi hủy, hệ thống sẽ chuyển sang trạng thái
+                    <strong>Chờ hoàn tiền</strong> — bộ phận vận hành sẽ chuyển khoản lại cho bạn trong thời gian sớm nhất.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Giữ vé</button>
+                <button type="button" class="btn btn-danger fw-bold" id="btnConfirmCancel"><i class="bi bi-x-circle me-1"></i>Xác nhận hủy vé</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal đánh giá chuyến đi -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-warning">
+                <h2 class="fs-5 modal-title fw-bold">Đánh Giá Chuyến Đi</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <label class="form-label fw-bold small d-block mb-2">Số sao</label>
+                <div class="star-rating-picker mb-1" id="starPicker">
+                    <button type="button" data-value="1" aria-label="1 sao"><i class="bi bi-star-fill"></i></button>
+                    <button type="button" data-value="2" aria-label="2 sao"><i class="bi bi-star-fill"></i></button>
+                    <button type="button" data-value="3" aria-label="3 sao"><i class="bi bi-star-fill"></i></button>
+                    <button type="button" data-value="4" aria-label="4 sao"><i class="bi bi-star-fill"></i></button>
+                    <button type="button" data-value="5" aria-label="5 sao"><i class="bi bi-star-fill"></i></button>
+                </div>
+                <div class="small text-muted mb-3" id="starLabel"></div>
+                <label class="form-label fw-bold small" for="reviewComment">Nhận xét (không bắt buộc)</label>
+                <textarea id="reviewComment" class="form-control" rows="3" placeholder="Chia sẻ cảm nhận của bạn về chuyến đi..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-warning fw-bold" id="btnSubmitReview">Gửi Đánh Giá</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/src/js/pages/my-tickets.js"></script>
+</body>
+</html>

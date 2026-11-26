@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thông Tin Tuyến Đường - SGU Bus Ticket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        #routeMap { height: 430px; width: 100%; border-radius: 12px; border: 2px solid #dee2e6; z-index: 1; }
+    </style>
+</head>
+<body class="bg-light">
+<div id="navbar"></div>
+
+<div class="container my-4" style="max-width: 1120px;">
+    <div id="flash"></div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-success text-white py-3 d-flex justify-content-between align-items-center">
+            <h1 class="fs-5 card-title fw-bold mb-0"><i class="bi bi-signpost-split me-2"></i><span id="formTitle">Thêm Tuyến Đường Mới (Tích hợp Bản Đồ)</span></h1>
+            <span class="badge bg-light text-success fw-semibold">Tự động đo lộ trình OSRM</span>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <form id="routeForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-secondary" for="departureInput">Nơi khởi hành (Điểm đi)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-primary"><i class="bi bi-geo-alt"></i></span>
+                                <input type="text" id="departureInput" class="form-control" placeholder="Ví dụ: TP. Hồ Chí Minh" required>
+                                <button type="button" class="btn btn-outline-primary" id="btnFindStart" title="Tìm trên bản đồ" aria-label="Tìm điểm đi"><i class="bi bi-search"></i></button>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-secondary" for="destinationInput">Nơi đến (Điểm đến)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-danger"><i class="bi bi-geo-alt-fill"></i></span>
+                                <input type="text" id="destinationInput" class="form-control" placeholder="Ví dụ: Đà Lạt" required>
+                                <button type="button" class="btn btn-outline-danger" id="btnFindEnd" title="Tìm trên bản đồ" aria-label="Tìm điểm đến"><i class="bi bi-search"></i></button>
+                            </div>
+                        </div>
+                        <div class="d-grid mb-3">
+                            <button type="button" id="btnCalculateRoute" class="btn btn-primary fw-semibold"><i class="bi bi-compass me-1"></i>Định vị & Đo khoảng cách tự động</button>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-secondary" for="distanceInput">Khoảng cách thực tế (km)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-speedometer2"></i></span>
+                                <input type="number" step="0.1" id="distanceInput" class="form-control fw-bold text-success" placeholder="Tự động tính hoặc nhập tay..." required>
+                                <span class="input-group-text bg-light fw-semibold">km</span>
+                            </div>
+                            <div id="routeStatus" class="form-text text-muted mt-2">
+                                <i class="bi bi-info-circle me-1"></i>Nhập tên 2 địa điểm rồi bấm <b>Định vị</b>, hoặc click trực tiếp lên bản đồ.
+                            </div>
+                        </div>
+                        <hr class="my-4">
+                        <div class="d-flex justify-content-between">
+                            <a href="routes.html" class="btn btn-outline-secondary fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại</a>
+                            <button type="submit" class="btn btn-success fw-bold shadow-sm px-4"><i class="bi bi-check-circle me-1"></i>Lưu tuyến đường</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="fw-bold text-secondary"><i class="bi bi-map me-1"></i>Bản đồ chọn điểm & Lộ trình:</span>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <input type="radio" class="btn-check" name="clickMode" id="modeStart" autocomplete="off" checked>
+                            <label class="btn btn-outline-primary fw-semibold" for="modeStart"><i class="bi bi-1-circle me-1"></i>Click chọn Điểm đi</label>
+                            <input type="radio" class="btn-check" name="clickMode" id="modeEnd" autocomplete="off">
+                            <label class="btn btn-outline-danger fw-semibold" for="modeEnd"><i class="bi bi-2-circle me-1"></i>Click chọn Điểm đến</label>
+                        </div>
+                    </div>
+                    <div id="routeMap"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+    import { gql } from '/src/js/api.js';
+    import { requireRole } from '/src/js/auth.js';
+    import { renderNavbar } from '/src/js/navbar.js';
+    import { setFlash, showAlert } from '/src/js/flash.js';
+    import { escapeHtml, queryParam } from '/src/js/format.js';
+
+    const me = requireRole('ADMIN');
+    renderNavbar('routes');
+    const $ = (id) => document.getElementById(id);
+    const flashBox = $('flash');
+    const id = queryParam('id');
+
+    const departureInput = $('departureInput');
+    const destinationInput = $('destinationInput');
+    const distanceInput = $('distanceInput');
+    const routeStatus = $('routeStatus');
+
+    // ===== Bản đồ Leaflet + Nominatim + OSRM (giữ nguyên hành vi trang cũ) =====
+    const map = L.map('routeMap').setView([14.0583, 108.2772], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 200);
+
+    const markerIcon = (color) => L.icon({
+        iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-${color}.png`,
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+        iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34],
+    });
+    const startIcon = markerIcon('blue');
+    const endIcon = markerIcon('red');
+
+    let startMarker = null;
+    let endMarker = null;
+    let routeLine = null;
+    let startCoords = null;
+    let endCoords = null;
+
+    function setStatus(html, type = 'muted') {
+        routeStatus.className = `form-text text-${type} mt-2`;
+        routeStatus.innerHTML = html;
+    }
+
+    async function geocodeAddress(query) {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=vn&limit=1&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { headers: { 'Accept-Language': 'vi' } });
+        const data = await res.json();
+        return data && data.length > 0 ? { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) } : null;
+    }
+
+    async function reverseGeocode(lat, lon) {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`;
+        const res = await fetch(url, { headers: { 'Accept-Language': 'vi' } });
+        const data = await res.json();
+        if (data && data.address) {
+            return data.address.city || data.address.province || data.address.state || data.address.town || data.display_name.split(',')[0];
+        }
+        return `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+    }
+
+    function placeStartMarker(lat, lon, label) {
+        startCoords = [lat, lon];
+        if (startMarker) map.removeLayer(startMarker);
+        startMarker = L.marker([lat, lon], { icon: startIcon }).addTo(map).bindPopup(`<b>Điểm đi:</b> ${escapeHtml(label)}`).openPopup();
+    }
+
+    function placeEndMarker(lat, lon, label) {
+        endCoords = [lat, lon];
+        if (endMarker) map.removeLayer(endMarker);
+        endMarker = L.marker([lat, lon], { icon: endIcon }).addTo(map).bindPopup(`<b>Điểm đến:</b> ${escapeHtml(label)}`).openPopup();
+    }
+
+    async function drawAndMeasureRoute() {
+        if (!startCoords || !endCoords) return;
+        setStatus('<span class="spinner-border spinner-border-sm me-1"></span>Đang tính toán lộ trình và đo khoảng cách...', 'primary');
+        try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${startCoords[1]},${startCoords[0]};${endCoords[1]},${endCoords[0]}?overview=full&geometries=geojson`;
+            const data = await (await fetch(url)).json();
+            if (data.code === 'Ok' && data.routes.length > 0) {
+                const route = data.routes[0];
+                const distanceKm = (route.distance / 1000).toFixed(1);
+                const durationHours = (route.duration / 3600).toFixed(1);
+                distanceInput.value = distanceKm;
+                if (routeLine) map.removeLayer(routeLine);
+                routeLine = L.geoJSON(route.geometry, { style: { color: '#0d6efd', weight: 5, opacity: 0.85 } }).addTo(map);
+                map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
+                setStatus(`<i class="bi bi-check-circle-fill me-1"></i>Khoảng cách đường bộ: <b>${distanceKm} km</b> (Ước tính chạy xe ~${durationHours} giờ).`, 'success');
+            } else {
+                setStatus('<i class="bi bi-exclamation-circle me-1"></i>Không tìm thấy tuyến đường bộ nối giữa 2 điểm này.', 'danger');
+            }
+        } catch {
+            setStatus('<i class="bi bi-wifi-off me-1"></i>Lỗi kết nối dịch vụ đo khoảng cách. Bạn vẫn có thể nhập số km thủ công.', 'danger');
+        }
+    }
+
+    map.on('click', async (e) => {
+        const { lat, lng } = e.latlng;
+        const isStartMode = $('modeStart').checked;
+        setStatus('<span class="spinner-border spinner-border-sm me-1"></span>Đang nhận diện địa danh...', 'secondary');
+        const placeName = await reverseGeocode(lat, lng);
+        if (isStartMode) {
+            departureInput.value = placeName;
+            placeStartMarker(lat, lng, placeName);
+            $('modeEnd').checked = true;
+        } else {
+            destinationInput.value = placeName;
+            placeEndMarker(lat, lng, placeName);
+            $('modeStart').checked = true;
+        }
+        if (startCoords && endCoords) await drawAndMeasureRoute();
+        else setStatus('<i class="bi bi-hand-index-thumb me-1"></i>Hãy click chọn tiếp điểm còn lại trên bản đồ.', 'primary');
+    });
+
+    async function locateBothAndMeasure() {
+        const depText = departureInput.value.trim();
+        const destText = destinationInput.value.trim();
+        if (!depText && !destText) {
+            setStatus('<i class="bi bi-exclamation-triangle me-1"></i>Vui lòng nhập tên Điểm đi hoặc Điểm đến trước.', 'warning');
+            return;
+        }
+        setStatus('<span class="spinner-border spinner-border-sm me-1"></span>Đang tìm tọa độ địa điểm...', 'primary');
+        try {
+            if (depText) {
+                const resStart = await geocodeAddress(depText);
+                if (!resStart) { setStatus(`<i class="bi bi-x-circle me-1"></i>Không tìm thấy địa điểm "${escapeHtml(depText)}".`, 'danger'); return; }
+                placeStartMarker(resStart.lat, resStart.lon, depText);
+            }
+            if (destText) {
+                const resEnd = await geocodeAddress(destText);
+                if (!resEnd) { setStatus(`<i class="bi bi-x-circle me-1"></i>Không tìm thấy địa điểm "${escapeHtml(destText)}".`, 'danger'); return; }
+                placeEndMarker(resEnd.lat, resEnd.lon, destText);
+            }
+        } catch {
+            setStatus('<i class="bi bi-wifi-off me-1"></i>Lỗi kết nối dịch vụ bản đồ. Bạn vẫn có thể nhập số km thủ công.', 'danger');
+            return;
+        }
+        if (startCoords && endCoords) await drawAndMeasureRoute();
+        else if (startCoords) map.setView(startCoords, 11);
+        else if (endCoords) map.setView(endCoords, 11);
+    }
+
+    for (const btn of ['btnCalculateRoute', 'btnFindStart', 'btnFindEnd']) $(btn).addEventListener('click', locateBothAndMeasure);
+
+    // ===== Dữ liệu tuyến qua GraphQL =====
+    async function load() {
+        if (!id) return;
+        $('formTitle').textContent = 'Cập Nhật Tuyến Đường';
+        try {
+            const data = await gql('query($id: ID!) { routeById(id: $id) { id departure destination distanceKm } }', { id });
+            const route = data.routeById;
+            if (!route) { setFlash('danger', 'Không tìm thấy tuyến đường!'); window.location.href = 'routes.html'; return; }
+            departureInput.value = route.departure ?? '';
+            destinationInput.value = route.destination ?? '';
+            distanceInput.value = route.distanceKm ?? '';
+            if (route.departure && route.destination) locateBothAndMeasure();
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+        }
+    }
+
+    $('routeForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+            await gql('mutation($in: RouteInput!) { saveRoute(input: $in) { id } }', {
+                in: { id: id || null, departure: departureInput.value.trim(), destination: destinationInput.value.trim(), distanceKm: Number(distanceInput.value) },
+            });
+            setFlash('success', id ? 'Cập nhật tuyến đường thành công!' : 'Thêm tuyến đường mới thành công!');
+            window.location.href = 'routes.html';
+        } catch (error) {
+            showAlert(flashBox, 'danger', error.message);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
+
+    if (me) load();
+</script>
+</body>
+</html>
