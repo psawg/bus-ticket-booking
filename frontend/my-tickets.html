@@ -23,11 +23,19 @@
     <div id="flash"></div>
     <div id="returnPrompt" class="alert alert-success shadow-sm border-0 rounded-4 d-none flex-wrap justify-content-between align-items-center gap-2"></div>
 
+    <div class="alert alert-light border shadow-sm rounded-4 small mb-3">
+        <i class="bi bi-info-circle-fill text-primary me-2"></i>
+        <strong>Chính sách hủy vé:</strong>
+        Hủy trước <strong>từ 24 giờ trở lên</strong> hoàn <strong>100%</strong> giá vé ·
+        Hủy trước <strong>từ 4 đến dưới 24 giờ</strong> hoàn <strong>70%</strong> (phí hủy 30%) ·
+        <strong>Dưới 4 giờ</strong> trước giờ khởi hành hoặc vé đã <strong>check-in</strong> không thể tự hủy.
+    </div>
+
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
             <div>
                 <h1 class="fs-4 fw-bold text-primary mb-1"><i class="bi bi-ticket-perforated-fill me-2"></i>Lịch Sử Đặt Vé Của Tôi</h1>
-                <p class="text-muted small mb-0">Quản lý các vé xe đã đặt và xuất trình mã vé khi lên xe</p>
+                <p class="text-muted small mb-0">Quản lý các vé xe đã đặt, theo dõi trạng thái hoàn tiền và xuất trình mã vé khi lên xe</p>
             </div>
             <a href="index.html#danh-sach-chuyen" class="btn btn-primary fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>Đặt thêm vé mới</a>
         </div>
@@ -42,7 +50,7 @@
                         <th>Ghế</th>
                         <th>Hành khách</th>
                         <th>Giá vé</th>
-                        <th>Trạng thái</th>
+                        <th>Trạng thái & Hoàn tiền</th>
                         <th class="text-end pe-4">Thao tác</th>
                     </tr>
                     </thead>
@@ -55,23 +63,66 @@
     </div>
 </div>
 
-<!-- Modal xác nhận hủy vé đã thanh toán -->
+<!-- Modal xác nhận hủy vé (xem trước chính sách hoàn tiền, nhập lý do & 3 trường tài khoản ngân hàng) -->
 <div class="modal fade" id="cancelModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-danger text-white">
-                <h2 class="fs-5 modal-title fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Xác Nhận Hủy Vé</h2>
+                <h2 class="fs-5 modal-title fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Xác Nhận Hủy Vé & Hoàn Tiền</h2>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
-                <div class="bg-light rounded-3 p-3 border mb-3" id="cancelSummary"></div>
-                <div class="alert alert-warning small mb-0">
-                    <i class="bi bi-cash-coin me-1"></i>Vé này đã thanh toán. Sau khi hủy, hệ thống sẽ chuyển sang trạng thái
-                    <strong>Chờ hoàn tiền</strong> — bộ phận vận hành sẽ chuyển khoản lại cho bạn trong thời gian sớm nhất.
+                <div id="cancelModalLoading" class="text-center py-4 d-none">
+                    <div class="spinner-border text-danger mb-2"></div>
+                    <div class="small text-muted">Đang tính toán mức hoàn tiền theo giờ khởi hành...</div>
+                </div>
+
+                <div id="cancelModalError" class="alert alert-danger small d-none"></div>
+
+                <div id="cancelBlockedBox" class="d-none">
+                    <div class="alert alert-danger border-0 rounded-3 mb-0">
+                        <div class="fw-bold mb-1"><i class="bi bi-shield-x me-1"></i>Không thể tự hủy vé này</div>
+                        <div id="cancelBlockedReason"></div>
+                    </div>
+                </div>
+
+                <div id="cancelAllowedBox" class="d-none">
+                    <div class="bg-light rounded-3 p-3 border mb-3" id="cancelSummary"></div>
+
+                    <div id="cancelPendingNotice" class="alert alert-info small d-none mb-3">
+                        <i class="bi bi-info-circle me-1"></i>Vé này <strong>chưa thanh toán</strong> nên mức hoàn tiền là <strong>0 đ</strong>.
+                        Sau khi xác nhận hủy, ghế sẽ được nhả trống ngay lập tức.
+                    </div>
+
+                    <div id="refundBankSection" class="d-none">
+                        <div class="alert alert-warning small mb-3">
+                            <i class="bi bi-cash-coin me-1"></i>Ghế sẽ được mở lại ngay lập tức và vé chuyển sang trạng thái
+                            <strong>Chờ hoàn tiền</strong>. Vui lòng nhập chính xác thông tin tài khoản để bộ phận vận hành chuyển khoản hoàn tiền.
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small" for="refundBankName">Tên ngân hàng <span class="text-danger">*</span></label>
+                                <input type="text" id="refundBankName" class="form-control" maxlength="100" placeholder="VD: Vietcombank, MB Bank...">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small" for="refundAccountNumber">Số tài khoản <span class="text-danger">*</span></label>
+                                <input type="text" id="refundAccountNumber" class="form-control font-monospace" maxlength="30" placeholder="VD: 0123456789">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small" for="refundAccountHolder">Tên chủ tài khoản <span class="text-danger">*</span></label>
+                                <input type="text" id="refundAccountHolder" class="form-control" maxlength="100" placeholder="VD: NGUYEN VAN KHACH">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label fw-semibold small" for="cancelReason">Lý do hủy vé <span class="text-muted fw-normal">(không bắt buộc, tối đa 255 ký tự)</span></label>
+                        <textarea id="cancelReason" class="form-control" rows="2" maxlength="255" placeholder="VD: Thay đổi lịch trình công tác..."></textarea>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Giữ vé</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng / Giữ vé</button>
                 <button type="button" class="btn btn-danger fw-bold" id="btnConfirmCancel"><i class="bi bi-x-circle me-1"></i>Xác nhận hủy vé</button>
             </div>
         </div>

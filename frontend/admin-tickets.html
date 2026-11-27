@@ -30,9 +30,9 @@
                 <div class="col-md-3">
                     <select id="statusSelect" class="form-select" aria-label="Trạng thái">
                         <option value="ALL">Tất cả trạng thái</option>
-                        <option value="BOOKED">Chờ lên xe (BOOKED)</option>
-                        <option value="CHECKED_IN">Đã check-in (CHECKED_IN)</option>
-                        <option value="CANCELLED">Đã hủy (CANCELLED)</option>
+                        <option value="BOOKED">Chờ lên xe</option>
+                        <option value="CHECKED_IN">Đã check-in</option>
+                        <option value="CANCELLED">Đã hủy</option>
                     </select>
                 </div>
                 <div class="col-md-4 d-flex gap-2">
@@ -67,7 +67,7 @@
                 <p class="mb-3">Bạn sắp hủy vé <strong class="font-monospace" id="cCode"></strong> của <strong id="cName"></strong> — ghế <strong id="cSeat"></strong>.</p>
                 <div class="alert alert-warning small mb-0" id="cPaidNote">
                     <i class="bi bi-cash-coin me-1"></i>Vé này đã thanh toán (<strong id="cAmount"></strong>).
-                    Sau khi hủy, vé sẽ chuyển sang trạng thái <strong>Chờ hoàn tiền</strong> cho đến khi được xác nhận đã chuyển khoản lại cho khách.
+                    Hệ thống tự động áp dụng mức hoàn theo thời gian trước giờ khởi hành: <strong>≥ 24 giờ hoàn 100%</strong>, <strong>4–&lt;24 giờ hoàn 70%</strong> (chuyển Chờ hoàn tiền), <strong>dưới 4 giờ hoàn 0đ</strong> (chỉ nhả ghế).
                 </div>
                 <div class="alert alert-secondary small mb-0" id="cUnpaidNote">Vé chưa thanh toán nên không phát sinh hoàn tiền. Ghế sẽ được mở lại ngay.</div>
             </div>
@@ -89,11 +89,18 @@
             </div>
             <div class="modal-body p-4">
                 <p class="mb-3">Xác nhận đã chuyển khoản hoàn tiền cho vé <strong class="font-monospace" id="rCode"></strong> của <strong id="rName"></strong>.</p>
-                <div class="bg-light rounded-3 p-3 border d-flex justify-content-between align-items-center">
-                    <span class="text-muted small">Số tiền hoàn</span>
-                    <span class="fs-4 fw-bold text-success" id="rAmount"></span>
+                <div class="bg-light rounded-3 p-3 border mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small">Số tiền hoàn</span>
+                        <span class="fs-4 fw-bold text-success" id="rAmount"></span>
+                    </div>
+                    <div class="small border-top pt-2 mt-2" id="rBankInfo"></div>
                 </div>
-                <div class="alert alert-secondary small mb-0 mt-3"><i class="bi bi-info-circle me-1"></i>Chỉ bấm xác nhận sau khi đã thực sự chuyển khoản/trả tiền mặt cho khách ngoài hệ thống.</div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small" for="rNote">Mã giao dịch / Ghi chú hoàn tiền <span class="text-muted fw-normal">(không bắt buộc, tối đa 255 ký tự)</span></label>
+                    <input type="text" id="rNote" class="form-control form-control-sm" maxlength="255" placeholder="VD: FT261128000123 - Đã chuyển khoản">
+                </div>
+                <div class="alert alert-secondary small mb-0"><i class="bi bi-info-circle me-1"></i>Chỉ bấm xác nhận sau khi đã thực sự chuyển khoản/trả tiền mặt cho khách ngoài hệ thống.</div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Chưa xong</button>
@@ -159,6 +166,7 @@
             const data = await gql(`query($kw: String, $status: String, $page: Int) { adminTickets(keyword: $kw, status: $status, page: $page) {
                 page totalPages items {
                     id ticketCode passengerName passengerPhone seatNumber totalPrice status paymentStatus refundAmount
+                    cancelReason refundBankName refundAccountNumber refundAccountHolder
                     trip { departureTime route { departure destination } }
                 }
             } }`, { kw: keyword || null, status, page });
@@ -201,6 +209,12 @@
             $('rCode').textContent = current.ticketCode;
             $('rName').textContent = current.passengerName;
             $('rAmount').textContent = formatMoney(current.refundAmount ?? current.totalPrice);
+            $('rBankInfo').innerHTML = (current.refundBankName || current.refundAccountNumber || current.refundAccountHolder)
+                ? `<div><strong>Ngân hàng:</strong> ${escapeHtml(current.refundBankName || '—')}</div>
+                   <div><strong>Số TK:</strong> <span class="font-monospace">${escapeHtml(current.refundAccountNumber || '—')}</span></div>
+                   <div><strong>Chủ TK:</strong> ${escapeHtml(current.refundAccountHolder || '—')}</div>`
+                : '<div class="text-muted fst-italic">Chưa có thông tin ngân hàng (hoàn trực tiếp tại quầy).</div>';
+            $('rNote').value = '';
             refundModal.show();
         }
     });
@@ -208,8 +222,10 @@
     $('cConfirm').addEventListener('click', async () => {
         cancelModal.hide();
         try {
-            const data = await gql('mutation($id: ID!) { cancelTicket(ticketId: $id) { ticketCode paymentStatus } }', { id: current.id });
-            const note = data.cancelTicket.paymentStatus === 'REFUND_PENDING' ? ' Vé đã thanh toán nên đang chờ hoàn tiền.' : '';
+            const data = await gql('mutation($id: ID!) { cancelTicket(ticketId: $id) { ticketCode paymentStatus refundAmount } }', { id: current.id });
+            const note = data.cancelTicket.paymentStatus === 'REFUND_PENDING'
+                ? ` Số tiền chờ hoàn: ${formatMoney(data.cancelTicket.refundAmount)}.`
+                : ' Không phát sinh hoàn tiền (0 đ).';
             showAlert(flashBox, 'success', `Đã hủy vé ${data.cancelTicket.ticketCode}.${note}`);
             load();
         } catch (error) {
@@ -220,7 +236,8 @@
     $('rConfirm').addEventListener('click', async () => {
         refundModal.hide();
         try {
-            const data = await gql('mutation($id: ID!) { confirmRefund(ticketId: $id) { ticketCode } }', { id: current.id });
+            const note = $('rNote').value.trim() || null;
+            const data = await gql('mutation($id: ID!, $note: String) { confirmRefund(ticketId: $id, refundNote: $note) { ticketCode } }', { id: current.id, note });
             showAlert(flashBox, 'success', `Đã xác nhận hoàn tiền cho vé ${data.confirmRefund.ticketCode}.`);
             load();
         } catch (error) {

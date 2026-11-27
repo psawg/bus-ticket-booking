@@ -24,10 +24,11 @@ export function renderNavbar(activeKey) {
         items.push(navItem('employee-trips.html', 'Điều hành chuyến', 'employee-trips', activeKey));
         items.push(navItem('employee-pos.html', 'Bán vé tại quầy', 'employee-pos', activeKey));
         items.push(navItem('employee-tickets.html', 'Soát vé & Check-in', 'employee-tickets', activeKey));
+        items.push(navItem('refunds.html', '<i class="bi bi-cash-coin me-1"></i>Duyệt hoàn tiền', 'refunds', activeKey));
     }
     if (role === 'ADMIN') {
         items.push(navItem('admin-dashboard.html', '<i class="bi bi-bar-chart-line me-1"></i>Thống kê', 'admin-dashboard', activeKey));
-        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets'].includes(activeKey) ? ' active fw-bold' : '';
+        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds'].includes(activeKey) ? ' active fw-bold' : '';
         items.push(`
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle${manageActive}" href="#" role="button" data-bs-toggle="dropdown">Quản lý hệ thống</a>
@@ -37,6 +38,7 @@ export function renderNavbar(activeKey) {
                     <li><a class="dropdown-item" href="trips.html"><i class="bi bi-calendar2-check text-danger me-2"></i>Quản lý Chuyến</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="admin-tickets.html"><i class="bi bi-ticket-detailed text-warning me-2"></i>Quản lý Vé đặt</a></li>
+                    <li><a class="dropdown-item" href="refunds.html"><i class="bi bi-cash-coin text-success me-2"></i>Duyệt hoàn tiền</a></li>
                     <li><a class="dropdown-item" href="admin-users.html"><i class="bi bi-people text-info me-2"></i>Quản lý Người dùng & NV</a></li>
                 </ul>
             </li>`);

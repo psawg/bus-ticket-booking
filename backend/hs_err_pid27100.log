@@ -1,0 +1,264 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (mmap) failed to map 266338304 bytes. Error detail: G1 virtual space
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   This process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Zero Based Compressed Oops mode in which the Java heap is
+#     placed in the first 32GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 32GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (os_windows.cpp:3554), pid=27100, tid=8100
+#
+# JRE version:  (25.0.1+8) (build )
+# Java VM: OpenJDK 64-Bit Server VM (25.0.1+8-27, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -Dnet.bytebuddy.agent.attacher.dump= net.bytebuddy.agent.Attacher com.sun.tools.attach.VirtualMachine 18892 C:\Users\psgex\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.11\byte-buddy-agent-1.18.11.jar false 
+
+Host: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz, 16 cores, 15G,  Windows 11 , 64 bit Build 26100 (10.0.26100.8875)
+Time: Sat Nov 28 02:07:32 2026 SE Asia Standard Time elapsed time: 2.019758 seconds (0d 0h 0m 2s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x000002041bad6d50):  JavaThread "Unknown thread" [_thread_in_vm, id=8100, stack(0x0000003301c00000,0x0000003301d00000) (1024K)]
+
+Stack: [0x0000003301c00000,0x0000003301d00000]
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+V  [jvm.dll+0x7a6b59]  (no source info available)
+V  [jvm.dll+0x77290d]  (no source info available)
+V  [jvm.dll+0x966153]  (no source info available)
+V  [jvm.dll+0x968751]  (no source info available)
+V  [jvm.dll+0x968e53]  (no source info available)
+V  [jvm.dll+0x2fc756]  (no source info available)
+V  [jvm.dll+0x7a2d85]  (no source info available)
+V  [jvm.dll+0x796197]  (no source info available)
+V  [jvm.dll+0x3f4698]  (no source info available)
+V  [jvm.dll+0x3fc5b6]  (no source info available)
+V  [jvm.dll+0x3e8c8e]  (no source info available)
+V  [jvm.dll+0x3e8f48]  (no source info available)
+V  [jvm.dll+0x3c0045]  (no source info available)
+V  [jvm.dll+0x3c0cce]  (no source info available)
+V  [jvm.dll+0x92c837]  (no source info available)
+V  [jvm.dll+0x458bc2]  (no source info available)
+V  [jvm.dll+0x9101e2]  (no source info available)
+V  [jvm.dll+0x4f9061]  (no source info available)
+V  [jvm.dll+0x4fa8f1]  (no source info available)
+C  [jli.dll+0x543e]  (no source info available)
+C  [ucrtbase.dll+0x2cd30]  (no source info available)
+C  [KERNEL32.DLL+0x2e957]  (no source info available)
+C  [ntdll.dll+0xaad6c]  (no source info available)
+
+Lock stack of current Java thread (top to bottom):
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x00007ffad7345308, length=0, elements={
+}
+
+Java Threads: ( => current thread )
+Total: 0
+
+Other Threads:
+  0x000002041e0379b0 WorkerThread "GC Thread#0"                     [id=19136, stack(0x0000003301d00000,0x0000003301e00000) (1024K)]
+  0x000002041e050500 ConcurrentGCThread "G1 Main Marker"            [id=10632, stack(0x0000003301e00000,0x0000003301f00000) (1024K)]
+  0x000002041e054e20 WorkerThread "G1 Conc#0"                       [id=29224, stack(0x0000003301f00000,0x0000003302000000) (1024K)]
+
+[error occurred during error reporting (printing all threads), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffad6a24c2a]
+VM state: not at safepoint (not fully initialized)
+
+VM Mutex/Monitor currently owned by a thread:  ([mutex/lock_event])
+[0x00007ffad73c9668] Heap_lock - owner thread: 0x000002041bad6d50
+
+Heap address: 0x0000000703a00000, size: 4038 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+
+CDS archive(s) mapped at: [0x0000000000000000-0x0000000000000000-0x0000000000000000), size 0, SharedBaseAddress: 0x0000000800000000, ArchiveRelocationMode: 1.
+UseCompressedClassPointers 1, UseCompactObjectHeaders 0
+Narrow klass pointer bits 32, Max shift 3
+Narrow klass base: 0xffffffffffffffff, Narrow klass shift: -1
+Encoding Range: [0xffffffffffffffff - 0x000000007fffffff), (2147483648 bytes)
+Klass Range:    [0x0000000000000000 - 0x0000000000000000), (0 bytes)
+Klass ID Range:  [4294967295 - 0) (1)
+No protection zone.
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 4 size 8 Array Of Cards #cards 16 size 48 Howl #buckets 8 coarsen threshold 3686 Howl Bitmap #cards 512 size 80 coarsen threshold 460 Card regions per heap region 1 cards per card region 4096
+
+Heap:
+ garbage-first heap   total reserved 4134912K, committed 0K, used 0K [0x0000000703a00000, 0x0000000800000000)
+  region size 2048K, 0 young (0K), 0 survivors (0K)
+
+Heap Regions: E=young(eden), S=young(survivor), O=old, HS=humongous(starts), HC=humongous(continues), CS=collection set, F=free, TAMS=top-at-mark-start, PB=parsable bottom
+
+Card table byte_map: [0x00000204368c0000,0x00000204370b0000] _byte_map_base: 0x00000204330a3000
+
+Marking Bits: (CMBitMap*) 0x000002041e038140
+ Bits: [0x00000204370b0000, 0x000002043afc8000)
+
+GC Heap Usage History (0 events):
+No events
+
+Metaspace Usage History (0 events):
+No events
+
+Dll operation events (1 events):
+Event: 0.010 Loaded shared library C:\Users\psgex\.jdks\openjdk-25.0.1\bin\java.dll
+
+Deoptimization events (0 events):
+No events
+
+Classes loaded (0 events):
+No events
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+VM Operations (0 events):
+No events
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (0 events):
+No events
+
+Events (0 events):
+No events
+
+
+Dynamic libraries:
+0x00007ff6d5050000 - 0x00007ff6d505e000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\java.exe
+0x00007ffbbdb00000 - 0x00007ffbbdd66000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffbbbcf0000 - 0x00007ffbbbdb9000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffbbaea0000 - 0x00007ffbbb29e000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffbbb420000 - 0x00007ffbbb56c000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffba3d90000 - 0x00007ffba3dae000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\VCRUNTIME140.dll
+0x00007ffba3d70000 - 0x00007ffba3d87000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\jli.dll
+0x00007ffbbb890000 - 0x00007ffbbba57000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffb9f780000 - 0x00007ffb9fa12000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.8875_none_3e0d5d42e32fe9dd\COMCTL32.dll
+0x00007ffbbb610000 - 0x00007ffbbb637000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffbbbdc0000 - 0x00007ffbbbe69000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffbbd1c0000 - 0x00007ffbbd1eb000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffbbb640000 - 0x00007ffbbb76a000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffbbb370000 - 0x00007ffbbb413000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffbbbe90000 - 0x00007ffbbbec2000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffb92bf0000 - 0x00007ffb92ce2000 	C:\Program Files\Windhawk\Engine\1.7.3\64\windhawk.dll
+0x00007ffbbd780000 - 0x00007ffbbd837000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffbbd840000 - 0x00007ffbbd8ea000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffbbcd60000 - 0x00007ffbbce78000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffba3d20000 - 0x00007ffba3d2c000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\vcruntime140_1.dll
+0x00007ffaf0ed0000 - 0x00007ffaf0f5d000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\msvcp140.dll
+0x00007ffad6650000 - 0x00007ffad74af000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\server\jvm.dll
+0x00007ffbbcc00000 - 0x00007ffbbcc80000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffbb9820000 - 0x00007ffbb987e000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffbaf270000 - 0x00007ffbaf2a6000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffbb13f0000 - 0x00007ffbb13fb000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffbb9800000 - 0x00007ffbb9814000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ffbb9ae0000 - 0x00007ffbb9afb000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffba3d60000 - 0x00007ffba3d6a000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\jimage.dll
+0x00007ffbb82b0000 - 0x00007ffbb84f2000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ffbbd1f0000 - 0x00007ffbbd573000 	C:\WINDOWS\System32\combase.dll
+0x00007ffbbce80000 - 0x00007ffbbcf59000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ffb9a2e0000 - 0x00007ffb9a31b000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ffbbb2b0000 - 0x00007ffbbb35c000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ffba3d40000 - 0x00007ffba3d5f000 	C:\Users\psgex\.jdks\openjdk-25.0.1\bin\java.dll
+0x00007ffbbcf60000 - 0x00007ffbbd0f9000 	C:\WINDOWS\System32\ole32.dll
+0x00007ffbbbed0000 - 0x00007ffbbc662000 	C:\WINDOWS\System32\SHELL32.dll
+
+JVMTI agents: none
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Users\psgex\.jdks\openjdk-25.0.1\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.8875_none_3e0d5d42e32fe9dd;C:\Program Files\Windhawk\Engine\1.7.3\64;C:\Users\psgex\.jdks\openjdk-25.0.1\bin\server
+
+VM Arguments:
+jvm_args: -Dnet.bytebuddy.agent.attacher.dump= 
+java_command: net.bytebuddy.agent.Attacher com.sun.tools.attach.VirtualMachine 18892 C:\Users\psgex\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.11\byte-buddy-agent-1.18.11.jar false 
+java_class_path (initial): C:\Users\psgex\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.11\byte-buddy-agent-1.18.11.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 12                                        {product} {ergonomic}
+     uint ConcGCThreads                            = 3                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 13                                        {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 2097152                                   {product} {ergonomic}
+   size_t InitialHeapSize                          = 266338304                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MarkStackSizeMax                         = 536870912                                 {product} {ergonomic}
+   size_t MaxHeapSize                              = 4234149888                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 2097152                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 7602176                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122093568                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 121962496                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 4234149888                             {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Release file:
+<release file has not been read>
+Environment Variables:
+JAVA_HOME=C:\Users\psgex\.jdks\openjdk-25.0.1
+PATH=C:/Users/psgex/.gemini/antigravity/bin;C:\Python314\Scripts\;C:\Python314\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\NVIDIA Corporation\NVIDIA App\NvDLISR;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\nodejs\;C:\ProgramData\chocolatey\bin;C:\Program Files\Microsoft SQL Server\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\dotnet\;C:\Program Files (x86)\Microsoft SQL Server\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\;C:\Program Files\Microsoft SQL Server\170\DTS\Binn\;C:\Program Files\Cloudflare\Cloudflare WARP\;C:\Program Files\Git\cmd;C:\Program Files\WSL\;C:\Users\psgex\AppData\Local\agy\bin;C:\Users\psgex\.local\bin;C:\Users\psgex\AppData\Local\Microsoft\WindowsApps;C:\Users\psgex\AppData\Local\GitHubDesktop\bin;C:\Users\psgex\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\psgex\AppData\Roaming\npm;C:\Users\psgex\.dotnet\tools;C:\Users\psgex\AppData\Local\spicetify;C:\msys64\ucrt64\bin;C:\Program Files\JetBrains\PyCharm 2026.2.3\bin;C:\Users\psgex\AppData\Local\PowerToys\DSCModules\;C:\Users\psgex\AppData\Local\PowerToys\bin\;C:\Users\psgex\AppData\Local\Programs\DockerDesktop\resources\bin
+USERNAME=psgex
+TERM=dumb
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 141 Stepping 1, GenuineIntel
+TMP=C:\Users\psgex\AppData\Local\Temp
+TEMP=C:\Users\psgex\AppData\Local\Temp
+
+
+
+
+Compilation memory statistics disabled.
+
+Periodic native trim disabled
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 26100 (10.0.26100.8875)
+OS uptime: 0 days 3:40 hours
+Hyper-V role detected
+
+CPU: total 16 (initial active 16) (8 cores per cpu, 2 threads per core) family 6 model 141 stepping 1 microcode 0x3c, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, avx512f, avx512dq, avx512cd, avx512bw, avx512vl, sha, fma, vzeroupper, avx512_vpopcntdq, avx512_vpclmulqdq, avx512_vaes, avx512_vnni, clflush, clflushopt, clwb, avx512_vbmi2, avx512_vbmi, hv, rdtscp, rdpid, fsrm, gfni, avx512_bitalg, f16c, cet_ibt, cet_ss, avx512_ifma
+Processor Information for the first 16 processors :
+  Max Mhz: 2304, Current Mhz: 2304, Mhz Limit: 2304
+
+Memory: 4k page, system-wide physical 16147M (468M free)
+TotalPageFile size 24339M (AvailPageFile size 136M)
+current process WorkingSet (physical memory assigned to process): 14M, peak: 14M
+current process commit charge ("private bytes"): 71M, peak: 325M
+
+vm_info: OpenJDK 64-Bit Server VM (25.0.1+8-27) for windows-amd64 JRE (25.0.1+8-27), built on 2025-09-25T16:41:16Z with unknown MS VC++:1943
+
+END.

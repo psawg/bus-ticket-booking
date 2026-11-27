@@ -7,12 +7,19 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Service
 public class VnPayService {
+
+    private static final DateTimeFormatter VNP_TIME_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    private static final Set<String> ALLOWED_BANK_CODES = Set.of("VNPAYQR", "VNBANK", "INTCARD", "NCB");
+
+    private final Clock clock;
 
     @Value("${vnpay.mode:SIMULATOR}")
     private String mode;
@@ -33,11 +40,25 @@ public class VnPayService {
     @Value("${app.backend-url:http://localhost:8080}")
     private String backendUrl;
 
-    private static final DateTimeFormatter VNP_TIME_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    public VnPayService(Clock clock) {
+        this.clock = clock;
+    }
 
-    // Tạo URL chuyển hướng sang cổng thanh toán kèm chữ ký HMAC-SHA512
+    public String getMode() {
+        return mode;
+    }
+
+    public boolean matchesTmnCode(String receivedTmnCode) {
+        return receivedTmnCode != null && tmnCode != null && tmnCode.equalsIgnoreCase(receivedTmnCode.trim());
+    }
+
     public String buildPaymentUrl(String paymentRef, long amountVnd, String orderInfo, String ipAddress) {
-        LocalDateTime now = LocalDateTime.now();
+        return buildPaymentUrl(paymentRef, amountVnd, orderInfo, ipAddress, null);
+    }
+
+    // Tạo URL chuyển hướng sang cổng thanh toán chuẩn VNPay 2.1.0 kèm chữ ký HMAC-SHA512 (múi giờ Việt Nam GMT+7)
+    public String buildPaymentUrl(String paymentRef, long amountVnd, String orderInfo, String ipAddress, String bankCode) {
+        LocalDateTime now = LocalDateTime.now(clock);
         Map<String, String> vnpParams = new TreeMap<>();
         vnpParams.put("vnp_Version", "2.1.0");
         vnpParams.put("vnp_Command", "pay");
@@ -53,6 +74,11 @@ public class VnPayService {
         vnpParams.put("vnp_CreateDate", now.format(VNP_TIME_FMT));
         vnpParams.put("vnp_ExpireDate", now.plusMinutes(10).format(VNP_TIME_FMT));
 
+        String cleanBank = normalizeBankCode(bankCode);
+        if (cleanBank != null) {
+            vnpParams.put("vnp_BankCode", cleanBank);
+        }
+
         String queryWithHash = buildSignedQuery(vnpParams);
         String baseUrl = "SANDBOX".equalsIgnoreCase(mode) ? sandboxPayUrl : backendUrl + "/vnpay-sim/checkout";
         return baseUrl + "?" + queryWithHash;
@@ -61,21 +87,43 @@ public class VnPayService {
     // Tạo URL callback đã ký số từ cổng mô phỏng trả về hệ thống
     public String buildSignedReturnUrl(String paymentRef, String vnpAmount, String orderInfo,
                                        String responseCode, String bankCode) {
+        return returnUrl + "?" + buildSignedCallbackQuery(paymentRef, vnpAmount, orderInfo, responseCode, bankCode);
+    }
+
+    // Tạo query string callback đã ký (dùng cho cả Return URL và test IPN)
+    public String buildSignedCallbackQuery(String paymentRef, String vnpAmount, String orderInfo,
+                                           String responseCode, String bankCode) {
         Map<String, String> returnParams = new TreeMap<>();
         returnParams.put("vnp_TmnCode", tmnCode);
         returnParams.put("vnp_Amount", vnpAmount);
-        returnParams.put("vnp_BankCode", (bankCode != null && !bankCode.isBlank()) ? bankCode : "NCB");
+        returnParams.put("vnp_BankCode", (bankCode != null && !bankCode.isBlank()) ? bankCode.trim().toUpperCase(Locale.ROOT) : "NCB");
         returnParams.put("vnp_OrderInfo", orderInfo);
-        returnParams.put("vnp_PayDate", LocalDateTime.now().format(VNP_TIME_FMT));
+        returnParams.put("vnp_PayDate", LocalDateTime.now(clock).format(VNP_TIME_FMT));
         returnParams.put("vnp_ResponseCode", responseCode);
         returnParams.put("vnp_TransactionStatus", "00".equals(responseCode) ? "00" : "02");
         returnParams.put("vnp_TransactionNo", String.valueOf(System.currentTimeMillis() % 100000000L));
         returnParams.put("vnp_TxnRef", paymentRef);
 
-        return returnUrl + "?" + buildSignedQuery(returnParams);
+        return buildSignedQuery(returnParams);
     }
 
-    // Xác minh chữ ký HMAC-SHA512 để chặn sửa tham số trên thanh địa chỉ URL
+    // Chữ ký nội bộ cho form POST của cổng giả lập (chống giả mạo POST /vnpay-sim/process trực tiếp)
+    public String signSimulatorForm(String txnRef, String vnpAmount, String orderInfo, String expireDate) {
+        String payload = "SIM_FORM|" + nullToEmpty(txnRef) + "|" + nullToEmpty(vnpAmount)
+                + "|" + nullToEmpty(orderInfo) + "|" + nullToEmpty(expireDate);
+        return hmacSHA512(hashSecret, payload);
+    }
+
+    public boolean verifySimulatorForm(String txnRef, String vnpAmount, String orderInfo,
+                                       String expireDate, String formToken) {
+        if (formToken == null || formToken.isBlank()) {
+            return false;
+        }
+        String expected = signSimulatorForm(txnRef, vnpAmount, orderInfo, expireDate);
+        return constantTimeEquals(expected, formToken.trim());
+    }
+
+    // Xác minh chữ ký HMAC-SHA512 hằng thời gian để chặn sửa tham số trên URL
     public boolean verifySignature(Map<String, String> params) {
         String receivedHash = params.get("vnp_SecureHash");
         if (receivedHash == null || receivedHash.isBlank()) {
@@ -94,7 +142,25 @@ public class VnPayService {
 
         String hashData = buildHashData(sorted);
         String expectedHash = hmacSHA512(hashSecret, hashData);
-        return expectedHash.equalsIgnoreCase(receivedHash);
+        return constantTimeEquals(expectedHash, receivedHash.trim());
+    }
+
+    private String normalizeBankCode(String bankCode) {
+        if (bankCode == null || bankCode.isBlank()) {
+            return null;
+        }
+        String normalized = bankCode.trim().toUpperCase(Locale.ROOT);
+        return ALLOWED_BANK_CODES.contains(normalized) ? normalized : null;
+    }
+
+    private boolean constantTimeEquals(String expectedHex, String receivedHex) {
+        byte[] a = expectedHex.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8);
+        byte[] b = receivedHex.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(a, b);
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private String buildSignedQuery(Map<String, String> sortedParams) {

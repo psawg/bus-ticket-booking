@@ -42,11 +42,43 @@
                     <h1 class="fs-5 fw-bold text-primary mb-0"><i class="bi bi-wallet2 me-2"></i>Cổng Thanh Toán VNPay</h1>
                 </div>
                 <div class="card-body p-4 d-flex flex-column justify-content-between">
-                    <div class="d-flex align-items-center gap-3 p-3 bg-light border rounded-4 mb-4">
-                        <div class="vnpay-chip">VNPAY</div>
-                        <div>
-                            <div class="fw-bold text-dark">Thanh toán trực tuyến qua VNPay</div>
-                            <div class="small text-muted">VNPay-QR · Thẻ ATM nội địa · Thẻ quốc tế</div>
+                    <div>
+                        <div class="d-flex align-items-center gap-3 p-3 bg-light border rounded-4 mb-3">
+                            <div class="vnpay-chip">VNPAY</div>
+                            <div>
+                                <div class="fw-bold text-dark">Thanh toán trực tuyến chuẩn VNPay 2.1.0</div>
+                                <div class="small text-muted">Bảo mật chữ ký HMAC-SHA512 · Xác nhận tự động tức thì</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="small fw-bold text-muted text-uppercase mb-2">Chọn phương thức thanh toán</div>
+                            <div class="d-grid gap-2">
+                                <label class="d-flex align-items-center gap-3 p-3 border rounded-3 bg-white" style="cursor: pointer;">
+                                    <input class="form-check-input m-0" type="radio" name="vnpBankCode" value="VNBANK" checked>
+                                    <i class="bi bi-credit-card-2-front fs-4 text-primary"></i>
+                                    <div>
+                                        <div class="fw-semibold text-dark">Thẻ ATM / Tài khoản ngân hàng nội địa</div>
+                                        <div class="small text-muted">Hỗ trợ hơn 40 ngân hàng nội địa (kèm thẻ test NCB)</div>
+                                    </div>
+                                </label>
+                                <label class="d-flex align-items-center gap-3 p-3 border rounded-3 bg-white" style="cursor: pointer;">
+                                    <input class="form-check-input m-0" type="radio" name="vnpBankCode" value="VNPAYQR">
+                                    <i class="bi bi-qr-code-scan fs-4 text-success"></i>
+                                    <div>
+                                        <div class="fw-semibold text-dark">Quét mã VNPAY-QR</div>
+                                        <div class="small text-muted">Thanh toán nhanh bằng ứng dụng ngân hàng hoặc ví điện tử</div>
+                                    </div>
+                                </label>
+                                <label class="d-flex align-items-center gap-3 p-3 border rounded-3 bg-white" style="cursor: pointer;">
+                                    <input class="form-check-input m-0" type="radio" name="vnpBankCode" value="INTCARD">
+                                    <i class="bi bi-globe2 fs-4 text-info-emphasis"></i>
+                                    <div>
+                                        <div class="fw-semibold text-dark">Thẻ thanh toán quốc tế</div>
+                                        <div class="small text-muted">Visa, Mastercard, JCB</div>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
                     </div>
                     <div class="d-grid gap-2">

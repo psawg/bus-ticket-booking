@@ -9,17 +9,59 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 public class TicketService {
 
-    private final TicketRepository ticketRepository;
+    private static final long HOURS_24_SECONDS = 24L * 3600L;
+    private static final long HOURS_4_SECONDS = 4L * 3600L;
+    private static final BigDecimal ZERO_VND = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    private static final Pattern ACCOUNT_NUMBER_PATTERN = Pattern.compile("^[A-Za-z0-9]{6,30}$");
 
-    public TicketService(TicketRepository ticketRepository) {
+    public record CancelPreview(
+            Long ticketId,
+            String ticketCode,
+            boolean canCancel,
+            String blockReason,
+            String paymentStatus,
+            double hoursBeforeDeparture,
+            BigDecimal originalPrice,
+            int refundPercentage,
+            int feePercentage,
+            BigDecimal refundAmount,
+            BigDecimal feeAmount,
+            boolean requiresRefundAccount,
+            String policySummary
+    ) {
+    }
+
+    public record CustomerCancelRequest(
+            String reason,
+            String refundBankName,
+            String refundAccountNumber,
+            String refundAccountHolder,
+            Integer expectedRefundPercentage
+    ) {
+    }
+
+    private final TicketRepository ticketRepository;
+    private final Clock clock;
+
+    public TicketService(TicketRepository ticketRepository, Clock clock) {
         this.ticketRepository = ticketRepository;
+        this.clock = clock;
+    }
+
+    private LocalDateTime nowVn() {
+        return LocalDateTime.now(clock);
     }
 
     public List<Ticket> getAllTickets() {
@@ -91,7 +133,7 @@ public class TicketService {
         }
 
         String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowVn();
         LocalDateTime expiresAt = now.plusMinutes(10);
 
         List<Ticket> createdTickets = new ArrayList<>();
@@ -123,48 +165,77 @@ public class TicketService {
         return createdTickets;
     }
 
-    // 2. Xác nhận thanh toán Online thành công -> chuyển sang BOOKED & PAID
+    // 2. Xác nhận thanh toán Online thành công -> chuyển các vé đang PENDING_PAYMENT sang BOOKED & PAID (idempotent + hỗ trợ hủy lẻ ghế)
     @Transactional
     public List<Ticket> confirmOnlinePayment(String paymentRef, String paymentMethod) {
+        return confirmOnlinePayment(paymentRef, paymentMethod, null, null);
+    }
+
+    @Transactional
+    public List<Ticket> confirmOnlinePayment(String paymentRef, String paymentMethod,
+                                             String gatewayTransactionNo, String gatewayBankCode) {
         List<Ticket> tickets = ticketRepository.findByPaymentRefOrderBySeatNumberAsc(paymentRef);
         if (tickets.isEmpty()) {
             throw new IllegalArgumentException("Không tìm thấy đơn thanh toán " + paymentRef);
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        for (Ticket tk : tickets) {
-            if ("CANCELLED".equalsIgnoreCase(tk.getStatus())) {
-                throw new IllegalStateException("Đơn thanh toán này đã bị hủy hoặc hết thời gian giữ ghế!");
+        List<Ticket> pendingTickets = tickets.stream()
+                .filter(tk -> "PENDING_PAYMENT".equalsIgnoreCase(tk.getStatus()))
+                .toList();
+        List<Ticket> paidTickets = tickets.stream()
+                .filter(tk -> "PAID".equalsIgnoreCase(tk.getPaymentStatus())
+                        || "BOOKED".equalsIgnoreCase(tk.getStatus())
+                        || "CHECKED_IN".equalsIgnoreCase(tk.getStatus()))
+                .toList();
+
+        // Idempotent: nếu IPN hoặc thao tác trước đã xác nhận đơn rồi thì trả lại danh sách vé đã thanh toán
+        if (pendingTickets.isEmpty()) {
+            if (!paidTickets.isEmpty()) {
+                return paidTickets;
             }
-            if (tk.getPaymentExpiresAt() != null && now.isAfter(tk.getPaymentExpiresAt())
-                    && "PENDING_PAYMENT".equalsIgnoreCase(tk.getStatus())) {
-                releaseTicketsAsExpired(tickets, now);
+            throw new IllegalStateException("Đơn thanh toán này đã bị hủy hoặc hết thời gian giữ ghế!");
+        }
+
+        LocalDateTime now = nowVn();
+        for (Ticket tk : pendingTickets) {
+            if (tk.getPaymentExpiresAt() != null && now.isAfter(tk.getPaymentExpiresAt())) {
+                releaseTicketsAsExpired(pendingTickets, now);
                 throw new IllegalStateException("Đơn thanh toán đã quá 10 phút giữ ghế. Vui lòng đặt lại!");
             }
         }
 
-        String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.trim().toUpperCase() : "QR_BANK";
-        for (Ticket tk : tickets) {
-            if ("PENDING_PAYMENT".equalsIgnoreCase(tk.getStatus())) {
-                tk.setStatus("BOOKED");
-                tk.setPaymentStatus("PAID");
-                tk.setPaymentMethod(method);
-                tk.setPaidAt(now);
-                ticketRepository.save(tk);
+        String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.trim().toUpperCase(Locale.ROOT) : "QR_BANK";
+        String cleanTxNo = (gatewayTransactionNo != null && !gatewayTransactionNo.isBlank()) ? gatewayTransactionNo.trim() : null;
+        String cleanBank = (gatewayBankCode != null && !gatewayBankCode.isBlank()) ? gatewayBankCode.trim().toUpperCase(Locale.ROOT) : null;
+
+        List<Ticket> confirmed = new ArrayList<>();
+        for (Ticket tk : pendingTickets) {
+            Ticket locked = ticketRepository.findByIdForUpdate(tk.getId()).orElse(tk);
+            if ("PENDING_PAYMENT".equalsIgnoreCase(locked.getStatus())) {
+                locked.setStatus("BOOKED");
+                locked.setPaymentStatus("PAID");
+                locked.setPaymentMethod(method);
+                locked.setPaidAt(now);
+                locked.setGatewayTransactionNo(cleanTxNo);
+                locked.setGatewayBankCode(cleanBank);
+                confirmed.add(ticketRepository.saveAndFlush(locked));
+            } else if ("BOOKED".equalsIgnoreCase(locked.getStatus()) || "CHECKED_IN".equalsIgnoreCase(locked.getStatus())) {
+                confirmed.add(locked);
             }
         }
-        return tickets;
+        return confirmed;
     }
 
     // 3. Khách chủ động hủy đơn đang chờ thanh toán để nhả ghế ngay
     @Transactional
     public void cancelPendingPayment(String paymentRef) {
         List<Ticket> tickets = ticketRepository.findByPaymentRefOrderBySeatNumberAsc(paymentRef);
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowVn();
         for (Ticket tk : tickets) {
             if ("PENDING_PAYMENT".equalsIgnoreCase(tk.getStatus())) {
                 tk.setStatus("CANCELLED");
                 tk.setPaymentStatus("EXPIRED");
+                tk.setRefundAmount(ZERO_VND);
                 tk.setCancelReason("Khách hủy giao dịch trước khi thanh toán");
                 tk.setCancelledAt(now);
                 ticketRepository.save(tk);
@@ -182,7 +253,7 @@ public class TicketService {
         }
 
         String paymentRef = "POS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowVn();
         String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.trim().toUpperCase() : "CASH";
 
         List<Ticket> createdTickets = new ArrayList<>();
@@ -213,8 +284,6 @@ public class TicketService {
         return createdTickets;
     }
 
-    // Lưu vé và chặn đặt trùng ghế ở tầng DB (seat_lock_key unique) phòng trường hợp
-    // 2 request đặt cùng ghế lọt qua được bước kiểm tra existsByTripIdAndSeatNumberAndStatusNot ở trên gần như đồng thời
     private Ticket saveWithSeatLockGuard(Ticket ticket, String seatCode) {
         try {
             return ticketRepository.saveAndFlush(ticket);
@@ -227,7 +296,7 @@ public class TicketService {
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void releaseExpiredPendingTickets() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowVn();
         List<Ticket> expired = ticketRepository.findByStatusAndPaymentExpiresAtBefore("PENDING_PAYMENT", now);
         if (!expired.isEmpty()) {
             releaseTicketsAsExpired(expired, now);
@@ -238,48 +307,191 @@ public class TicketService {
         for (Ticket tk : tickets) {
             tk.setStatus("CANCELLED");
             tk.setPaymentStatus("EXPIRED");
+            tk.setRefundAmount(ZERO_VND);
             tk.setCancelReason("Hết thời gian giữ ghế (10 phút)");
             tk.setCancelledAt(now);
             ticketRepository.save(tk);
         }
     }
 
-    // Trả về vé đã hủy nếu hợp lệ, null nếu không hủy được (vé không thuộc về khách, hoặc đã check-in/hủy từ trước)
-    public Ticket cancelTicketByCustomer(Long ticketId, Long userId) {
-        Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
-        if (ticket != null
-                && ticket.getUser() != null
-                && ticket.getUser().getId().equals(userId)
-                && ("BOOKED".equalsIgnoreCase(ticket.getStatus()) || "PENDING_PAYMENT".equalsIgnoreCase(ticket.getStatus()))) {
-            markCancelled(ticket, "Khách hàng chủ động hủy vé");
-            return ticketRepository.save(ticket);
-        }
-        return null;
-    }
-
-    // Hủy vé = nhả ghế ngay lập tức, không cần ai duyệt trước.
-    // Nếu vé đã thanh toán (PAID) thì chuyển khoản tiền sang "chờ hoàn tiền" (REFUND_PENDING) -
-    // việc hủy ghế và việc hoàn tiền là 2 bước tách biệt, vì hệ thống VNPay giả lập không có API tự hoàn tiền,
-    // nhân viên/admin phải xác nhận đã chuyển khoản lại cho khách (xem confirmRefund).
-    private void markCancelled(Ticket ticket, String reason) {
-        ticket.setStatus("CANCELLED");
-        ticket.setCancelReason(reason);
-        ticket.setCancelledAt(LocalDateTime.now());
-        if ("PAID".equalsIgnoreCase(ticket.getPaymentStatus())) {
-            ticket.setPaymentStatus("REFUND_PENDING");
-            ticket.setRefundAmount(ticket.getTotalPrice());
-        }
-    }
-
-    // Nhân viên/Admin xác nhận đã hoàn tiền thủ công cho khách (chuyển khoản/tiền mặt ngoài hệ thống)
-    public Ticket confirmRefund(Long ticketId) {
+    // 6. Xem trước chính sách hủy vé & mức hoàn dự kiến cho khách hàng (FR-001..FR-004, FR-007)
+    @Transactional(readOnly = true)
+    public CancelPreview previewCancelTicketByCustomer(Long ticketId, Long userId) {
         Ticket ticket = ticketRepository.findById(ticketId)
+                .filter(t -> t.getUser() != null && t.getUser().getId().equals(userId))
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vé hợp lệ thuộc tài khoản của bạn!"));
+        return evaluateCustomerCancelPreview(ticket, nowVn());
+    }
+
+    // 7. Khách hàng xác nhận tự hủy vé theo chính sách thời gian + validate 3 trường ngân hàng (FR-001..FR-008)
+    @Transactional
+    public Ticket cancelTicketByCustomer(Long ticketId, Long userId, CustomerCancelRequest request) {
+        Ticket ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .filter(t -> t.getUser() != null && t.getUser().getId().equals(userId))
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vé hợp lệ thuộc tài khoản của bạn!"));
+
+        LocalDateTime now = nowVn();
+        CancelPreview preview = evaluateCustomerCancelPreview(ticket, now);
+        if (!preview.canCancel()) {
+            throw new IllegalStateException(preview.blockReason());
+        }
+
+        // Chống lệch bậc hoàn khi khách mở hộp thoại lâu qua mốc 24 giờ (FR-008)
+        if (request != null && request.expectedRefundPercentage() != null
+                && request.expectedRefundPercentage() > preview.refundPercentage()) {
+            throw new IllegalStateException(
+                    "Mức hoàn tiền đã thay đổi từ " + request.expectedRefundPercentage() + "% xuống "
+                            + preview.refundPercentage() + "% do đã qua mốc thời gian quy định. "
+                            + "Vui lòng kiểm tra lại số tiền hoàn mới và xác nhận lại!");
+        }
+
+        String cleanReason = validateOptionalText(
+                request == null ? null : request.reason(),
+                255,
+                "Lý do hủy vé không được vượt quá 255 ký tự!",
+                "Khách hàng chủ động hủy vé"
+        );
+
+        ticket.setStatus("CANCELLED");
+        ticket.setCancelReason(cleanReason);
+        ticket.setCancelledAt(now);
+
+        if (preview.requiresRefundAccount()) {
+            if (request == null) {
+                throw new IllegalArgumentException("Vui lòng nhập đầy đủ Tên ngân hàng, Số tài khoản và Tên chủ tài khoản nhận hoàn tiền!");
+            }
+            String bankName = requireLength(request.refundBankName(), 2, 100,
+                    "Tên ngân hàng nhận hoàn tiền phải từ 2 đến 100 ký tự!");
+            String accountNumber = validateAccountNumber(request.refundAccountNumber());
+            String accountHolder = requireLength(request.refundAccountHolder(), 2, 100,
+                    "Tên chủ tài khoản nhận hoàn tiền phải từ 2 đến 100 ký tự!");
+
+            ticket.setPaymentStatus("REFUND_PENDING");
+            ticket.setRefundAmount(preview.refundAmount());
+            ticket.setRefundBankName(bankName);
+            ticket.setRefundAccountNumber(accountNumber);
+            ticket.setRefundAccountHolder(accountHolder);
+        } else {
+            // Vé chưa thanh toán (PENDING): nhả ghế ngay, mức hoàn bằng 0, không chuyển REFUND_PENDING
+            ticket.setRefundAmount(ZERO_VND);
+        }
+
+        return ticketRepository.saveAndFlush(ticket);
+    }
+
+    // 8. Nhân viên/Admin hủy vé vận hành (FR-017): chặn CHECKED_IN, cho hủy mọi mốc thời gian với mức hoàn tự động
+    @Transactional
+    public Ticket cancelTicket(Long ticketId) {
+        return cancelTicket(ticketId, null);
+    }
+
+    @Transactional
+    public Ticket cancelTicket(Long ticketId, String reason) {
+        Ticket ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vé #" + ticketId));
+        if ("CHECKED_IN".equalsIgnoreCase(ticket.getStatus())) {
+            throw new IllegalStateException("Vé " + ticket.getTicketCode() + " đã check-in (khách đã lên xe), không thể hủy!");
+        }
+        if ("CANCELLED".equalsIgnoreCase(ticket.getStatus())) {
+            throw new IllegalStateException("Vé " + ticket.getTicketCode() + " đã được hủy trước đó!");
+        }
+
+        String cleanReason = validateOptionalText(reason, 255,
+                "Lý do hủy vé không được vượt quá 255 ký tự!",
+                "Nhân viên/Admin hủy vé");
+
+        LocalDateTime now = nowVn();
+        ticket.setStatus("CANCELLED");
+        ticket.setCancelReason(cleanReason);
+        ticket.setCancelledAt(now);
+
+        if ("PAID".equalsIgnoreCase(ticket.getPaymentStatus())) {
+            long secondsUntilDeparture = secondsUntilDeparture(ticket, now);
+            BigDecimal originalPrice = safePrice(ticket);
+            if (secondsUntilDeparture >= HOURS_24_SECONDS) {
+                ticket.setPaymentStatus("REFUND_PENDING");
+                ticket.setRefundAmount(originalPrice);
+            } else if (secondsUntilDeparture >= HOURS_4_SECONDS) {
+                ticket.setPaymentStatus("REFUND_PENDING");
+                ticket.setRefundAmount(calculateSeventyPercent(originalPrice));
+            } else {
+                // Dưới 4 giờ: cho phép hủy vận hành nhả ghế nhưng mức hoàn = 0 và không chuyển REFUND_PENDING (FR-017)
+                ticket.setRefundAmount(ZERO_VND);
+            }
+        } else {
+            ticket.setRefundAmount(ZERO_VND);
+        }
+
+        return ticketRepository.saveAndFlush(ticket);
+    }
+
+    // 9. Tra cứu danh sách vé hoàn tiền cho màn hình duyệt hoàn (EMPLOYEE & ADMIN) (FR-010, FR-011)
+    @Transactional(readOnly = true)
+    public List<Ticket> searchRefundTickets(String keyword, String paymentStatus) {
+        String normalizedStatus = (paymentStatus == null || paymentStatus.isBlank())
+                ? "REFUND_PENDING"
+                : paymentStatus.trim().toUpperCase(Locale.ROOT);
+
+        List<String> targetStatuses = switch (normalizedStatus) {
+            case "REFUND_PENDING" -> List.of("REFUND_PENDING");
+            case "REFUNDED" -> List.of("REFUNDED");
+            case "ALL" -> List.of("REFUND_PENDING", "REFUNDED");
+            default -> throw new IllegalArgumentException(
+                    "Trạng thái hoàn tiền không hợp lệ (chỉ hỗ trợ REFUND_PENDING, REFUNDED hoặc ALL)!");
+        };
+
+        List<Ticket> tickets = new ArrayList<>(ticketRepository.findByPaymentStatusInOrderByCancelledAtDesc(targetStatuses));
+
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.trim().toLowerCase(Locale.ROOT);
+            tickets = tickets.stream()
+                    .filter(t -> containsIgnoreCase(t.getTicketCode(), kw)
+                            || containsIgnoreCase(t.getPassengerName(), kw)
+                            || containsIgnoreCase(t.getPassengerPhone(), kw))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
+
+        if ("REFUNDED".equals(normalizedStatus)) {
+            tickets.sort(Comparator
+                    .comparing((Ticket t) -> t.getRefundedAt() != null ? t.getRefundedAt() : t.getCancelledAt(),
+                            Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(Ticket::getId, Comparator.reverseOrder()));
+        } else {
+            tickets.sort(Comparator
+                    .comparing(Ticket::getCancelledAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(Ticket::getId, Comparator.reverseOrder()));
+        }
+        return tickets;
+    }
+
+    // 10. Nhân viên/Admin xác nhận đã hoàn tiền (FR-012, FR-013) kèm khóa bi quan chống duyệt trùng
+    @Transactional
+    public Ticket confirmRefund(Long ticketId) {
+        return confirmRefund(ticketId, null, null);
+    }
+
+    @Transactional
+    public Ticket confirmRefund(Long ticketId, String staffName, String refundNote) {
+        Ticket ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vé #" + ticketId));
+
+        if ("REFUNDED".equalsIgnoreCase(ticket.getPaymentStatus())) {
+            throw new IllegalStateException("Vé " + ticket.getTicketCode() + " đã được hoàn tiền trước đó!");
+        }
         if (!"REFUND_PENDING".equalsIgnoreCase(ticket.getPaymentStatus())) {
             throw new IllegalStateException("Vé " + ticket.getTicketCode() + " không ở trạng thái chờ hoàn tiền!");
         }
+
+        String cleanNote = validateOptionalText(refundNote, 255,
+                "Ghi chú / mã giao dịch hoàn tiền không được vượt quá 255 ký tự!",
+                null);
+        String resolvedStaff = (staffName != null && !staffName.isBlank()) ? staffName.trim() : "Nhân viên điều hành";
+
         ticket.setPaymentStatus("REFUNDED");
-        return ticketRepository.save(ticket);
+        ticket.setRefundedAt(nowVn());
+        ticket.setRefundedBy(resolvedStaff);
+        ticket.setRefundNote(cleanNote);
+        return ticketRepository.saveAndFlush(ticket);
     }
 
     public List<Ticket> searchTickets(String keyword, String status) {
@@ -314,20 +526,119 @@ public class TicketService {
         return ticket;
     }
 
-    public Ticket cancelTicket(Long ticketId) {
-        Ticket ticket = ticketRepository.findById(ticketId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vé #" + ticketId));
-        if ("CHECKED_IN".equalsIgnoreCase(ticket.getStatus())) {
-            throw new IllegalStateException("Vé " + ticket.getTicketCode() + " đã check-in (khách đã lên xe), không thể hủy!");
-        }
-        if (!"CANCELLED".equalsIgnoreCase(ticket.getStatus())) {
-            markCancelled(ticket, "Nhân viên/Admin hủy vé");
-            return ticketRepository.save(ticket);
-        }
-        return ticket;
-    }
-
     public void saveTicket(Ticket ticket) {
         ticketRepository.save(ticket);
+    }
+
+    // ==================== HELPERS CHÍNH SÁCH & VALIDATE ====================
+
+    private CancelPreview evaluateCustomerCancelPreview(Ticket ticket, LocalDateTime now) {
+        BigDecimal originalPrice = safePrice(ticket);
+        String payStatus = ticket.getPaymentStatus() == null ? "PENDING" : ticket.getPaymentStatus().toUpperCase(Locale.ROOT);
+        long secondsUntilDeparture = secondsUntilDeparture(ticket, now);
+        double hoursRemaining = Math.round((secondsUntilDeparture / 3600.0) * 100.0) / 100.0;
+
+        if ("CHECKED_IN".equalsIgnoreCase(ticket.getStatus())) {
+            return blockedPreview(ticket, payStatus, hoursRemaining, originalPrice,
+                    "Vé đã được soát vé/lên xe (CHECKED_IN), không thể tự hủy!");
+        }
+        if ("CANCELLED".equalsIgnoreCase(ticket.getStatus())) {
+            return blockedPreview(ticket, payStatus, hoursRemaining, originalPrice,
+                    "Vé này đã được hủy trước đó!");
+        }
+        if (secondsUntilDeparture <= 0) {
+            return blockedPreview(ticket, payStatus, hoursRemaining, originalPrice,
+                    "Chuyến xe đã khởi hành, không thể tự hủy vé!");
+        }
+        if (secondsUntilDeparture < HOURS_4_SECONDS) {
+            return blockedPreview(ticket, payStatus, hoursRemaining, originalPrice,
+                    "Không thể tự hủy vé khi còn dưới 4 giờ trước giờ khởi hành!");
+        }
+
+        if ("PAID".equalsIgnoreCase(payStatus)) {
+            if (secondsUntilDeparture >= HOURS_24_SECONDS) {
+                return new CancelPreview(
+                        ticket.getId(), ticket.getTicketCode(), true, null, payStatus, hoursRemaining,
+                        originalPrice, 100, 0, originalPrice, ZERO_VND,
+                        originalPrice.compareTo(BigDecimal.ZERO) > 0,
+                        "Hủy trước từ 24 giờ trở lên: hoàn 100% giá vé (phí hủy 0%)."
+                );
+            }
+            BigDecimal refund = calculateSeventyPercent(originalPrice);
+            BigDecimal fee = originalPrice.subtract(refund).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            return new CancelPreview(
+                    ticket.getId(), ticket.getTicketCode(), true, null, payStatus, hoursRemaining,
+                    originalPrice, 70, 30, refund, fee,
+                    refund.compareTo(BigDecimal.ZERO) > 0,
+                    "Hủy trước từ 4 đến dưới 24 giờ: hoàn 70% giá vé (phí hủy 30%)."
+            );
+        }
+
+        return new CancelPreview(
+                ticket.getId(), ticket.getTicketCode(), true, null, payStatus, hoursRemaining,
+                originalPrice, 0, 0, ZERO_VND, ZERO_VND, false,
+                "Vé chưa thanh toán: ghế sẽ được nhả ngay lập tức, mức hoàn bằng 0 đ."
+        );
+    }
+
+    private CancelPreview blockedPreview(Ticket ticket, String payStatus, double hoursRemaining,
+                                         BigDecimal originalPrice, String blockReason) {
+        return new CancelPreview(
+                ticket.getId(), ticket.getTicketCode(), false, blockReason, payStatus, hoursRemaining,
+                originalPrice, 0, 0, ZERO_VND, ZERO_VND, false, blockReason
+        );
+    }
+
+    private long secondsUntilDeparture(Ticket ticket, LocalDateTime now) {
+        if (ticket.getTrip() == null || ticket.getTrip().getDepartureTime() == null) {
+            return -1L;
+        }
+        return Duration.between(now, ticket.getTrip().getDepartureTime()).getSeconds();
+    }
+
+    private BigDecimal safePrice(Ticket ticket) {
+        return ticket.getTotalPrice() == null
+                ? ZERO_VND
+                : ticket.getTotalPrice().setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal calculateSeventyPercent(BigDecimal originalPrice) {
+        return originalPrice.multiply(BigDecimal.valueOf(70))
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private String requireLength(String value, int min, int max, String errorMessage) {
+        String trimmed = value == null ? "" : value.trim();
+        if (trimmed.length() < min || trimmed.length() > max) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        return trimmed;
+    }
+
+    private String validateAccountNumber(String raw) {
+        String cleaned = raw == null ? "" : raw.trim().replaceAll("\\s+", "");
+        if (!ACCOUNT_NUMBER_PATTERN.matcher(cleaned).matches()) {
+            throw new IllegalArgumentException("Số tài khoản nhận hoàn tiền phải gồm 6 đến 30 ký tự chữ hoặc số!");
+        }
+        return cleaned;
+    }
+
+    private String validateOptionalText(String raw, int maxLen, String tooLongMessage, String defaultValue) {
+        if (raw == null) {
+            return defaultValue;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            return defaultValue;
+        }
+        if (trimmed.length() > maxLen) {
+            throw new IllegalArgumentException(tooLongMessage);
+        }
+        return trimmed;
+    }
+
+    private boolean containsIgnoreCase(String value, String lowerKeyword) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(lowerKeyword);
     }
 }

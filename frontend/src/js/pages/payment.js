@@ -70,8 +70,12 @@ async function load() {
 $('btnVnPay').addEventListener('click', async () => {
     const button = $('btnVnPay');
     button.disabled = true;
+    const bankCode = document.querySelector('input[name="vnpBankCode"]:checked')?.value || null;
     try {
-        const data = await gql('mutation($ref: String!) { createVnPayUrl(paymentRef: $ref) }', { ref: paymentRef });
+        const data = await gql('mutation($ref: String!, $bank: String) { createVnPayUrl(paymentRef: $ref, bankCode: $bank) }', {
+            ref: paymentRef,
+            bank: bankCode,
+        });
         window.location.href = data.createVnPayUrl;
     } catch (error) {
         showAlert(flashBox, 'danger', error.message);

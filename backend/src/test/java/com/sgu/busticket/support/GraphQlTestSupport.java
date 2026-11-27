@@ -52,6 +52,15 @@ public abstract class GraphQlTestSupport {
 
     // Chuyến mới: xe 40 ghế (biển số ngẫu nhiên), tuyến riêng, giá 250000, khởi hành 08:00 ngày mai
     protected Trip createTrip() {
+        return createTripAt(LocalDate.now().plusDays(1).atTime(8, 0), new BigDecimal("250000"));
+    }
+
+    // Chuyến mới với mốc giờ khởi hành xác định (phục vụ kiểm thử chính sách hủy 24h / 4h không phụ thuộc giờ chạy test)
+    protected Trip createTripAt(LocalDateTime departureTime) {
+        return createTripAt(departureTime, new BigDecimal("250000"));
+    }
+
+    protected Trip createTripAt(LocalDateTime departureTime, BigDecimal price) {
         Bus bus = new Bus();
         bus.setLicensePlate("TEST-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         bus.setBusName("Xe Test - Giường nằm");
@@ -67,10 +76,9 @@ public abstract class GraphQlTestSupport {
         Trip trip = new Trip();
         trip.setBus(bus);
         trip.setRoute(route);
-        LocalDateTime departure = LocalDate.now().plusDays(1).atTime(8, 0);
-        trip.setDepartureTime(departure);
-        trip.setArrivalTime(departure.plusHours(6));
-        trip.setPrice(new BigDecimal("250000"));
+        trip.setDepartureTime(departureTime);
+        trip.setArrivalTime(departureTime.plusHours(6));
+        trip.setPrice(price);
         return tripRepository.save(trip);
     }
 

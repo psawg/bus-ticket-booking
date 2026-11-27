@@ -26,9 +26,44 @@ type Ticket {
     paymentExpiresAt: String
     refundAmount: Float
     bookingTime: String
+    paidAt: String
+    gatewayTransactionNo: String
+    gatewayBankCode: String
+    cancelReason: String
+    cancelledAt: String
+    refundBankName: String
+    refundAccountNumber: String
+    refundAccountHolder: String
+    refundedAt: String
+    refundedBy: String
+    refundNote: String
     checkedInBy: String
     trip: Trip
     review: TripReview
+}
+
+type CancelPreview {
+    ticketId: ID!
+    ticketCode: String!
+    canCancel: Boolean!
+    blockReason: String
+    paymentStatus: String!
+    hoursBeforeDeparture: Float!
+    originalPrice: Float!
+    refundPercentage: Int!
+    feePercentage: Int!
+    refundAmount: Float!
+    feeAmount: Float!
+    requiresRefundAccount: Boolean!
+    policySummary: String!
+}
+
+input CancelTicketInput {
+    reason: String
+    refundBankName: String
+    refundAccountNumber: String
+    refundAccountHolder: String
+    expectedRefundPercentage: Int
 }
 
 type TripReview {
@@ -100,6 +135,11 @@ type ChartPoint {
 
 type Dashboard {
     totalRevenue: Float!
+    grossPaidRevenue: Float!
+    totalRefundAmount: Float!
+    pendingRefundAmount: Float!
+    completedRefundAmount: Float!
+    pendingRefundCount: Int!
     validTicketCount: Int!
     checkedInCount: Int!
     bookedCount: Int!
@@ -240,10 +280,12 @@ type Query {
     routeById(id: ID!): Route
 
     searchTickets(keyword: String, status: String): [Ticket]
+    refundTickets(keyword: String, paymentStatus: String): [Ticket!]!
 
     routeRatings: [RouteRating!]!
     paymentOrder(paymentRef: String!): PaymentOrder!
     myTickets: [Ticket!]!
+    previewCancelTicket(ticketId: ID!): CancelPreview!
 
     dashboard: Dashboard!
     users(role: String, page: Int): UserPage!
@@ -256,14 +298,14 @@ type Mutation {
     updateProfile(input: ProfileInput!): User!
     changePassword(currentPassword: String!, newPassword: String!): Boolean!
     checkInTicket(ticketId: ID!, staffName: String): Ticket
-    cancelTicket(ticketId: ID!): Ticket
-    confirmRefund(ticketId: ID!): Ticket
+    cancelTicket(ticketId: ID!, reason: String): Ticket
+    confirmRefund(ticketId: ID!, refundNote: String): Ticket
 
     bookSeats(tripId: ID!, input: BookingInput!): PaymentOrder!
     cancelPendingPayment(paymentRef: String!): Boolean!
-    createVnPayUrl(paymentRef: String!): String!
+    createVnPayUrl(paymentRef: String!, bankCode: String): String!
     vnpayReturn(queryString: String!): PaymentResult!
-    cancelMyTicket(ticketId: ID!): Ticket!
+    cancelMyTicket(ticketId: ID!, input: CancelTicketInput): Ticket!
     submitReview(ticketId: ID!, rating: Int!, comment: String): TripReview!
 
     sellTicketsOffline(tripId: ID!, input: OfflineBookingInput!): [Ticket!]!

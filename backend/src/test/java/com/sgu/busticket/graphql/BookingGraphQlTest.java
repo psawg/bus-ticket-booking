@@ -1,5 +1,6 @@
 package com.sgu.busticket.graphql;
 
+import com.sgu.busticket.config.TimeConfig;
 import com.sgu.busticket.entity.Trip;
 import com.sgu.busticket.service.VnPayService;
 import com.sgu.busticket.support.GraphQlTestSupport;
@@ -7,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.execution.ErrorType;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,15 +23,52 @@ class BookingGraphQlTest extends GraphQlTestSupport {
               bookSeats(tripId: $tripId, input: $in) { paymentRef status totalAmount tickets { id status } }
             }
             """;
-    private static final String MY_TICKETS = "query { myTickets { id status paymentStatus } }";
-    private static final String CANCEL_MY = "mutation($id: ID!) { cancelMyTicket(ticketId: $id) { paymentStatus } }";
+    private static final String MY_TICKETS = "query { myTickets { id status paymentStatus refundAmount } }";
+    private static final String PREVIEW_CANCEL = """
+            query($id: ID!) {
+              previewCancelTicket(ticketId: $id) {
+                canCancel blockReason paymentStatus originalPrice refundPercentage feePercentage
+                refundAmount feeAmount requiresRefundAccount
+              }
+            }
+            """;
+    private static final String CANCEL_MY = """
+            mutation($id: ID!, $in: CancelTicketInput) {
+              cancelMyTicket(ticketId: $id, input: $in) {
+                status paymentStatus refundAmount cancelReason
+                refundBankName refundAccountNumber refundAccountHolder
+              }
+            }
+            """;
 
     @Autowired
     private VnPayService vnPayService;
 
+    private LocalDateTime nowVn() {
+        return LocalDateTime.now(TimeConfig.VIETNAM_ZONE);
+    }
+
     private Map<String, Object> bookingInput(String... seats) {
         return Map.of("passengerName", "Nguyễn Văn Khách", "passengerPhone", "0901000003",
                 "passengerEmail", "customer@gmail.com", "seats", List.of(seats));
+    }
+
+    private Map<String, Object> validBankCancelInput(String reason, Integer expectedPct) {
+        if (expectedPct == null) {
+            return Map.of(
+                    "reason", reason,
+                    "refundBankName", "Vietcombank",
+                    "refundAccountNumber", "0123456789",
+                    "refundAccountHolder", "NGUYEN VAN KHACH"
+            );
+        }
+        return Map.of(
+                "reason", reason,
+                "refundBankName", "Vietcombank",
+                "refundAccountNumber", "0123456789",
+                "refundAccountHolder", "NGUYEN VAN KHACH",
+                "expectedRefundPercentage", expectedPct
+        );
     }
 
     private String book(String token, Trip trip, String... seats) {
@@ -103,21 +143,172 @@ class BookingGraphQlTest extends GraphQlTestSupport {
     }
 
     @Test
-    void cancelMyTicket_paidTicket_setsRefundPending() {
+    void cancelMyTicket_paidTicketOver24Hours_refunds100PercentAndReleasesSeat() {
         String token = tokenFor("khachhang");
-        String ref = book(token, createTrip(), "A08");
+        Trip trip = createTripAt(nowVn().plusHours(30), new BigDecimal("250000"));
+        String ref = book(token, trip, "A08");
         pay(token, ref, 250000);
         String ticketId = ticketIdOf(token, ref);
+
+        graphQl(token).document(PREVIEW_CANCEL).variable("id", ticketId).execute()
+                .path("previewCancelTicket.canCancel").entity(Boolean.class).isEqualTo(true)
+                .path("previewCancelTicket.refundPercentage").entity(Integer.class).isEqualTo(100)
+                .path("previewCancelTicket.feePercentage").entity(Integer.class).isEqualTo(0)
+                .path("previewCancelTicket.refundAmount").entity(Double.class).isEqualTo(250000.0)
+                .path("previewCancelTicket.requiresRefundAccount").entity(Boolean.class).isEqualTo(true);
+
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", ticketId)
+                .variable("in", validBankCancelInput("Đổi lịch công tác", 100))
+                .execute()
+                .path("cancelMyTicket.status").entity(String.class).isEqualTo("CANCELLED")
+                .path("cancelMyTicket.paymentStatus").entity(String.class).isEqualTo("REFUND_PENDING")
+                .path("cancelMyTicket.refundAmount").entity(Double.class).isEqualTo(250000.0)
+                .path("cancelMyTicket.cancelReason").entity(String.class).isEqualTo("Đổi lịch công tác")
+                .path("cancelMyTicket.refundBankName").entity(String.class).isEqualTo("Vietcombank")
+                .path("cancelMyTicket.refundAccountNumber").entity(String.class).isEqualTo("0123456789")
+                .path("cancelMyTicket.refundAccountHolder").entity(String.class).isEqualTo("NGUYEN VAN KHACH");
+
+        // Ghế A08 phải được nhả trống ngay để khách khác đặt lại được
+        String rebookRef = book(otherCustomerToken(), trip, "A08");
+        assertThat(rebookRef).startsWith("PAY-");
+    }
+
+    @Test
+    void cancelMyTicket_paidTicketBetween4And24Hours_refunds70PercentAndDetectsTierDrift() {
+        String token = tokenFor("khachhang");
+        Trip trip = createTripAt(nowVn().plusHours(12), new BigDecimal("200000"));
+        String ref = book(token, trip, "A12");
+        pay(token, ref, 200000);
+        String ticketId = ticketIdOf(token, ref);
+
+        graphQl(token).document(PREVIEW_CANCEL).variable("id", ticketId).execute()
+                .path("previewCancelTicket.canCancel").entity(Boolean.class).isEqualTo(true)
+                .path("previewCancelTicket.refundPercentage").entity(Integer.class).isEqualTo(70)
+                .path("previewCancelTicket.feePercentage").entity(Integer.class).isEqualTo(30)
+                .path("previewCancelTicket.refundAmount").entity(Double.class).isEqualTo(140000.0)
+                .path("previewCancelTicket.feeAmount").entity(Double.class).isEqualTo(60000.0);
+
+        // Nếu client gửi expectedRefundPercentage = 100 (lệch mốc), backend phải từ chối để khách xác nhận lại (FR-008)
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", ticketId)
+                .variable("in", validBankCancelInput("Bận việc", 100))
+                .execute()
+                .errors().expect(e -> e.getMessage().contains("Mức hoàn tiền đã thay đổi"));
+
+        // Xác nhận lại với đúng mức 70%
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", ticketId)
+                .variable("in", validBankCancelInput("Bận việc", 70))
+                .execute()
+                .path("cancelMyTicket.status").entity(String.class).isEqualTo("CANCELLED")
+                .path("cancelMyTicket.paymentStatus").entity(String.class).isEqualTo("REFUND_PENDING")
+                .path("cancelMyTicket.refundAmount").entity(Double.class).isEqualTo(140000.0);
+    }
+
+    @Test
+    void cancelMyTicket_paidTicketMissingOrInvalidBankInfo_rejected() {
+        String token = tokenFor("khachhang");
+        Trip trip = createTripAt(nowVn().plusHours(36), new BigDecimal("250000"));
+        String ref = book(token, trip, "A13");
+        pay(token, ref, 250000);
+        String ticketId = ticketIdOf(token, ref);
+
         graphQl(token).document(CANCEL_MY).variable("id", ticketId).execute()
-                .path("cancelMyTicket.paymentStatus").entity(String.class).isEqualTo("REFUND_PENDING");
+                .errors().expect(e -> e.getMessage().contains("Tên ngân hàng"));
+
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", ticketId)
+                .variable("in", Map.of(
+                        "refundBankName", "VCB",
+                        "refundAccountNumber", "123",
+                        "refundAccountHolder", "NGUYEN VAN A"
+                ))
+                .execute()
+                .errors().expect(e -> e.getMessage().contains("Số tài khoản"));
+    }
+
+    @Test
+    void cancelMyTicket_under4HoursOrDepartedOrCheckedIn_blocked() {
+        String token = tokenFor("khachhang");
+
+        // 1. Dưới 4 giờ
+        Trip soonTrip = createTripAt(nowVn().plusHours(2), new BigDecimal("250000"));
+        String refSoon = book(token, soonTrip, "B02");
+        pay(token, refSoon, 250000);
+        String soonId = ticketIdOf(token, refSoon);
+
+        graphQl(token).document(PREVIEW_CANCEL).variable("id", soonId).execute()
+                .path("previewCancelTicket.canCancel").entity(Boolean.class).isEqualTo(false)
+                .path("previewCancelTicket.blockReason").entity(String.class).satisfies(m -> assertThat(m).contains("dưới 4 giờ"));
+
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", soonId)
+                .variable("in", validBankCancelInput("Hủy gấp", null))
+                .execute()
+                .errors().expect(e -> e.getMessage().contains("dưới 4 giờ"));
+
+        // 2. Chuyến đã khởi hành
+        Trip departedTrip = createTripAt(nowVn().minusHours(1), new BigDecimal("250000"));
+        String refDep = book(token, departedTrip, "B03");
+        pay(token, refDep, 250000);
+        String depId = ticketIdOf(token, refDep);
+
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", depId)
+                .variable("in", validBankCancelInput("Hủy muộn", null))
+                .execute()
+                .errors().expect(e -> e.getMessage().contains("đã khởi hành"));
+
+        // 3. Vé đã CHECKED_IN
+        Trip futureTrip = createTripAt(nowVn().plusHours(40), new BigDecimal("250000"));
+        String refCi = book(token, futureTrip, "B04");
+        pay(token, refCi, 250000);
+        String ciId = ticketIdOf(token, refCi);
+        ticketService.checkInTicket(Long.valueOf(ciId), "Nhân viên Test");
+
+        graphQl(token).document(PREVIEW_CANCEL).variable("id", ciId).execute()
+                .path("previewCancelTicket.canCancel").entity(Boolean.class).isEqualTo(false)
+                .path("previewCancelTicket.blockReason").entity(String.class).satisfies(m -> assertThat(m).contains("CHECKED_IN"));
+
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", ciId)
+                .variable("in", validBankCancelInput("Hủy sau check-in", null))
+                .execute()
+                .errors().expect(e -> e.getMessage().contains("CHECKED_IN"));
+    }
+
+    @Test
+    void cancelMyTicket_pendingUnpaidTicket_releasesSeatWithZeroRefund() {
+        String token = tokenFor("khachhang");
+        Trip trip = createTripAt(nowVn().plusHours(30), new BigDecimal("250000"));
+        String ref = book(token, trip, "B05");
+        String ticketId = ticketIdOf(token, ref);
+
+        graphQl(token).document(PREVIEW_CANCEL).variable("id", ticketId).execute()
+                .path("previewCancelTicket.canCancel").entity(Boolean.class).isEqualTo(true)
+                .path("previewCancelTicket.refundAmount").entity(Double.class).isEqualTo(0.0)
+                .path("previewCancelTicket.requiresRefundAccount").entity(Boolean.class).isEqualTo(false);
+
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", ticketId)
+                .variable("in", Map.of("reason", "Chưa muốn thanh toán"))
+                .execute()
+                .path("cancelMyTicket.status").entity(String.class).isEqualTo("CANCELLED")
+                .path("cancelMyTicket.paymentStatus").entity(String.class).isEqualTo("PENDING")
+                .path("cancelMyTicket.refundAmount").entity(Double.class).isEqualTo(0.0);
+
+        // Ghế B05 phải được mở lại ngay
+        assertThat(book(otherCustomerToken(), trip, "B05")).startsWith("PAY-");
     }
 
     @Test
     void cancelMyTicket_otherUsersTicket_isRejected() {
         String token = tokenFor("khachhang");
-        String ticketId = ticketIdOf(token, book(token, createTrip(), "A09"));
+        Trip trip = createTripAt(nowVn().plusHours(30), new BigDecimal("250000"));
+        String ticketId = ticketIdOf(token, book(token, trip, "A09"));
         graphQl(otherCustomerToken()).document(CANCEL_MY).variable("id", ticketId).execute()
-                .errors().expect(e -> "Không thể hủy vé này (vé đã được check-in hoặc không hợp lệ).".equals(e.getMessage()));
+                .errors().expect(e -> "Không tìm thấy vé hợp lệ thuộc tài khoản của bạn!".equals(e.getMessage()));
     }
 
     @Test
@@ -134,10 +325,56 @@ class BookingGraphQlTest extends GraphQlTestSupport {
     void createVnPayUrl_simulatorMode_isAbsoluteBackendUrl() {
         String token = tokenFor("khachhang");
         String ref = book(token, createTrip(), "A11");
+        graphQl(token).document("mutation($r: String!, $b: String) { createVnPayUrl(paymentRef: $r, bankCode: $b) }")
+                .variable("r", ref).variable("b", "VNPAYQR").execute()
+                .path("createVnPayUrl").entity(String.class)
+                .satisfies(url -> {
+                    assertThat(url).startsWith("http://localhost:8080/vnpay-sim/checkout?");
+                    assertThat(url).contains("vnp_BankCode=VNPAYQR");
+                });
+    }
+
+    @Test
+    void vnpayReturn_partialCancelledOrderAndIdempotentRetry_succeeds() {
+        String token = tokenFor("khachhang");
+        Trip trip = createTripAt(nowVn().plusHours(30), new BigDecimal("250000"));
+        String ref = book(token, trip, "B08", "B09");
+
+        // Hủy lẻ 1 vé (B08) trong đơn 2 vé chưa thanh toán
+        String firstTicketId = ticketIdOf(token, ref);
+        graphQl(token).document(CANCEL_MY)
+                .variable("id", firstTicketId)
+                .variable("in", Map.of("reason", "Đổi sang đi 1 người"))
+                .execute()
+                .path("cancelMyTicket.status").entity(String.class).isEqualTo("CANCELLED");
+
+        // Đơn thanh toán giờ chỉ còn 1 vé (250.000đ) và vẫn tạo URL + thanh toán thành công
+        graphQl(token).document("query($r: String!) { paymentOrder(paymentRef: $r) { status totalAmount seatList } }")
+                .variable("r", ref).execute()
+                .path("paymentOrder.status").entity(String.class).isEqualTo("PENDING_PAYMENT")
+                .path("paymentOrder.totalAmount").entity(Double.class).isEqualTo(250000.0)
+                .path("paymentOrder.seatList").entity(String.class).isEqualTo("B09");
+
         graphQl(token).document("mutation($r: String!) { createVnPayUrl(paymentRef: $r) }")
                 .variable("r", ref).execute()
                 .path("createVnPayUrl").entity(String.class)
-                .satisfies(url -> assertThat(url).startsWith("http://localhost:8080/vnpay-sim/checkout?"));
+                .satisfies(url -> assertThat(url).contains("vnp_Amount=25000000"));
+
+        String returnQuery = signedReturnQuery(ref, 250000);
+        graphQl(token).document("mutation($q: String!) { vnpayReturn(queryString: $q) { success ticketCodes } }")
+                .variable("q", returnQuery).execute()
+                .path("vnpayReturn.success").entity(Boolean.class).isEqualTo(true)
+                .path("vnpayReturn.ticketCodes").entityList(String.class).hasSize(1);
+
+        // Gọi lại vnpayReturn lần 2 (giả lập F5 trang kết quả hoặc IPN đã xử lý trước) -> idempotent vẫn thành công
+        graphQl(token).document("mutation($q: String!) { vnpayReturn(queryString: $q) { success } }")
+                .variable("q", returnQuery).execute()
+                .path("vnpayReturn.success").entity(Boolean.class).isEqualTo(true);
+
+        // Kiểm tra đã lưu mã giao dịch cổng thanh toán
+        assertThat(ticketService.getTicketsByPaymentRef(ref).stream()
+                .filter(t -> "B09".equals(t.getSeatNumber()))
+                .findFirst().orElseThrow().getGatewayTransactionNo()).isNotBlank();
     }
 
     @Test

@@ -77,6 +77,12 @@ public class Ticket {
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
+    @Column(name = "gateway_transaction_no", length = 64)
+    private String gatewayTransactionNo;
+
+    @Column(name = "gateway_bank_code", length = 30)
+    private String gatewayBankCode;
+
     @Column(name = "refund_amount", precision = 12, scale = 2)
     private BigDecimal refundAmount;
 
@@ -85,6 +91,24 @@ public class Ticket {
 
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
+
+    @Column(name = "refund_bank_name", length = 100)
+    private String refundBankName;
+
+    @Column(name = "refund_account_number", length = 30)
+    private String refundAccountNumber;
+
+    @Column(name = "refund_account_holder", length = 100)
+    private String refundAccountHolder;
+
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
+
+    @Column(name = "refunded_by", length = 100)
+    private String refundedBy;
+
+    @Column(name = "refund_note", length = 255)
+    private String refundNote;
 
     // Khóa chống đặt trùng ghế ở tầng DB: "tripId_seatNumber" khi vé còn hiệu lực, null khi đã hủy
     // (MySQL cho phép nhiều giá trị NULL trong unique index nên vé hủy không xung đột nhau)

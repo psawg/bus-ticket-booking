@@ -44,6 +44,9 @@ services:
       BACKEND_URL: http://localhost:8080
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-google-client-id-not-set}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-google-client-secret-not-set}
+      VNPAY_MODE: ${VNPAY_MODE:-SIMULATOR}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-SGUBUS01}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-SGU_BUS_TICKET_HMAC_SHA512_SECRET_KEY_2026_DEMO}
       # Giờ Việt Nam cho các quy tắc theo thời gian (giữ ghế, hủy vé, lọc chuyến đã chạy)
       TZ: Asia/Ho_Chi_Minh
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Ho_Chi_Minh

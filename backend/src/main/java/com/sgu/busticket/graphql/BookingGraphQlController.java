@@ -10,6 +10,7 @@ import com.sgu.busticket.service.RouteService;
 import com.sgu.busticket.service.TicketService;
 import com.sgu.busticket.service.TripReviewService;
 import com.sgu.busticket.service.TripService;
+import com.sgu.busticket.service.VnPayCallbackService;
 import com.sgu.busticket.service.VnPayService;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.BatchMapping;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Controller;
 import java.math.BigDecimal;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -47,6 +49,10 @@ public class BookingGraphQlController {
     public record PaymentResult(boolean success, String message, String paymentRef, List<String> ticketCodes) {
     }
 
+    public record CancelTicketInput(String reason, String refundBankName, String refundAccountNumber,
+                                    String refundAccountHolder, Integer expectedRefundPercentage) {
+    }
+
     private static final String ORDER_NOT_FOUND = "Không tìm thấy đơn thanh toán!";
 
     private final TripService tripService;
@@ -54,17 +60,21 @@ public class BookingGraphQlController {
     private final RouteService routeService;
     private final TripReviewService tripReviewService;
     private final VnPayService vnPayService;
+    private final VnPayCallbackService vnPayCallbackService;
     private final CurrentUser currentUser;
+    private final Clock clock;
 
     public BookingGraphQlController(TripService tripService, TicketService ticketService, RouteService routeService,
                                     TripReviewService tripReviewService, VnPayService vnPayService,
-                                    CurrentUser currentUser) {
+                                    VnPayCallbackService vnPayCallbackService, CurrentUser currentUser, Clock clock) {
         this.tripService = tripService;
         this.ticketService = ticketService;
         this.routeService = routeService;
         this.tripReviewService = tripReviewService;
         this.vnPayService = vnPayService;
+        this.vnPayCallbackService = vnPayCallbackService;
         this.currentUser = currentUser;
+        this.clock = clock;
     }
 
     // ==================== FIELD MAPPING ====================
@@ -116,6 +126,11 @@ public class BookingGraphQlController {
         return ticketService.getTicketsByUserId(currentUser.requireLogin().getId());
     }
 
+    @QueryMapping
+    public TicketService.CancelPreview previewCancelTicket(@Argument Long ticketId) {
+        return ticketService.previewCancelTicketByCustomer(ticketId, currentUser.requireLogin().getId());
+    }
+
     // ==================== MUTATIONS ====================
 
     // Tạo đơn giữ ghế 10 phút (PENDING_PAYMENT)
@@ -147,63 +162,43 @@ public class BookingGraphQlController {
 
     // URL chuyển sang cổng VNPay (sandbox thật hoặc cổng giả lập) kèm chữ ký HMAC-SHA512
     @MutationMapping
-    public String createVnPayUrl(@Argument String paymentRef) {
+    public String createVnPayUrl(@Argument String paymentRef, @Argument String bankCode) {
         List<Ticket> tickets = ownedOrder(paymentRef);
-        Ticket first = tickets.get(0);
-        if (!"PENDING_PAYMENT".equalsIgnoreCase(first.getStatus())) {
+        List<Ticket> pending = tickets.stream()
+                .filter(t -> "PENDING_PAYMENT".equalsIgnoreCase(t.getStatus()))
+                .toList();
+        if (pending.isEmpty()) {
             throw new IllegalStateException("Đơn hàng này không còn ở trạng thái chờ thanh toán!");
         }
-        if (first.getPaymentExpiresAt() != null && LocalDateTime.now().isAfter(first.getPaymentExpiresAt())) {
+        Ticket firstPending = pending.get(0);
+        if (firstPending.getPaymentExpiresAt() != null
+                && LocalDateTime.now(clock).isAfter(firstPending.getPaymentExpiresAt())) {
             ticketService.cancelPendingPayment(paymentRef);
             throw new IllegalStateException("Đã hết 10 phút giữ ghế. Vui lòng chọn lại ghế!");
         }
-        long amount = sumPrice(tickets).longValue();
-        return vnPayService.buildPaymentUrl(paymentRef, amount, "Thanh toan ve xe SGU Bus - Ma don " + paymentRef, null);
+        long amount = sumPrice(pending).longValue();
+        return vnPayService.buildPaymentUrl(paymentRef, amount, "Thanh toan ve xe SGU Bus - Ma don " + paymentRef, null, bankCode);
     }
 
     // Trang kết quả ở frontend gửi nguyên query string VNPay trả về để xác minh chữ ký và kích hoạt vé
     @MutationMapping
     public PaymentResult vnpayReturn(@Argument String queryString) {
         Map<String, String> params = parseQuery(queryString);
-        String paymentRef = params.get("vnp_TxnRef");
-
-        if (!vnPayService.verifySignature(params)) {
-            return new PaymentResult(false,
-                    "Cảnh báo bảo mật: Chữ ký giao dịch (vnp_SecureHash) không hợp lệ! Giao dịch bị từ chối.", paymentRef, null);
-        }
-
-        String responseCode = params.get("vnp_ResponseCode");
-        if (!"00".equals(responseCode)) {
-            String reason = "51".equals(responseCode)
-                    ? "Thanh toán thất bại (Mã 51): Tài khoản không đủ số dư. Bạn vẫn còn thời gian giữ ghế để thử lại."
-                    : "Giao dịch đã bị hủy trên cổng thanh toán (Mã " + responseCode + ").";
-            return new PaymentResult(false, reason, paymentRef, null);
-        }
-
-        List<Ticket> tickets = ticketService.getTicketsByPaymentRef(paymentRef);
-        long expectedVnpAmount = sumPrice(tickets).longValue() * 100;
-        long returnedVnpAmount = Long.parseLong(params.getOrDefault("vnp_Amount", "0"));
-        if (tickets.isEmpty() || expectedVnpAmount != returnedVnpAmount) {
-            return new PaymentResult(false, "Cảnh báo bảo mật: Số tiền thanh toán không khớp với đơn hàng!", paymentRef, null);
-        }
-
-        try {
-            List<Ticket> paid = ticketService.confirmOnlinePayment(paymentRef, "VNPAY");
-            List<String> codes = paid.stream().map(Ticket::getTicketCode).toList();
-            return new PaymentResult(true, "Thanh toán tự động VNPay thành công (" + paid.size() + " vé: "
-                    + String.join(", ", codes) + ")! Mã giao dịch: " + params.get("vnp_TransactionNo"), paymentRef, codes);
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            return new PaymentResult(false, ex.getMessage(), paymentRef, null);
-        }
+        VnPayCallbackService.CallbackResult result = vnPayCallbackService.handleCallback(params);
+        return new PaymentResult(result.success(), result.userMessage(), result.paymentRef(), result.ticketCodes());
     }
 
     @MutationMapping
-    public Ticket cancelMyTicket(@Argument Long ticketId) {
-        Ticket cancelled = ticketService.cancelTicketByCustomer(ticketId, currentUser.requireLogin().getId());
-        if (cancelled == null) {
-            throw new IllegalStateException("Không thể hủy vé này (vé đã được check-in hoặc không hợp lệ).");
-        }
-        return cancelled;
+    public Ticket cancelMyTicket(@Argument Long ticketId, @Argument CancelTicketInput input) {
+        TicketService.CustomerCancelRequest req = input == null ? null
+                : new TicketService.CustomerCancelRequest(
+                input.reason(),
+                input.refundBankName(),
+                input.refundAccountNumber(),
+                input.refundAccountHolder(),
+                input.expectedRefundPercentage()
+        );
+        return ticketService.cancelTicketByCustomer(ticketId, currentUser.requireLogin().getId(), req);
     }
 
     @MutationMapping
@@ -225,12 +220,24 @@ public class BookingGraphQlController {
     }
 
     private PaymentOrder toOrder(String paymentRef, List<Ticket> tickets) {
-        Ticket first = tickets.get(0);
-        long remaining = first.getPaymentExpiresAt() == null ? 0
-                : Math.max(0, Duration.between(LocalDateTime.now(), first.getPaymentExpiresAt()).getSeconds());
-        String seatList = tickets.stream().map(Ticket::getSeatNumber).collect(Collectors.joining(", "));
-        return new PaymentOrder(paymentRef, first.getStatus(), first.getTrip(), tickets, seatList,
-                sumPrice(tickets).doubleValue(), (int) remaining);
+        List<Ticket> pending = tickets.stream()
+                .filter(t -> "PENDING_PAYMENT".equalsIgnoreCase(t.getStatus()))
+                .toList();
+        List<Ticket> active = tickets.stream()
+                .filter(t -> !"CANCELLED".equalsIgnoreCase(t.getStatus()))
+                .toList();
+        List<Ticket> relevant = !pending.isEmpty() ? pending : (!active.isEmpty() ? active : tickets);
+
+        Ticket first = relevant.get(0);
+        String resolvedStatus = !pending.isEmpty()
+                ? "PENDING_PAYMENT"
+                : (!active.isEmpty() ? first.getStatus() : "CANCELLED");
+        long remaining = (!pending.isEmpty() && first.getPaymentExpiresAt() != null)
+                ? Math.max(0, Duration.between(LocalDateTime.now(clock), first.getPaymentExpiresAt()).getSeconds())
+                : 0;
+        String seatList = relevant.stream().map(Ticket::getSeatNumber).collect(Collectors.joining(", "));
+        return new PaymentOrder(paymentRef, resolvedStatus, first.getTrip(), relevant, seatList,
+                sumPrice(relevant).doubleValue(), (int) remaining);
     }
 
     private BigDecimal sumPrice(List<Ticket> tickets) {

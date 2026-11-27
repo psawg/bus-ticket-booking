@@ -175,6 +175,13 @@ public class BusTicketGraphQLController {
         return ticketService.searchTickets(keyword, safeStatus);
     }
 
+    // Màn hình duyệt hoàn tiền cho Nhân viên/Admin (mặc định lọc REFUND_PENDING)
+    @QueryMapping
+    public List<Ticket> refundTickets(@Argument String keyword, @Argument String paymentStatus) {
+        requireStaffUser();
+        return ticketService.searchRefundTickets(keyword, paymentStatus);
+    }
+
     @QueryMapping
     public List<Bus> allBuses() {
         return busService.getAllBuses();
@@ -205,16 +212,18 @@ public class BusTicketGraphQLController {
     }
 
     @MutationMapping
-    public Ticket cancelTicket(@Argument Long ticketId) {
+    public Ticket cancelTicket(@Argument Long ticketId, @Argument String reason) {
         requireStaffUser();
-        return ticketService.cancelTicket(ticketId);
+        return ticketService.cancelTicket(ticketId, reason);
     }
 
     // Nhân viên/Admin xác nhận đã hoàn tiền thủ công cho khách (chuyển khoản/tiền mặt ngoài hệ thống)
     @MutationMapping
-    public Ticket confirmRefund(@Argument Long ticketId) {
-        requireStaffUser();
-        return ticketService.confirmRefund(ticketId);
+    public Ticket confirmRefund(@Argument Long ticketId, @Argument String refundNote) {
+        User staff = requireStaffUser();
+        String staffDisplay = (staff.getFullName() != null && !staff.getFullName().isBlank())
+                ? staff.getFullName() : staff.getUsername();
+        return ticketService.confirmRefund(ticketId, staffDisplay, refundNote);
     }
 
     // ==================== HELPER METHODS ====================

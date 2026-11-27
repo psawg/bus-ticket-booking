@@ -78,6 +78,9 @@ export function ticketStatusBadge(ticket) {
     if (paymentStatus === 'REFUNDED') {
         return '<span class="badge bg-info-subtle text-info-emphasis border"><i class="bi bi-check2-circle me-1"></i>Đã hủy — Đã hoàn tiền</span>';
     }
+    if (paymentStatus === 'PAID') {
+        return '<span class="badge bg-secondary-subtle text-dark border"><i class="bi bi-slash-circle me-1"></i>Đã hủy — Không hoàn tiền</span>';
+    }
     if (paymentStatus === 'EXPIRED') return '<span class="badge bg-secondary">Hết hạn / Chưa thanh toán</span>';
     return '<span class="badge bg-secondary">Đã hủy</span>';
 }

@@ -1,5 +1,6 @@
 package com.sgu.busticket.graphql;
 
+import com.sgu.busticket.config.TimeConfig;
 import com.sgu.busticket.entity.Ticket;
 import com.sgu.busticket.entity.Trip;
 import com.sgu.busticket.entity.User;
@@ -9,7 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.execution.ErrorType;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -20,7 +24,16 @@ class AdminGraphQlTest extends GraphQlTestSupport {
     private static final String SAVE_BUS = "mutation($in: BusInput!) { saveBus(input: $in) { id licensePlate } }";
     private static final String SAVE_TRIP = "mutation($in: TripInput!) { saveTrip(input: $in) { id } }";
     private static final String DASHBOARD = """
-            query { dashboard { totalRevenue dailyRevenue { label value } monthlyRevenue { label value } } }
+            query {
+              dashboard {
+                totalRevenue grossPaidRevenue totalRefundAmount
+                pendingRefundAmount completedRefundAmount pendingRefundCount
+                routeStats { routeName revenue }
+                tripStats { revenue trip { id } }
+                dailyRevenue { label value }
+                monthlyRevenue { label value }
+              }
+            }
             """;
 
     @Autowired
@@ -28,6 +41,10 @@ class AdminGraphQlTest extends GraphQlTestSupport {
 
     private String admin() {
         return tokenFor("admin");
+    }
+
+    private LocalDateTime nowVn() {
+        return LocalDateTime.now(TimeConfig.VIETNAM_ZONE);
     }
 
     @Test
@@ -80,6 +97,9 @@ class AdminGraphQlTest extends GraphQlTestSupport {
         graphQl(tokenFor("nhanvien")).document(SAVE_BUS)
                 .variable("in", Map.of("licensePlate", "51B-NV-001", "busName", "Xe", "seatCount", 40)).execute()
                 .errors().expect(e -> e.getErrorType() == ErrorType.FORBIDDEN);
+
+        graphQl(tokenFor("nhanvien")).document(DASHBOARD).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.FORBIDDEN);
     }
 
     @Test
@@ -107,18 +127,49 @@ class AdminGraphQlTest extends GraphQlTestSupport {
     }
 
     @Test
-    void dashboard_countsRevenueExcludingCancelled() {
-        double before = graphQl(admin()).document(DASHBOARD).execute()
-                .path("dashboard.totalRevenue").entity(Double.class).get();
+    void dashboard_countsNetRevenueAccuratelyAcrossPaidPendingAndRefunds() {
+        var beforeResp = graphQl(admin()).document(DASHBOARD).execute();
+        double beforeNet = beforeResp.path("dashboard.totalRevenue").entity(Double.class).get();
+        double beforeGross = beforeResp.path("dashboard.grossPaidRevenue").entity(Double.class).get();
+        double beforeTotalRefund = beforeResp.path("dashboard.totalRefundAmount").entity(Double.class).get();
+        double beforePendingRefund = beforeResp.path("dashboard.pendingRefundAmount").entity(Double.class).get();
+        double beforeCompletedRefund = beforeResp.path("dashboard.completedRefundAmount").entity(Double.class).get();
+        int beforePendingCount = beforeResp.path("dashboard.pendingRefundCount").entity(Integer.class).get();
 
-        Trip trip = createTrip();
-        createPaidTicket(trip, "A01");
-        Ticket cancelled = createPaidTicket(trip, "A02");
-        ticketService.cancelTicket(cancelled.getId());
+        // Chuyến >= 24h (giá 200.000đ) và chuyến 4h-<24h (giá 200.000đ)
+        Trip trip48h = createTripAt(nowVn().plusHours(48), new BigDecimal("200000"));
+        Trip trip12h = createTripAt(nowVn().plusHours(12), new BigDecimal("200000"));
 
-        graphQl(admin()).document(DASHBOARD).execute()
-                .path("dashboard.totalRevenue").entity(Double.class).satisfies(after -> assertThat(after - before).isEqualTo(250000.0))
-                .path("dashboard.dailyRevenue").entityList(Object.class).hasSize(14)
-                .path("dashboard.monthlyRevenue").entityList(Object.class).hasSize(12);
+        // 1. Vé PAID chưa hủy: +200.000 thu, +0 hoàn => +200.000 doanh thu thực
+        createPaidTicket(trip48h, "A01");
+
+        // 2. Vé PENDING chưa thanh toán: +0 thu, +0 hoàn => +0 doanh thu thực
+        User customer = userRepository.findByUsername("khachhang").orElseThrow();
+        ticketService.bookSeatsOnline(trip48h, customer, "Khách Pending", "0909111222", "p@mail.com", List.of("A02"));
+
+        // 3. Vé PAID hủy >= 24h (REFUND_PENDING, hoàn 100% = 200.000): +200.000 thu, +200.000 chờ hoàn => +0 doanh thu thực
+        Ticket refund100 = createPaidTicket(trip48h, "A03");
+        ticketService.cancelTicket(refund100.getId());
+
+        // 4. Vé PAID hủy 4h-<24h (REFUNDED, hoàn 70% = 140.000, giữ 30% = 60.000): +200.000 thu, +140.000 đã hoàn => +60.000 doanh thu thực
+        Ticket refund70 = createPaidTicket(trip12h, "A04");
+        ticketService.cancelTicket(refund70.getId());
+        ticketService.confirmRefund(refund70.getId(), "Quản Trị Viên", "FT-TEST-001");
+
+        var afterResp = graphQl(admin()).document(DASHBOARD).execute();
+        afterResp.path("dashboard.grossPaidRevenue").entity(Double.class)
+                .satisfies(v -> assertThat(v - beforeGross).isEqualTo(600000.0));
+        afterResp.path("dashboard.pendingRefundAmount").entity(Double.class)
+                .satisfies(v -> assertThat(v - beforePendingRefund).isEqualTo(200000.0));
+        afterResp.path("dashboard.completedRefundAmount").entity(Double.class)
+                .satisfies(v -> assertThat(v - beforeCompletedRefund).isEqualTo(140000.0));
+        afterResp.path("dashboard.totalRefundAmount").entity(Double.class)
+                .satisfies(v -> assertThat(v - beforeTotalRefund).isEqualTo(340000.0));
+        afterResp.path("dashboard.totalRevenue").entity(Double.class)
+                .satisfies(v -> assertThat(v - beforeNet).isEqualTo(260000.0));
+        afterResp.path("dashboard.pendingRefundCount").entity(Integer.class)
+                .satisfies(v -> assertThat(v - beforePendingCount).isEqualTo(1));
+        afterResp.path("dashboard.dailyRevenue").entityList(Object.class).hasSize(14);
+        afterResp.path("dashboard.monthlyRevenue").entityList(Object.class).hasSize(12);
     }
 }
