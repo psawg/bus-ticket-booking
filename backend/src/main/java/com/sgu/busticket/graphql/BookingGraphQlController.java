@@ -77,10 +77,17 @@ public class BookingGraphQlController {
     }
 
     @BatchMapping(typeName = "Ticket", field = "review")
-    public List<TripReview> review(List<Ticket> tickets) {
+    public Map<Ticket, TripReview> review(List<Ticket> tickets) {
         Map<Long, TripReview> reviews = tripReviewService.getReviewsByTicketIds(
                 tickets.stream().map(Ticket::getId).toList());
-        return tickets.stream().map(t -> reviews.get(t.getId())).toList();
+        Map<Ticket, TripReview> result = new java.util.HashMap<>();
+        for (Ticket ticket : tickets) {
+            TripReview found = reviews.get(ticket.getId());
+            if (found != null) {
+                result.put(ticket, found);
+            }
+        }
+        return result;
     }
 
     // ==================== QUERIES ====================
