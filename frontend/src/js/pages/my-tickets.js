@@ -3,6 +3,7 @@ import { requireRole } from '../auth.js';
 import { renderNavbar } from '../navbar.js';
 import { renderFlash, showAlert } from '../flash.js';
 import { escapeHtml, formatDateTime, formatMoney, ticketStatusBadge } from '../format.js';
+import { printETickets, renderETicketCardsHtml } from '../eticket-view.js';
 import {
     calculateRefundPercentLabel,
     formatRefundBankSummary,
@@ -22,10 +23,14 @@ renderFlash(flashBox);
 
 const cancelModal = new bootstrap.Modal($('cancelModal'));
 const reviewModal = new bootstrap.Modal($('reviewModal'));
+const eTicketModal = new bootstrap.Modal($('eTicketModal'));
 let ticketsById = {};
 let activeTicketId = null;
+let activeETicket = null;
 let activePreview = null;
 let rating = 5;
+const resendCooldownUntil = new Map();
+let resendCountdownTimer = null;
 
 function showReturnPrompt() {
     const raw = sessionStorage.getItem(RETURN_PROMPT_KEY);
@@ -68,6 +73,13 @@ function statusDetailsCell(tk) {
     return parts.join('');
 }
 
+function isQrEligible(tk) {
+    return tk
+        && tk.paymentStatus === 'PAID'
+        && (tk.status === 'BOOKED' || tk.status === 'CHECKED_IN')
+        && Boolean(tk.qrCodeDataUrl);
+}
+
 function actionCell(tk) {
     if (tk.status === 'PENDING_PAYMENT') {
         return `<div class="d-inline-flex gap-1">
@@ -76,13 +88,22 @@ function actionCell(tk) {
         </div>`;
     }
     if (tk.status === 'BOOKED') {
-        return `<button type="button" class="btn btn-sm btn-outline-danger fw-semibold" data-action="cancel" data-id="${tk.id}"><i class="bi bi-x-circle me-1"></i>Hủy vé</button>`;
+        const qrBtn = isQrEligible(tk)
+            ? `<button type="button" class="btn btn-sm btn-primary fw-semibold" data-action="qr" data-id="${tk.id}"><i class="bi bi-qr-code me-1"></i>Xem vé QR</button>`
+            : '';
+        return `<div class="d-inline-flex flex-wrap justify-content-end gap-1">
+            ${qrBtn}
+            <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" data-action="cancel" data-id="${tk.id}"><i class="bi bi-x-circle me-1"></i>Hủy vé</button>
+        </div>`;
     }
     if (tk.status === 'CHECKED_IN') {
-        if (tk.review) {
-            return `<div class="small text-accent fw-bold">${'<i class="bi bi-star-fill"></i>'.repeat(tk.review.rating)} <span class="text-muted">Đã đánh giá</span></div>`;
-        }
-        return `<button type="button" class="btn btn-sm btn-outline-warning fw-semibold" data-action="review" data-id="${tk.id}"><i class="bi bi-star me-1"></i>Đánh giá chuyến đi</button>`;
+        const qrBtn = isQrEligible(tk)
+            ? `<button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-action="qr" data-id="${tk.id}"><i class="bi bi-qr-code me-1"></i>Xem vé QR</button>`
+            : '';
+        const reviewPart = tk.review
+            ? `<span class="small text-accent fw-bold align-self-center">${'<i class="bi bi-star-fill"></i>'.repeat(tk.review.rating)} <span class="text-muted">Đã đánh giá</span></span>`
+            : `<button type="button" class="btn btn-sm btn-outline-warning fw-semibold" data-action="review" data-id="${tk.id}"><i class="bi bi-star me-1"></i>Đánh giá chuyến đi</button>`;
+        return `<div class="d-inline-flex flex-wrap justify-content-end gap-1">${qrBtn}${reviewPart}</div>`;
     }
     return '<span class="text-muted small">—</span>';
 }
@@ -111,7 +132,8 @@ function row(tk) {
 async function load() {
     try {
         const data = await gql(`query { myTickets {
-            id ticketCode seatNumber passengerName passengerPhone totalPrice status paymentStatus paymentRef
+            id ticketCode seatNumber passengerName passengerPhone passengerEmail totalPrice status paymentStatus paymentRef
+            qrPayload qrCodeDataUrl
             gatewayTransactionNo gatewayBankCode
             refundAmount cancelReason cancelledAt refundBankName refundAccountNumber refundAccountHolder
             refundedAt refundedBy refundNote
@@ -235,18 +257,96 @@ function paintStars(value) {
     $('starLabel').textContent = `${value} sao — ${STAR_LABELS[value]}`;
 }
 
+function setETicketModalStatus(type, message) {
+    const box = $('eTicketModalStatus');
+    if (!message) {
+        box.className = 'alert small d-none';
+        box.textContent = '';
+        return;
+    }
+    box.className = `alert alert-${type} small`;
+    box.textContent = message;
+}
+
+function updateResendButtonState() {
+    const btn = $('btnResendEmail');
+    if (!activeETicket) {
+        btn.disabled = true;
+        return;
+    }
+    const until = resendCooldownUntil.get(String(activeETicket.id)) ?? 0;
+    const remainingSec = Math.ceil((until - Date.now()) / 1000);
+    if (remainingSec > 0) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-hourglass-split me-1"></i>Gửi lại sau ${remainingSec}s`;
+    } else {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-envelope-arrow-up me-1"></i>Gửi lại email vé';
+        if (resendCountdownTimer) {
+            clearInterval(resendCountdownTimer);
+            resendCountdownTimer = null;
+        }
+    }
+}
+
+function startResendCountdown(ticketId, seconds = 60) {
+    resendCooldownUntil.set(String(ticketId), Date.now() + seconds * 1000);
+    updateResendButtonState();
+    if (resendCountdownTimer) clearInterval(resendCountdownTimer);
+    resendCountdownTimer = setInterval(updateResendButtonState, 1000);
+}
+
+function openETicketModal(ticketId) {
+    const tk = ticketsById[String(ticketId)];
+    if (!tk || !isQrEligible(tk)) return;
+    activeETicket = tk;
+    setETicketModalStatus('', '');
+    $('eTicketModalBody').innerHTML = renderETicketCardsHtml([tk]);
+    updateResendButtonState();
+    eTicketModal.show();
+}
+
 $('ticketsBody').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const action = button.dataset.action;
 
-    if (action === 'cancel') {
+    if (action === 'qr') {
+        openETicketModal(button.dataset.id);
+    } else if (action === 'cancel') {
         openCancelModal(button.dataset.id);
     } else if (action === 'review') {
         activeTicketId = button.dataset.id;
         $('reviewComment').value = '';
         paintStars(5);
         reviewModal.show();
+    }
+});
+
+$('btnPrintTicket').addEventListener('click', () => {
+    if (activeETicket) printETickets([activeETicket]);
+});
+
+$('btnResendEmail').addEventListener('click', async () => {
+    if (!activeETicket) return;
+    const btn = $('btnResendEmail');
+    btn.disabled = true;
+    setETicketModalStatus('', '');
+    try {
+        await gql('mutation($id: ID!) { resendTicketEmail(ticketId: $id) }', { id: activeETicket.id });
+        const target = activeETicket.passengerEmail ? ` tới ${activeETicket.passengerEmail}` : '';
+        setETicketModalStatus('success', `Đã gửi lại email vé điện tử${target}. Vui lòng kiểm tra hộp thư đến hoặc thư mục Spam.`);
+        startResendCountdown(activeETicket.id, 60);
+    } catch (error) {
+        setETicketModalStatus('danger', error.message);
+        updateResendButtonState();
+    }
+});
+
+$('eTicketModal').addEventListener('hidden.bs.modal', () => {
+    if (resendCountdownTimer) {
+        clearInterval(resendCountdownTimer);
+        resendCountdownTimer = null;
     }
 });
 
