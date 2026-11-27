@@ -8,6 +8,7 @@ import com.sgu.busticket.entity.Trip;
 import com.sgu.busticket.entity.User;
 import com.sgu.busticket.security.CurrentUser;
 import com.sgu.busticket.service.BusService;
+import com.sgu.busticket.service.QrCodeService;
 import com.sgu.busticket.service.RouteService;
 import com.sgu.busticket.service.TicketService;
 import com.sgu.busticket.service.TripService;
@@ -15,6 +16,7 @@ import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.BatchMapping;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 
 import java.text.Normalizer;
@@ -33,6 +35,7 @@ public class BusTicketGraphQLController {
     private final BusService busService;
     private final RouteService routeService;
     private final TicketService ticketService;
+    private final QrCodeService qrCodeService;
     private final ImageHelper imageHelper;
     private final CurrentUser currentUser;
 
@@ -40,14 +43,26 @@ public class BusTicketGraphQLController {
                                       BusService busService,
                                       RouteService routeService,
                                       TicketService ticketService,
+                                      QrCodeService qrCodeService,
                                       ImageHelper imageHelper,
                                       CurrentUser currentUser) {
         this.tripService = tripService;
         this.busService = busService;
         this.routeService = routeService;
         this.ticketService = ticketService;
+        this.qrCodeService = qrCodeService;
         this.imageHelper = imageHelper;
         this.currentUser = currentUser;
+    }
+
+    @SchemaMapping(typeName = "Ticket", field = "qrPayload")
+    public String qrPayload(Ticket ticket) {
+        return qrCodeService.qrPayloadFor(ticket);
+    }
+
+    @SchemaMapping(typeName = "Ticket", field = "qrCodeDataUrl")
+    public String qrCodeDataUrl(Ticket ticket) {
+        return qrCodeService.qrCodeDataUrlFor(ticket);
     }
 
     // ==================== BATCH MAPPING (CHỐNG N+1 QUERY) ====================
@@ -182,6 +197,13 @@ public class BusTicketGraphQLController {
         return ticketService.searchRefundTickets(keyword, paymentStatus);
     }
 
+    // Tra cứu nhanh vé bằng nội dung mã QR (chỉ Nhân viên/Admin)
+    @QueryMapping
+    public TicketService.QrScanResult ticketByQr(@Argument String qrContent, @Argument Long expectedTripId) {
+        requireStaffUser();
+        return ticketService.lookupTicketByQr(qrContent, expectedTripId);
+    }
+
     @QueryMapping
     public List<Bus> allBuses() {
         return busService.getAllBuses();
@@ -209,6 +231,19 @@ public class BusTicketGraphQLController {
         requireStaffUser();
         String resolvedStaff = resolveStaffName(staffName);
         return ticketService.checkInTicket(ticketId, resolvedStaff);
+    }
+
+    @MutationMapping
+    public TicketService.QrScanResult scanAndCheckInQr(@Argument String qrContent,
+                                                       @Argument Long expectedTripId,
+                                                       @Argument Boolean autoCheckIn) {
+        requireStaffUser();
+        return ticketService.scanAndCheckInByQr(
+                qrContent,
+                expectedTripId,
+                Boolean.TRUE.equals(autoCheckIn),
+                resolveStaffName(null)
+        );
     }
 
     @MutationMapping

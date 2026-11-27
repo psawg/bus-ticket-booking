@@ -38,8 +38,18 @@ type Ticket {
     refundedBy: String
     refundNote: String
     checkedInBy: String
+    qrPayload: String
+    qrCodeDataUrl: String
     trip: Trip
     review: TripReview
+}
+
+type QrScanResult {
+    valid: Boolean!
+    code: String!
+    message: String!
+    autoCheckedIn: Boolean!
+    ticket: Ticket
 }
 
 type CancelPreview {
@@ -281,6 +291,7 @@ type Query {
 
     searchTickets(keyword: String, status: String): [Ticket]
     refundTickets(keyword: String, paymentStatus: String): [Ticket!]!
+    ticketByQr(qrContent: String!, expectedTripId: ID): QrScanResult!
 
     routeRatings: [RouteRating!]!
     paymentOrder(paymentRef: String!): PaymentOrder!
@@ -298,6 +309,7 @@ type Mutation {
     updateProfile(input: ProfileInput!): User!
     changePassword(currentPassword: String!, newPassword: String!): Boolean!
     checkInTicket(ticketId: ID!, staffName: String): Ticket
+    scanAndCheckInQr(qrContent: String!, expectedTripId: ID, autoCheckIn: Boolean): QrScanResult!
     cancelTicket(ticketId: ID!, reason: String): Ticket
     confirmRefund(ticketId: ID!, refundNote: String): Ticket
 
@@ -306,6 +318,7 @@ type Mutation {
     createVnPayUrl(paymentRef: String!, bankCode: String): String!
     vnpayReturn(queryString: String!): PaymentResult!
     cancelMyTicket(ticketId: ID!, input: CancelTicketInput): Ticket!
+    resendTicketEmail(ticketId: ID!): Boolean!
     submitReview(ticketId: ID!, rating: Int!, comment: String): TripReview!
 
     sellTicketsOffline(tripId: ID!, input: OfflineBookingInput!): [Ticket!]!

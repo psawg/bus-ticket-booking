@@ -206,6 +206,11 @@ public class BookingGraphQlController {
         return tripReviewService.submitReview(ticketId, currentUser.requireLogin().getId(), rating, comment);
     }
 
+    @MutationMapping
+    public boolean resendTicketEmail(@Argument Long ticketId) {
+        return ticketService.resendTicketEmail(ticketId, currentUser.requireLogin());
+    }
+
     // ==================== HELPERS ====================
 
     // Chỉ chủ đơn mới xem/thao tác được paymentRef (chống đoán mã đơn của người khác)

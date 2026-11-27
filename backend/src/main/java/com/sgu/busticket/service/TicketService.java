@@ -3,7 +3,12 @@ package com.sgu.busticket.service;
 import com.sgu.busticket.entity.Ticket;
 import com.sgu.busticket.entity.Trip;
 import com.sgu.busticket.entity.User;
+import com.sgu.busticket.event.TicketEmailEvents.TicketCancelledEvent;
+import com.sgu.busticket.event.TicketEmailEvents.TicketEmailSnapshot;
+import com.sgu.busticket.event.TicketEmailEvents.TicketRefundedEvent;
+import com.sgu.busticket.event.TicketEmailEvents.TicketsPaidEvent;
 import com.sgu.busticket.repository.TicketRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -52,12 +57,31 @@ public class TicketService {
     ) {
     }
 
+    public record QrScanResult(
+            boolean valid,
+            String code,
+            String message,
+            boolean autoCheckedIn,
+            Ticket ticket
+    ) {
+    }
+
     private final TicketRepository ticketRepository;
     private final Clock clock;
+    private final QrCodeService qrCodeService;
+    private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public TicketService(TicketRepository ticketRepository, Clock clock) {
+    public TicketService(TicketRepository ticketRepository,
+                         Clock clock,
+                         QrCodeService qrCodeService,
+                         EmailService emailService,
+                         ApplicationEventPublisher eventPublisher) {
         this.ticketRepository = ticketRepository;
         this.clock = clock;
+        this.qrCodeService = qrCodeService;
+        this.emailService = emailService;
+        this.eventPublisher = eventPublisher;
     }
 
     private LocalDateTime nowVn() {
@@ -209,6 +233,7 @@ public class TicketService {
         String cleanBank = (gatewayBankCode != null && !gatewayBankCode.isBlank()) ? gatewayBankCode.trim().toUpperCase(Locale.ROOT) : null;
 
         List<Ticket> confirmed = new ArrayList<>();
+        List<Ticket> newlyPaid = new ArrayList<>();
         for (Ticket tk : pendingTickets) {
             Ticket locked = ticketRepository.findByIdForUpdate(tk.getId()).orElse(tk);
             if ("PENDING_PAYMENT".equalsIgnoreCase(locked.getStatus())) {
@@ -218,11 +243,14 @@ public class TicketService {
                 locked.setPaidAt(now);
                 locked.setGatewayTransactionNo(cleanTxNo);
                 locked.setGatewayBankCode(cleanBank);
-                confirmed.add(ticketRepository.saveAndFlush(locked));
+                Ticket saved = ticketRepository.saveAndFlush(locked);
+                confirmed.add(saved);
+                newlyPaid.add(saved);
             } else if ("BOOKED".equalsIgnoreCase(locked.getStatus()) || "CHECKED_IN".equalsIgnoreCase(locked.getStatus())) {
                 confirmed.add(locked);
             }
         }
+        publishTicketsPaidEvent(paymentRef, newlyPaid);
         return confirmed;
     }
 
@@ -281,6 +309,7 @@ public class TicketService {
 
             createdTickets.add(saveWithSeatLockGuard(ticket, cleanSeat));
         }
+        publishTicketsPaidEvent(paymentRef, createdTickets);
         return createdTickets;
     }
 
@@ -376,7 +405,9 @@ public class TicketService {
             ticket.setRefundAmount(ZERO_VND);
         }
 
-        return ticketRepository.saveAndFlush(ticket);
+        Ticket saved = ticketRepository.saveAndFlush(ticket);
+        publishTicketCancelledEvent(saved);
+        return saved;
     }
 
     // 8. Nhân viên/Admin hủy vé vận hành (FR-017): chặn CHECKED_IN, cho hủy mọi mốc thời gian với mức hoàn tự động
@@ -422,7 +453,9 @@ public class TicketService {
             ticket.setRefundAmount(ZERO_VND);
         }
 
-        return ticketRepository.saveAndFlush(ticket);
+        Ticket saved = ticketRepository.saveAndFlush(ticket);
+        publishTicketCancelledEvent(saved);
+        return saved;
     }
 
     // 9. Tra cứu danh sách vé hoàn tiền cho màn hình duyệt hoàn (EMPLOYEE & ADMIN) (FR-010, FR-011)
@@ -491,7 +524,9 @@ public class TicketService {
         ticket.setRefundedAt(nowVn());
         ticket.setRefundedBy(resolvedStaff);
         ticket.setRefundNote(cleanNote);
-        return ticketRepository.saveAndFlush(ticket);
+        Ticket saved = ticketRepository.saveAndFlush(ticket);
+        publishTicketRefundedEvent(saved);
+        return saved;
     }
 
     public List<Ticket> searchTickets(String keyword, String status) {
@@ -528,6 +563,144 @@ public class TicketService {
 
     public void saveTicket(Ticket ticket) {
         ticketRepository.save(ticket);
+    }
+
+    // 11. Tra cứu & Soát vé bằng Camera QR (FR-011..FR-015)
+    @Transactional(readOnly = true)
+    public QrScanResult lookupTicketByQr(String qrContent, Long expectedTripId) {
+        String code = qrCodeService.extractTicketCode(qrContent);
+        if (code == null) {
+            return new QrScanResult(false, "NOT_FOUND", "Không tìm thấy vé tương ứng với mã vừa quét!", false, null);
+        }
+        Optional<Ticket> found = ticketRepository.findByTicketCodeIgnoreCase(code);
+        if (found.isEmpty()) {
+            return new QrScanResult(false, "NOT_FOUND", "Không tìm thấy vé với mã " + code + "!", false, null);
+        }
+        return evaluateQrScanTicket(found.get(), expectedTripId);
+    }
+
+    @Transactional
+    public QrScanResult scanAndCheckInByQr(String qrContent, Long expectedTripId, boolean autoCheckIn, String staffName) {
+        String code = qrCodeService.extractTicketCode(qrContent);
+        if (code == null) {
+            return new QrScanResult(false, "NOT_FOUND", "Không tìm thấy vé tương ứng với mã vừa quét!", false, null);
+        }
+        Optional<Ticket> found = ticketRepository.findByTicketCodeIgnoreCase(code);
+        if (found.isEmpty()) {
+            return new QrScanResult(false, "NOT_FOUND", "Không tìm thấy vé với mã " + code + "!", false, null);
+        }
+
+        Ticket ticket = autoCheckIn
+                ? ticketRepository.findByIdForUpdate(found.get().getId()).orElse(found.get())
+                : found.get();
+
+        QrScanResult eval = evaluateQrScanTicket(ticket, expectedTripId);
+        if (!eval.valid() || !autoCheckIn) {
+            return eval;
+        }
+
+        String resolvedStaff = (staffName != null && !staffName.isBlank()) ? staffName.trim() : "Nhân viên điều hành";
+        ticket.setStatus("CHECKED_IN");
+        ticket.setCheckedInBy(resolvedStaff);
+        Ticket saved = ticketRepository.saveAndFlush(ticket);
+        return new QrScanResult(true, "CHECKED_IN_OK",
+                "Đã xác nhận lên xe thành công cho vé " + saved.getTicketCode() + " (Ghế " + saved.getSeatNumber() + ")!",
+                true, saved);
+    }
+
+    // 12. Gửi lại email vé điện tử kèm giới hạn 60 giây (FR-020)
+    @Transactional(readOnly = true)
+    public boolean resendTicketEmail(Long ticketId, User requester) {
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vé #" + ticketId));
+
+        boolean isStaff = requester != null
+                && ("EMPLOYEE".equalsIgnoreCase(requester.getRole()) || "ADMIN".equalsIgnoreCase(requester.getRole()));
+        boolean isOwner = requester != null && ticket.getUser() != null
+                && ticket.getUser().getId().equals(requester.getId());
+        if (!isStaff && !isOwner) {
+            throw new SecurityException("Bạn không có quyền gửi lại email cho vé này!");
+        }
+
+        if (!qrCodeService.isQrEligible(ticket)) {
+            throw new IllegalStateException("Chỉ có thể gửi lại email cho vé đã thanh toán và còn hiệu lực!");
+        }
+
+        String email = resolveRecipientEmail(ticket);
+        if (!emailService.isValidEmail(email)) {
+            throw new IllegalArgumentException("Vé này chưa có địa chỉ email hợp lệ để gửi!");
+        }
+
+        emailService.checkAndRecordResendCooldown(ticket.getId());
+        eventPublisher.publishEvent(new TicketsPaidEvent(
+                email, ticket.getPaymentRef(), List.of(TicketEmailSnapshot.from(ticket))
+        ));
+        return true;
+    }
+
+    private QrScanResult evaluateQrScanTicket(Ticket ticket, Long expectedTripId) {
+        if ("CANCELLED".equalsIgnoreCase(ticket.getStatus())) {
+            return new QrScanResult(false, "CANCELLED",
+                    "Vé " + ticket.getTicketCode() + " đã bị hủy, không thể lên xe!", false, ticket);
+        }
+        if ("CHECKED_IN".equalsIgnoreCase(ticket.getStatus())) {
+            String by = (ticket.getCheckedInBy() != null && !ticket.getCheckedInBy().isBlank())
+                    ? " (đã soát bởi: " + ticket.getCheckedInBy() + ")" : "";
+            return new QrScanResult(false, "ALREADY_CHECKED_IN",
+                    "Vé " + ticket.getTicketCode() + " đã lên xe trước đó" + by + "!", false, ticket);
+        }
+        if ("PENDING_PAYMENT".equalsIgnoreCase(ticket.getStatus())
+                || !"PAID".equalsIgnoreCase(ticket.getPaymentStatus())) {
+            return new QrScanResult(false, "UNPAID",
+                    "Vé " + ticket.getTicketCode() + " chưa thanh toán, không thể lên xe!", false, ticket);
+        }
+        if (expectedTripId != null && (ticket.getTrip() == null || !expectedTripId.equals(ticket.getTrip().getId()))) {
+            return new QrScanResult(false, "WRONG_TRIP",
+                    "Vé " + ticket.getTicketCode() + " thuộc chuyến xe khác với chuyến đang chọn soát!", false, ticket);
+        }
+        return new QrScanResult(true, "VALID",
+                "Vé hợp lệ! Sẵn sàng xác nhận lên xe (Ghế " + ticket.getSeatNumber() + ").", false, ticket);
+    }
+
+    private void publishTicketsPaidEvent(String paymentRef, List<Ticket> tickets) {
+        if (tickets == null || tickets.isEmpty()) {
+            return;
+        }
+        String email = resolveRecipientEmail(tickets.get(0));
+        if (!emailService.isValidEmail(email)) {
+            return;
+        }
+        List<TicketEmailSnapshot> snapshots = tickets.stream().map(TicketEmailSnapshot::from).toList();
+        eventPublisher.publishEvent(new TicketsPaidEvent(email, paymentRef, snapshots));
+    }
+
+    private void publishTicketCancelledEvent(Ticket ticket) {
+        String email = resolveRecipientEmail(ticket);
+        if (!emailService.isValidEmail(email)) {
+            return;
+        }
+        eventPublisher.publishEvent(new TicketCancelledEvent(email, TicketEmailSnapshot.from(ticket)));
+    }
+
+    private void publishTicketRefundedEvent(Ticket ticket) {
+        String email = resolveRecipientEmail(ticket);
+        if (!emailService.isValidEmail(email)) {
+            return;
+        }
+        eventPublisher.publishEvent(new TicketRefundedEvent(email, TicketEmailSnapshot.from(ticket)));
+    }
+
+    private String resolveRecipientEmail(Ticket ticket) {
+        if (ticket == null) {
+            return null;
+        }
+        if (emailService.isValidEmail(ticket.getPassengerEmail())) {
+            return ticket.getPassengerEmail().trim();
+        }
+        if (ticket.getUser() != null && emailService.isValidEmail(ticket.getUser().getEmail())) {
+            return ticket.getUser().getEmail().trim();
+        }
+        return null;
     }
 
     // ==================== HELPERS CHÍNH SÁCH & VALIDATE ====================
