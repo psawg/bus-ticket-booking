@@ -1,6 +1,9 @@
 -- Dữ liệu mẫu SGU Bus Ticket (tự nạp khi chạy docker compose lần đầu)
 SET NAMES utf8mb4;
 
+DROP TABLE IF EXISTS `notifications`;
+DROP TABLE IF EXISTS `promotions`;
+
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
@@ -200,6 +203,8 @@ CREATE TABLE `tickets` (
   `refund_note` varchar(255) DEFAULT NULL,
   `gateway_transaction_no` varchar(64) DEFAULT NULL,
   `gateway_bank_code` varchar(30) DEFAULT NULL,
+  `coupon_code` varchar(30) DEFAULT NULL,
+  `discount_amount` decimal(12,2) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `UKcvl4jbu5fln08ltem9rrmtp8w` (`ticket_code`),
   UNIQUE KEY `UK3oqeqw7wla2qh8o0bl0d1a5rk` (`seat_lock_key`),
@@ -212,9 +217,46 @@ CREATE TABLE `tickets` (
 
 LOCK TABLES `tickets` WRITE;
 /*!40000 ALTER TABLE `tickets` DISABLE KEYS */;
-INSERT INTO `tickets` VALUES (1,'ONLINE','2026-11-25 21:49:04.241489',NULL,NULL,NULL,'2026-11-25 21:49:25.690672','customer@gmail.com','Nguyễn Văn Khách','0901000003','2026-11-25 21:59:04.241489','VNPAY','PAY-CAF5C9A8','REFUND_PENDING',250000.00,NULL,'B15','CANCELLED','SGU-0F6D69',250000.00,1,3,'Vietcombank','0123456789','NGUYEN VAN KHACH',NULL,NULL,NULL,'14582901','NCB'),(2,'ONLINE','2026-11-25 23:00:43.436357','Khách hàng chủ động hủy vé','2026-11-25 23:01:00.388460',NULL,'2026-11-25 23:00:49.279642','customer@gmail.com','Nguyễn Văn Khách','0901000003','2026-11-25 23:10:43.436357','VNPAY','PAY-3F229F76','REFUND_PENDING',250000.00,NULL,'A14','CANCELLED','SGU-E0BA16',250000.00,1,3,'MB Bank','0987654321','NGUYEN VAN KHACH',NULL,NULL,NULL,'14583015','VNPAYQR'),(3,'OFFLINE','2026-11-25 23:06:05.108699',NULL,NULL,'Trần Minh Điều Hành','2026-11-25 23:06:05.108699','','a','0901000003',NULL,'QR_BANK','POS-5BA263DC','PAID',NULL,'1_B16','B16','CHECKED_IN','SGU-70B420',250000.00,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
+INSERT INTO `tickets` VALUES (1,'ONLINE','2026-11-25 21:49:04.241489',NULL,NULL,NULL,'2026-11-25 21:49:25.690672','customer@gmail.com','Nguyễn Văn Khách','0901000003','2026-11-25 21:59:04.241489','VNPAY','PAY-CAF5C9A8','REFUND_PENDING',250000.00,NULL,'B15','CANCELLED','SGU-0F6D69',250000.00,1,3,'Vietcombank','0123456789','NGUYEN VAN KHACH',NULL,NULL,NULL,'14582901','NCB',NULL,NULL),(2,'ONLINE','2026-11-25 23:00:43.436357','Khách hàng chủ động hủy vé','2026-11-25 23:01:00.388460',NULL,'2026-11-25 23:00:49.279642','customer@gmail.com','Nguyễn Văn Khách','0901000003','2026-11-25 23:10:43.436357','VNPAY','PAY-3F229F76','REFUND_PENDING',250000.00,NULL,'A14','CANCELLED','SGU-E0BA16',250000.00,1,3,'MB Bank','0987654321','NGUYEN VAN KHACH',NULL,NULL,NULL,'14583015','VNPAYQR',NULL,NULL),(3,'OFFLINE','2026-11-25 23:06:05.108699',NULL,NULL,'Trần Minh Điều Hành','2026-11-25 23:06:05.108699','','a','0901000003',NULL,'QR_BANK','POS-5BA263DC','PAID',NULL,'1_B16','B16','CHECKED_IN','SGU-70B420',250000.00,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 /*!40000 ALTER TABLE `tickets` ENABLE KEYS */;
 UNLOCK TABLES;
+
+CREATE TABLE `promotions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `code` varchar(30) NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `discount_type` varchar(10) NOT NULL,
+  `discount_value` decimal(12,2) NOT NULL,
+  `min_order_amount` decimal(12,2) NOT NULL,
+  `max_discount_amount` decimal(12,2) DEFAULT NULL,
+  `starts_at` datetime(6) DEFAULT NULL,
+  `ends_at` datetime(6) DEFAULT NULL,
+  `usage_limit` int DEFAULT NULL,
+  `used_count` int NOT NULL DEFAULT 0,
+  `active` bit(1) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_promotion_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+INSERT INTO `promotions` (`code`,`name`,`description`,`discount_type`,`discount_value`,`min_order_amount`,`max_discount_amount`,`starts_at`,`ends_at`,`usage_limit`,`used_count`,`active`,`created_at`)
+VALUES ('WELCOME10','Khuyến mãi khách mới','Giảm 10% cho đơn từ 200.000đ','PERCENT',10.00,200000.00,100000.00,NULL,NULL,NULL,0,b'1',NOW());
+
+CREATE TABLE `notifications` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `type` varchar(30) NOT NULL,
+  `title` varchar(160) NOT NULL,
+  `message` varchar(1000) NOT NULL,
+  `link` varchar(255) DEFAULT NULL,
+  `dedup_key` varchar(150) NOT NULL,
+  `is_read` bit(1) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_notification_dedup` (`dedup_key`),
+  KEY `idx_notification_user` (`user_id`),
+  CONSTRAINT `fk_notification_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

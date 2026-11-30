@@ -1,5 +1,6 @@
 import { getUser, clearSession } from './auth.js';
 import { escapeHtml } from './format.js';
+import { gql } from './api.js';
 
 function navItem(href, label, key, activeKey) {
     const active = key === activeKey ? ' active fw-bold' : '';
@@ -28,7 +29,7 @@ export function renderNavbar(activeKey) {
     }
     if (role === 'ADMIN') {
         items.push(navItem('admin-dashboard.html', '<i class="bi bi-bar-chart-line me-1"></i>Thống kê', 'admin-dashboard', activeKey));
-        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds'].includes(activeKey) ? ' active fw-bold' : '';
+        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds', 'promotions'].includes(activeKey) ? ' active fw-bold' : '';
         items.push(`
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle${manageActive}" href="#" role="button" data-bs-toggle="dropdown">Quản lý hệ thống</a>
@@ -40,12 +41,19 @@ export function renderNavbar(activeKey) {
                     <li><a class="dropdown-item" href="admin-tickets.html"><i class="bi bi-ticket-detailed text-warning me-2"></i>Quản lý Vé đặt</a></li>
                     <li><a class="dropdown-item" href="refunds.html"><i class="bi bi-cash-coin text-success me-2"></i>Duyệt hoàn tiền</a></li>
                     <li><a class="dropdown-item" href="admin-users.html"><i class="bi bi-people text-info me-2"></i>Quản lý Người dùng & NV</a></li>
+                    <li><a class="dropdown-item" href="promotions.html"><i class="bi bi-percent text-danger me-2"></i>Mã khuyến mãi</a></li>
                 </ul>
             </li>`);
     }
 
     if (user) {
         items.push(`
+            <li class="nav-item ms-lg-2">
+                <a href="notifications.html" class="nav-link position-relative" title="Thông báo">
+                    <i class="bi bi-bell-fill"></i><span class="d-lg-none ms-1">Thông báo</span>
+                    <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+                </a>
+            </li>
             <li class="nav-item ms-lg-3 d-flex align-items-center gap-2">
                 <a href="profile.html" class="badge bg-warning text-dark py-2 px-2 text-decoration-none" title="Xem & cập nhật hồ sơ cá nhân">
                     <i class="bi bi-person-circle me-1"></i>${escapeHtml(user.fullName)} (${escapeHtml(role)})
@@ -77,4 +85,13 @@ export function renderNavbar(activeKey) {
         clearSession();
         window.location.href = 'login.html?logout=true';
     });
+
+    if (user) {
+        gql('query { notifications { unreadCount } }').then(({ notifications }) => {
+            const badge = document.getElementById('notificationBadge');
+            if (!badge) return;
+            badge.textContent = notifications.unreadCount;
+            badge.classList.toggle('d-none', !notifications.unreadCount);
+        }).catch(() => { /* giữ navbar hoạt động khi thông báo tạm thời lỗi */ });
+    }
 }

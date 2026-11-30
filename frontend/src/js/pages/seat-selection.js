@@ -15,6 +15,7 @@ const tripId = queryParam('tripId');
 const returnTripId = queryParam('returnTripId');
 const selected = new Set();
 let unitPrice = 0;
+let discountPreview = 0;
 
 function seatButton(code, booked) {
     return `<button type="button" data-seat="${escapeHtml(code)}" class="btn seat-btn ${booked ? 'btn-secondary opacity-50' : 'btn-outline-primary bg-white available-seat'}" ${booked ? 'disabled' : ''}>${escapeHtml(code)}</button>`;
@@ -23,7 +24,8 @@ function seatButton(code, booked) {
 function updateSummary() {
     const seats = [...selected];
     $('selectedSeatsDisplay').textContent = seatsLabel(seats);
-    $('totalPriceDisplay').textContent = formatMoney(seats.length * unitPrice);
+    $('discountDisplay').textContent = discountPreview ? `-${formatMoney(discountPreview)}` : '0 đ';
+    $('totalPriceDisplay').textContent = formatMoney(Math.max(0, seats.length * unitPrice - discountPreview));
     $('submitBookingBtn').disabled = seats.length === 0;
 }
 
@@ -47,6 +49,17 @@ function applySeatStatus(availableSeats, bookedSeats) {
     if (stolen.length) {
         $('seatLiveAlert').innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>Ghế <b>${stolen.map(escapeHtml).join(', ')}</b> vừa có hành khách khác đặt hoặc đang giữ. Vui lòng chọn ghế trống khác!`;
         $('seatLiveAlert').classList.remove('d-none');
+    }
+    updateSummary();
+}
+
+function clearCouponPreview(message = '') {
+    discountPreview = 0;
+    if (message) {
+        $('couponFeedback').className = 'small mt-1 text-muted';
+        $('couponFeedback').textContent = message;
+    } else {
+        $('couponFeedback').textContent = '';
     }
     updateSummary();
 }
@@ -125,10 +138,31 @@ document.addEventListener('click', (event) => {
         selected.add(code);
         btn.classList.add('selected');
     }
+    if (discountPreview) clearCouponPreview('Số ghế đã đổi, hãy áp dụng lại mã khuyến mãi.');
     updateSummary();
 });
 
 $('btnRefreshSeats').addEventListener('click', () => refreshSeats(true));
+
+$('btnApplyCoupon').addEventListener('click', async () => {
+    const code = $('couponCode').value.trim().toUpperCase();
+    if (!code) return clearCouponPreview('Chưa nhập mã khuyến mãi.');
+    if (!selected.size) return clearCouponPreview('Vui lòng chọn ghế trước khi áp dụng mã.');
+    const button = $('btnApplyCoupon');
+    button.disabled = true;
+    try {
+        const data = await gql('query($code: String!, $amount: Float!) { couponQuote(code: $code, amount: $amount) { discountAmount totalAmount message } }', {
+            code, amount: selected.size * unitPrice,
+        });
+        discountPreview = Number(data.couponQuote.discountAmount || 0);
+        $('couponFeedback').className = 'small mt-1 text-success';
+        $('couponFeedback').textContent = data.couponQuote.message || 'Đã áp dụng mã.';
+        updateSummary();
+    } catch (error) {
+        clearCouponPreview(error.message);
+        $('couponFeedback').className = 'small mt-1 text-danger';
+    } finally { button.disabled = false; }
+});
 
 $('bookingForm').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -142,6 +176,7 @@ $('bookingForm').addEventListener('submit', async (event) => {
                 passengerPhone: $('passengerPhone').value.trim(),
                 passengerEmail: $('passengerEmail').value.trim(),
                 seats: [...selected],
+                couponCode: $('couponCode').value.trim().toUpperCase() || null,
             },
         });
         window.location.href = `payment.html?ref=${encodeURIComponent(data.bookSeats.paymentRef)}`;

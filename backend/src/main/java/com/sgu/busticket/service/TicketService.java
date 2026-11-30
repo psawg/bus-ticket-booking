@@ -71,17 +71,20 @@ public class TicketService {
     private final QrCodeService qrCodeService;
     private final EmailService emailService;
     private final ApplicationEventPublisher eventPublisher;
+    private final PromotionService promotionService;
 
     public TicketService(TicketRepository ticketRepository,
                          Clock clock,
                          QrCodeService qrCodeService,
                          EmailService emailService,
-                         ApplicationEventPublisher eventPublisher) {
+                         ApplicationEventPublisher eventPublisher,
+                         PromotionService promotionService) {
         this.ticketRepository = ticketRepository;
         this.clock = clock;
         this.qrCodeService = qrCodeService;
         this.emailService = emailService;
         this.eventPublisher = eventPublisher;
+        this.promotionService = promotionService;
     }
 
     private LocalDateTime nowVn() {
@@ -152,6 +155,13 @@ public class TicketService {
     public List<Ticket> bookSeatsOnline(Trip trip, User user, String passengerName,
                                         String passengerPhone, String passengerEmail,
                                         List<String> selectedSeats) {
+        return bookSeatsOnline(trip, user, passengerName, passengerPhone, passengerEmail, selectedSeats, null);
+    }
+
+    @Transactional
+    public List<Ticket> bookSeatsOnline(Trip trip, User user, String passengerName,
+                                        String passengerPhone, String passengerEmail,
+                                        List<String> selectedSeats, String couponCode) {
         if (selectedSeats == null || selectedSeats.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 ghế trên sơ đồ!");
         }
@@ -159,9 +169,14 @@ public class TicketService {
         String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime now = nowVn();
         LocalDateTime expiresAt = now.plusMinutes(10);
+        BigDecimal unitPrice = money(trip.getPrice());
+        PromotionService.DiscountQuote quote = promotionService.quote(couponCode,
+                unitPrice.multiply(BigDecimal.valueOf(selectedSeats.size())));
+        BigDecimal allocatedDiscount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
         List<Ticket> createdTickets = new ArrayList<>();
-        for (String seat : selectedSeats) {
+        for (int index = 0; index < selectedSeats.size(); index++) {
+            String seat = selectedSeats.get(index);
             String cleanSeat = seat.trim().toUpperCase();
             if (ticketRepository.existsByTripIdAndSeatNumberAndStatusNot(trip.getId(), cleanSeat, "CANCELLED")) {
                 throw new IllegalStateException("Ghế " + cleanSeat + " vừa có hành khách khác chọn/đặt. Vui lòng chọn ghế khác!");
@@ -175,7 +190,11 @@ public class TicketService {
             ticket.setPassengerPhone(passengerPhone.trim());
             ticket.setPassengerEmail(passengerEmail != null ? passengerEmail.trim() : null);
             ticket.setSeatNumber(cleanSeat);
-            ticket.setTotalPrice(trip.getPrice());
+            BigDecimal seatDiscount = discountForSeat(quote, unitPrice, index, selectedSeats.size(), allocatedDiscount);
+            allocatedDiscount = allocatedDiscount.add(seatDiscount);
+            ticket.setTotalPrice(unitPrice.subtract(seatDiscount));
+            ticket.setCouponCode(quote.code());
+            ticket.setDiscountAmount(seatDiscount);
             ticket.setStatus("PENDING_PAYMENT");
             ticket.setBookingTime(now);
             ticket.setBookingChannel("ONLINE");
@@ -250,6 +269,11 @@ public class TicketService {
                 confirmed.add(locked);
             }
         }
+        String couponCode = pendingTickets.stream().map(Ticket::getCouponCode)
+                .filter(code -> code != null && !code.isBlank()).findFirst().orElse(null);
+        if (!newlyPaid.isEmpty()) {
+            promotionService.consume(couponCode);
+        }
         publishTicketsPaidEvent(paymentRef, newlyPaid);
         return confirmed;
     }
@@ -276,6 +300,13 @@ public class TicketService {
     public List<Ticket> bookSeatsOffline(Trip trip, String passengerName, String passengerPhone,
                                          String passengerEmail, List<String> selectedSeats,
                                          String paymentMethod) {
+        return bookSeatsOffline(trip, passengerName, passengerPhone, passengerEmail, selectedSeats, paymentMethod, null);
+    }
+
+    @Transactional
+    public List<Ticket> bookSeatsOffline(Trip trip, String passengerName, String passengerPhone,
+                                         String passengerEmail, List<String> selectedSeats,
+                                         String paymentMethod, String couponCode) {
         if (selectedSeats == null || selectedSeats.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 ghế trên sơ đồ!");
         }
@@ -283,9 +314,14 @@ public class TicketService {
         String paymentRef = "POS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime now = nowVn();
         String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.trim().toUpperCase() : "CASH";
+        BigDecimal unitPrice = money(trip.getPrice());
+        PromotionService.DiscountQuote quote = promotionService.quote(couponCode,
+                unitPrice.multiply(BigDecimal.valueOf(selectedSeats.size())));
+        BigDecimal allocatedDiscount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
         List<Ticket> createdTickets = new ArrayList<>();
-        for (String seat : selectedSeats) {
+        for (int index = 0; index < selectedSeats.size(); index++) {
+            String seat = selectedSeats.get(index);
             String cleanSeat = seat.trim().toUpperCase();
             if (ticketRepository.existsByTripIdAndSeatNumberAndStatusNot(trip.getId(), cleanSeat, "CANCELLED")) {
                 throw new IllegalStateException("Ghế " + cleanSeat + " đã có người đặt. Vui lòng chọn ghế khác!");
@@ -298,7 +334,11 @@ public class TicketService {
             ticket.setPassengerPhone(passengerPhone.trim());
             ticket.setPassengerEmail(passengerEmail != null ? passengerEmail.trim() : null);
             ticket.setSeatNumber(cleanSeat);
-            ticket.setTotalPrice(trip.getPrice());
+            BigDecimal seatDiscount = discountForSeat(quote, unitPrice, index, selectedSeats.size(), allocatedDiscount);
+            allocatedDiscount = allocatedDiscount.add(seatDiscount);
+            ticket.setTotalPrice(unitPrice.subtract(seatDiscount));
+            ticket.setCouponCode(quote.code());
+            ticket.setDiscountAmount(seatDiscount);
             ticket.setStatus("BOOKED");
             ticket.setBookingTime(now);
             ticket.setBookingChannel("OFFLINE");
@@ -309,8 +349,26 @@ public class TicketService {
 
             createdTickets.add(saveWithSeatLockGuard(ticket, cleanSeat));
         }
+        promotionService.consume(quote.code());
         publishTicketsPaidEvent(paymentRef, createdTickets);
         return createdTickets;
+    }
+
+    private BigDecimal discountForSeat(PromotionService.DiscountQuote quote, BigDecimal unitPrice,
+                                       int index, int seatCount, BigDecimal allocated) {
+        if (quote == null || quote.discountAmount() == null || quote.discountAmount().signum() == 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (index == seatCount - 1) {
+            return quote.discountAmount().subtract(allocated).max(BigDecimal.ZERO).min(unitPrice);
+        }
+        BigDecimal perSeat = quote.discountAmount().divide(BigDecimal.valueOf(seatCount), 2, RoundingMode.DOWN);
+        return perSeat.min(unitPrice);
+    }
+
+    private BigDecimal money(BigDecimal amount) {
+        return amount == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : amount.setScale(2, RoundingMode.HALF_UP);
     }
 
     private Ticket saveWithSeatLockGuard(Ticket ticket, String seatCode) {

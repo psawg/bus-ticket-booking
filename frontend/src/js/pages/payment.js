@@ -35,6 +35,7 @@ async function load() {
     const data = await gql(`query($ref: String!) {
         paymentOrder(paymentRef: $ref) {
             paymentRef status seatList totalAmount remainingSeconds
+            subtotalAmount discountAmount couponCode
             tickets { passengerName passengerPhone passengerEmail }
             trip { id departureTime route { departure destination } bus { busName licensePlate } }
         }
@@ -64,6 +65,9 @@ async function load() {
     $('seatList').textContent = order.seatList;
     $('seatListTop').textContent = order.seatList;
     $('totalAmount').textContent = formatMoney(order.totalAmount);
+    if ($('subtotalAmount')) $('subtotalAmount').textContent = formatMoney(order.subtotalAmount);
+    if ($('discountAmount')) $('discountAmount').textContent = order.discountAmount > 0
+        ? `-${formatMoney(order.discountAmount)}${order.couponCode ? ` (${order.couponCode})` : ''}` : '0 đ';
     startCountdown(order.remainingSeconds);
 }
 

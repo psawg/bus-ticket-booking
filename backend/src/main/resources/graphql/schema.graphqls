@@ -20,6 +20,8 @@ type Ticket {
     passengerEmail: String
     seatNumber: String
     totalPrice: Float
+    couponCode: String
+    discountAmount: Float
     status: String
     paymentStatus: String
     paymentRef: String
@@ -100,8 +102,66 @@ type PaymentOrder {
     trip: Trip
     tickets: [Ticket!]!
     seatList: String!
+    subtotalAmount: Float!
+    discountAmount: Float!
     totalAmount: Float!
+    couponCode: String
     remainingSeconds: Int!
+}
+
+type CouponQuote {
+    code: String
+    subtotal: Float!
+    discountAmount: Float!
+    totalAmount: Float!
+    message: String
+}
+
+type Promotion {
+    id: ID!
+    code: String!
+    name: String!
+    description: String
+    discountType: String!
+    discountValue: Float!
+    minOrderAmount: Float!
+    maxDiscountAmount: Float
+    startsAt: String
+    endsAt: String
+    usageLimit: Int
+    usedCount: Int!
+    active: Boolean!
+    createdAt: String!
+}
+
+input PromotionInput {
+    id: ID
+    code: String!
+    name: String!
+    description: String
+    discountType: String!
+    discountValue: Float!
+    minOrderAmount: Float
+    maxDiscountAmount: Float
+    startsAt: String
+    endsAt: String
+    usageLimit: Int
+    active: Boolean
+}
+
+type Notification {
+    id: ID!
+    type: String!
+    title: String!
+    message: String!
+    link: String
+    read: Boolean!
+    createdAt: String!
+}
+
+type NotificationPage {
+    items: [Notification!]!
+    unreadCount: Int!
 }
 
 type PaymentResult {
@@ -215,6 +275,7 @@ input OfflineBookingInput {
     passengerEmail: String
     paymentMethod: String
     seats: [String!]!
+    couponCode: String
 }
 
 input BookingInput {
@@ -222,6 +283,7 @@ input BookingInput {
     passengerPhone: String!
     passengerEmail: String
     seats: [String!]!
+    couponCode: String
 }
 
 type Trip {
@@ -297,6 +359,9 @@ type Query {
     paymentOrder(paymentRef: String!): PaymentOrder!
     myTickets: [Ticket!]!
     previewCancelTicket(ticketId: ID!): CancelPreview!
+    couponQuote(code: String!, amount: Float!): CouponQuote!
+    promotions: [Promotion!]!
+    notifications: NotificationPage!
 
     dashboard: Dashboard!
     users(role: String, page: Int): UserPage!
@@ -333,4 +398,8 @@ type Mutation {
     updateUserRole(id: ID!, input: UpdateRoleInput!): User!
     toggleUserStatus(id: ID!): User!
     deleteUser(id: ID!): Boolean!
+    savePromotion(input: PromotionInput!): Promotion!
+    deletePromotion(id: ID!): Boolean!
+    markNotificationRead(id: ID!): Notification!
+    markAllNotificationsRead: Boolean!
 }
