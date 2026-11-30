@@ -4,7 +4,11 @@ import { renderNavbar } from '../navbar.js';
 import { renderFlash, setFlash, showAlert } from '../flash.js';
 import { busImage, escapeHtml, formatDateTime, formatMoney, queryParam, seatsLabel } from '../format.js';
 
-const RETURN_TRIP_KEY = 'sgu_return_trip';
+// Vé khứ hồi: chọn ghế chiều đi xong thì giữ tạm số ghế đã chọn ở đây để nối sang chọn chuyến về
+// ngay lập tức (chưa đặt vé thật ở bước này) — chọn ghế chiều về xong mới đặt vé CẢ 2 CHIỀU trong 1 giao dịch,
+// 1 mã thanh toán, 1 lần thanh toán VNPay duy nhất cho cả đi lẫn về.
+const OUTBOUND_BOOKING_KEY = 'sgu_outbound_booking';
+
 const user = requireRole();
 renderNavbar('home');
 const $ = (id) => document.getElementById(id);
@@ -12,7 +16,14 @@ const flashBox = $('flash');
 renderFlash(flashBox);
 
 const tripId = queryParam('tripId');
-const returnTripId = queryParam('returnTripId');
+// Đang ở bước chọn ghế CHIỀU ĐI của vé khứ hồi: chọn ghế xong sẽ sang trang chủ để chọn CHUYẾN VỀ
+// (tìm theo tiêu chí đảo chiều đi/đến + ngày về này), rồi mới tới chọn ghế chiều về
+const roundTrip = queryParam('roundTrip') === '1';
+const returnDep = queryParam('returnDep');
+const returnDest = queryParam('returnDest');
+const returnDate = queryParam('returnDate');
+// Đang ở bước chọn ghế CHIỀU VỀ của vé khứ hồi: chiều đi (id này) đã chọn ghế xong, lưu tạm trong sessionStorage
+const outboundTripId = queryParam('outboundTripId');
 const selected = new Set();
 let unitPrice = 0;
 
@@ -77,22 +88,23 @@ async function loadTrip() {
     applySeatStatus(trip.availableSeats, trip.bookedSeats);
 }
 
-// Vé khứ hồi: ghi nhớ chuyến về để nhắc đặt tiếp sau khi thanh toán xong chuyến đi
-async function loadReturnTrip() {
-    if (!returnTripId || returnTripId === tripId) {
-        sessionStorage.removeItem(RETURN_TRIP_KEY);
-        return;
+// Vé khứ hồi: báo cho khách biết đang ở bước nào (chiều đi sắp qua chọn chiều về, hay đang ở chiều về)
+function readOutboundBooking() {
+    try {
+        return JSON.parse(sessionStorage.getItem(OUTBOUND_BOOKING_KEY) ?? 'null');
+    } catch {
+        return null;
     }
-    const data = await gql('query($id: ID!) { tripById(id: $id) { id departureTime route { departure destination } } }', { id: returnTripId });
-    const back = data.tripById;
-    if (!back) {
-        sessionStorage.removeItem(RETURN_TRIP_KEY);
-        return;
+}
+
+function showRoundTripBanner() {
+    if (roundTrip) {
+        $('returnTripBanner').innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: chọn ghế chiều đi xong, bạn sẽ chọn chuyến về ngay, rồi mới thanh toán.';
+        $('returnTripBanner').classList.remove('d-none');
+    } else if (outboundTripId) {
+        $('returnTripBanner').innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: đây là bước chọn ghế <strong>chiều về</strong> — chiều đi đã chọn ghế xong, chọn xong chiều về sẽ thanh toán <strong>1 lần cho cả 2 chiều</strong>.';
+        $('returnTripBanner').classList.remove('d-none');
     }
-    const label = `${back.route?.departure ?? ''} ➔ ${back.route?.destination ?? ''} lúc ${formatDateTime(back.departureTime)}`;
-    sessionStorage.setItem(RETURN_TRIP_KEY, JSON.stringify({ id: back.id, label }));
-    $('returnTripBanner').innerHTML = `<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: sau khi thanh toán xong chuyến đi này, hệ thống sẽ nhắc bạn đặt tiếp chuyến về <strong>${escapeHtml(label)}</strong>.`;
-    $('returnTripBanner').classList.remove('d-none');
 }
 
 async function refreshSeats(manual) {
@@ -130,21 +142,70 @@ document.addEventListener('click', (event) => {
 
 $('btnRefreshSeats').addEventListener('click', () => refreshSeats(true));
 
+async function bookCurrentTrip(forTripId, seats, passenger) {
+    const data = await gql(`mutation($tripId: ID!, $in: BookingInput!) { bookSeats(tripId: $tripId, input: $in) { paymentRef } }`, {
+        tripId: forTripId,
+        in: { ...passenger, seats },
+    });
+    return data.bookSeats.paymentRef;
+}
+
+// Vé khứ hồi: đặt CẢ 2 chiều trong 1 giao dịch — 1 mã thanh toán, 1 lần thanh toán VNPay cho cả đi lẫn về
+async function bookRoundTripSeats(outboundSeats, returnSeats, passenger) {
+    const data = await gql(`mutation($in: RoundTripBookingInput!) { bookRoundTripSeats(input: $in) { paymentRef } }`, {
+        in: {
+            ...passenger,
+            outboundTripId,
+            outboundSeats,
+            returnTripId: tripId,
+            returnSeats,
+        },
+    });
+    return data.bookRoundTripSeats.paymentRef;
+}
+
 $('bookingForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = $('submitBookingBtn');
     button.disabled = true;
-    try {
-        const data = await gql(`mutation($tripId: ID!, $in: BookingInput!) { bookSeats(tripId: $tripId, input: $in) { paymentRef } }`, {
-            tripId,
-            in: {
-                passengerName: $('passengerName').value.trim(),
-                passengerPhone: $('passengerPhone').value.trim(),
-                passengerEmail: $('passengerEmail').value.trim(),
-                seats: [...selected],
-            },
+    const passenger = {
+        passengerName: $('passengerName').value.trim(),
+        passengerPhone: $('passengerPhone').value.trim(),
+        passengerEmail: $('passengerEmail').value.trim(),
+    };
+    const seats = [...selected];
+
+    // Bước chọn ghế CHIỀU ĐI của vé khứ hồi: chưa đặt vé thật, chỉ lưu tạm rồi chuyển sang chọn CHUYẾN VỀ
+    if (roundTrip) {
+        sessionStorage.setItem(OUTBOUND_BOOKING_KEY, JSON.stringify({ tripId, seats, passenger }));
+        const query = new URLSearchParams({
+            pickReturnFor: tripId,
+            returnDep: returnDep ?? '',
+            returnDest: returnDest ?? '',
+            returnDate: returnDate ?? '',
         });
-        window.location.href = `payment.html?ref=${encodeURIComponent(data.bookSeats.paymentRef)}`;
+        window.location.href = `index.html?${query.toString()}`;
+        return;
+    }
+
+    try {
+        if (outboundTripId) {
+            // Bước chọn ghế CHIỀU VỀ: giờ mới đặt vé thật cho CẢ 2 chiều trong 1 giao dịch —
+            // nếu chiều về vừa hết ghế, cả chiều đi cũng không bị giữ dở dang (rollback ở backend).
+            const outboundBooking = readOutboundBooking();
+            if (!outboundBooking || outboundBooking.tripId !== outboundTripId) {
+                setFlash('danger', 'Phiên đặt vé khứ hồi đã hết hạn, vui lòng chọn lại từ đầu.');
+                window.location.href = 'index.html';
+                return;
+            }
+            const paymentRef = await bookRoundTripSeats(outboundBooking.seats, seats, passenger);
+            sessionStorage.removeItem(OUTBOUND_BOOKING_KEY);
+            window.location.href = `payment.html?ref=${encodeURIComponent(paymentRef)}`;
+        } else {
+            // Vé một chiều: giữ nguyên hành vi cũ
+            const paymentRef = await bookCurrentTrip(tripId, seats, passenger);
+            window.location.href = `payment.html?ref=${encodeURIComponent(paymentRef)}`;
+        }
     } catch (error) {
         showAlert(flashBox, 'danger', error.message);
         button.disabled = false;
@@ -162,8 +223,8 @@ if (user) {
         $('passengerName').value = user.fullName ?? '';
         $('passengerPhone').value = user.phone ?? '';
         $('passengerEmail').value = user.email ?? '';
+        showRoundTripBanner();
         loadTrip().catch((error) => showAlert(flashBox, 'danger', error.message));
-        loadReturnTrip().catch(() => sessionStorage.removeItem(RETURN_TRIP_KEY));
         setInterval(() => refreshSeats(false), 8000);
     }
 }

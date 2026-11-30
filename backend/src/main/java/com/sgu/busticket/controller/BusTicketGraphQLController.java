@@ -11,6 +11,7 @@ import com.sgu.busticket.service.BusService;
 import com.sgu.busticket.service.QrCodeService;
 import com.sgu.busticket.service.RouteService;
 import com.sgu.busticket.service.TicketService;
+import com.sgu.busticket.service.TripSearchService;
 import com.sgu.busticket.service.TripService;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.BatchMapping;
@@ -19,19 +20,15 @@ import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 
-import java.text.Normalizer;
-import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Controller
 public class BusTicketGraphQLController {
 
     private final TripService tripService;
+    private final TripSearchService tripSearchService;
     private final BusService busService;
     private final RouteService routeService;
     private final TicketService ticketService;
@@ -40,6 +37,7 @@ public class BusTicketGraphQLController {
     private final CurrentUser currentUser;
 
     public BusTicketGraphQLController(TripService tripService,
+                                      TripSearchService tripSearchService,
                                       BusService busService,
                                       RouteService routeService,
                                       TicketService ticketService,
@@ -47,6 +45,7 @@ public class BusTicketGraphQLController {
                                       ImageHelper imageHelper,
                                       CurrentUser currentUser) {
         this.tripService = tripService;
+        this.tripSearchService = tripSearchService;
         this.busService = busService;
         this.routeService = routeService;
         this.ticketService = ticketService;
@@ -133,53 +132,7 @@ public class BusTicketGraphQLController {
                                   @Argument String busType,
                                   @Argument String timeSlot,
                                   @Argument String sortBy) {
-        List<Trip> trips = tripService.getAllTrips();
-
-        if (departure != null && !departure.trim().isEmpty()) {
-            trips = trips.stream()
-                    .filter(t -> t.getRoute() != null && matchesKeyword(t.getRoute().getDeparture(), departure))
-                    .collect(Collectors.toList());
-        }
-
-        if (destination != null && !destination.trim().isEmpty()) {
-            trips = trips.stream()
-                    .filter(t -> t.getRoute() != null && matchesKeyword(t.getRoute().getDestination(), destination))
-                    .collect(Collectors.toList());
-        }
-
-        if (departureDate != null && !departureDate.trim().isEmpty()) {
-            LocalDate targetDate = LocalDate.parse(departureDate.trim());
-            trips = trips.stream()
-                    .filter(t -> t.getDepartureTime() != null && t.getDepartureTime().toLocalDate().equals(targetDate))
-                    .collect(Collectors.toList());
-        }
-
-        if (busType != null && !busType.trim().isEmpty() && !"ALL".equalsIgnoreCase(busType)) {
-            trips = trips.stream()
-                    .filter(t -> t.getBus() != null && imageHelper.busTypeCode(t.getBus().getBusName()).equalsIgnoreCase(busType.trim()))
-                    .collect(Collectors.toList());
-        }
-
-        if (timeSlot != null && !timeSlot.trim().isEmpty() && !"ALL".equalsIgnoreCase(timeSlot)) {
-            trips = trips.stream()
-                    .filter(t -> imageHelper.matchesTimeSlot(t.getDepartureTime(), timeSlot.trim()))
-                    .collect(Collectors.toList());
-        }
-
-        String sort = (sortBy != null) ? sortBy : "time_asc";
-        switch (sort) {
-            case "price_asc":
-                trips.sort(Comparator.comparing(Trip::getPrice, Comparator.nullsLast(Comparator.naturalOrder())));
-                break;
-            case "price_desc":
-                trips.sort(Comparator.comparing(Trip::getPrice, Comparator.nullsLast(Comparator.reverseOrder())));
-                break;
-            default:
-                trips.sort(Comparator.comparing(Trip::getDepartureTime, Comparator.nullsLast(Comparator.naturalOrder())));
-                break;
-        }
-
-        return trips;
+        return tripSearchService.search(departure, destination, departureDate, busType, timeSlot, sortBy);
     }
 
     // Chỉ Nhân viên/Admin đã đăng nhập mới được tra cứu thông tin hành khách (tên, SĐT, email...)
@@ -280,74 +233,4 @@ public class BusTicketGraphQLController {
         return "Nhân viên điều hành";
     }
 
-    private static final Map<String, String> CITY_ALIASES = Map.ofEntries(
-            Map.entry("hcm", "ho chi minh"),
-            Map.entry("tphcm", "ho chi minh"),
-            Map.entry("sg", "ho chi minh"),
-            Map.entry("saigon", "ho chi minh"),
-            Map.entry("dl", "da lat"),
-            Map.entry("dlat", "da lat"),
-            Map.entry("nt", "nha trang"),
-            Map.entry("ntrang", "nha trang"),
-            Map.entry("hn", "ha noi"),
-            Map.entry("hnoi", "ha noi"),
-            Map.entry("dn", "da nang"),
-            Map.entry("dnang", "da nang"),
-            Map.entry("sp", "sapa"),
-            Map.entry("vt", "vung tau"),
-            Map.entry("ct", "can tho"),
-            Map.entry("pt", "phan thiet"),
-            Map.entry("qn", "quy nhon"),
-            Map.entry("bmt", "buon ma thuot")
-    );
-
-    private boolean matchesKeyword(String source, String keyword) {
-        if (source == null || keyword == null) return false;
-
-        String cleanSource = normalizeText(source);
-        String cleanKeyword = normalizeText(keyword);
-        String compactKeyword = cleanKeyword.replace(" ", "");
-        if (compactKeyword.isEmpty()) return false;
-
-        // 1. Kiểm tra theo từ điển tên gọi / viết tắt đặc biệt
-        String mappedKeyword = CITY_ALIASES.get(compactKeyword);
-        if (mappedKeyword != null && cleanSource.contains(mappedKeyword)) {
-            return true;
-        }
-
-        // 2. Khớp gần đúng (có dấu cách hoặc viết dính liền không dấu cách: "dalat", "sa pa")
-        String compactSource = cleanSource.replace(" ", "");
-        if (cleanSource.contains(cleanKeyword) || compactSource.contains(compactKeyword)) {
-            return true;
-        }
-
-        // 3. Tự động khớp chữ cái đầu cho mọi tỉnh thành (từ 2 ký tự trở lên: "dl", "nt", "pr", "cm"...)
-        if (compactKeyword.length() >= 2) {
-            String sourceWithoutPrefix = cleanSource.replaceFirst("^(tp|thanh pho|tinh|thi xa)\\s+", "");
-            String initialsFull = extractInitials(cleanSource);
-            String initialsShort = extractInitials(sourceWithoutPrefix);
-            return initialsFull.equals(compactKeyword) || initialsShort.equals(compactKeyword);
-        }
-
-        return false;
-    }
-
-    private String extractInitials(String text) {
-        StringBuilder sb = new StringBuilder();
-        for (String word : text.split("\\s+")) {
-            if (!word.isEmpty()) {
-                sb.append(word.charAt(0));
-            }
-        }
-        return sb.toString();
-    }
-
-    private String normalizeText(String input) {
-        String lower = input.trim().toLowerCase(Locale.ROOT)
-                .replace("đ", "d")
-                .replaceAll("[.,\\-]", " ")
-                .replaceAll("\\s+", " ");
-        String normalized = Normalizer.normalize(lower, Normalizer.Form.NFD);
-        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
-    }
 }

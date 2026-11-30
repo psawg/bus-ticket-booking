@@ -169,7 +169,7 @@
                 const durationHours = (route.duration / 3600).toFixed(1);
                 distanceInput.value = distanceKm;
                 if (routeLine) map.removeLayer(routeLine);
-                routeLine = L.geoJSON(route.geometry, { style: { color: '#0d6efd', weight: 5, opacity: 0.85 } }).addTo(map);
+                routeLine = L.geoJSON(route.geometry, { style: { color: '#2563eb', weight: 5, opacity: 0.85 } }).addTo(map);
                 map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
                 setStatus(`<i class="bi bi-check-circle-fill me-1"></i>Khoảng cách đường bộ: <b>${distanceKm} km</b> (Ước tính chạy xe ~${durationHours} giờ).`, 'success');
             } else {

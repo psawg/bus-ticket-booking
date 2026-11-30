@@ -93,3 +93,11 @@ export function seatsLabel(seats) {
 export function queryParam(name) {
     return new URLSearchParams(window.location.search).get(name);
 }
+
+// Phân trang phía client cho danh sách chuyến (đã tải hết từ server, không gọi lại API khi đổi trang)
+export function paginate(items, page, pageSize) {
+    const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize;
+    return { page: safePage, totalPages, pageItems: items.slice(start, start + pageSize) };
+}

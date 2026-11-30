@@ -36,6 +36,11 @@ public class BookingGraphQlController {
     public record BookingInput(String passengerName, String passengerPhone, String passengerEmail, List<String> seats) {
     }
 
+    public record RoundTripBookingInput(String passengerName, String passengerPhone, String passengerEmail,
+                                        Long outboundTripId, List<String> outboundSeats,
+                                        Long returnTripId, List<String> returnSeats) {
+    }
+
     public record SeatLayout(List<String> rowA, List<String> rowB) {
     }
 
@@ -149,6 +154,27 @@ public class BookingGraphQlController {
                 ? input.passengerEmail().trim() : user.getEmail();
         List<Ticket> tickets = ticketService.bookSeatsOnline(trip, user, input.passengerName(),
                 input.passengerPhone(), email, input.seats());
+        String paymentRef = tickets.get(0).getPaymentRef();
+        return toOrder(paymentRef, tickets);
+    }
+
+    // Vé khứ hồi: đặt cả 2 chiều trong 1 giao dịch (chung 1 paymentRef) — thanh toán 1 lần cho cả đi lẫn về
+    @MutationMapping
+    public PaymentOrder bookRoundTripSeats(@Argument RoundTripBookingInput input) {
+        User user = currentUser.requireLogin();
+        Trip outboundTrip = tripService.getTripById(input.outboundTripId());
+        Trip returnTrip = tripService.getTripById(input.returnTripId());
+        if (outboundTrip == null || returnTrip == null) {
+            throw new IllegalArgumentException("Không tìm thấy chuyến xe!");
+        }
+        if (input.passengerName() == null || input.passengerName().isBlank()
+                || input.passengerPhone() == null || input.passengerPhone().isBlank()) {
+            throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại hành khách!");
+        }
+        String email = (input.passengerEmail() != null && !input.passengerEmail().isBlank())
+                ? input.passengerEmail().trim() : user.getEmail();
+        List<Ticket> tickets = ticketService.bookRoundTripSeatsOnline(outboundTrip, returnTrip, user,
+                input.passengerName(), input.passengerPhone(), email, input.outboundSeats(), input.returnSeats());
         String paymentRef = tickets.get(0).getPaymentRef();
         return toOrder(paymentRef, tickets);
     }

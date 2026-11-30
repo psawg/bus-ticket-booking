@@ -23,6 +23,11 @@ class BookingGraphQlTest extends GraphQlTestSupport {
               bookSeats(tripId: $tripId, input: $in) { paymentRef status totalAmount tickets { id status } }
             }
             """;
+    private static final String BOOK_ROUND_TRIP = """
+            mutation($in: RoundTripBookingInput!) {
+              bookRoundTripSeats(input: $in) { paymentRef status totalAmount tickets { id status } }
+            }
+            """;
     private static final String MY_TICKETS = "query { myTickets { id status paymentStatus refundAmount } }";
     private static final String PREVIEW_CANCEL = """
             query($id: ID!) {
@@ -115,6 +120,54 @@ class BookingGraphQlTest extends GraphQlTestSupport {
     void bookSeats_anonymous_unauthorized() {
         graphQlTester.document(BOOK).variable("tripId", createTrip().getId()).variable("in", bookingInput("A01"))
                 .execute().errors().expect(e -> e.getErrorType() == ErrorType.UNAUTHORIZED);
+    }
+
+    @Test
+    void bookRoundTripSeats_combinesBothLegsIntoOnePaymentRefAndTotal() {
+        String token = tokenFor("khachhang");
+        Trip outbound = createTripAt(nowVn().plusDays(1), new BigDecimal("200000"));
+        Trip back = createTripAt(nowVn().plusDays(3), new BigDecimal("250000"));
+
+        Map<String, Object> input = Map.of(
+                "passengerName", "Nguyễn Văn Khách",
+                "passengerPhone", "0901000003",
+                "passengerEmail", "customer@gmail.com",
+                "outboundTripId", outbound.getId(),
+                "outboundSeats", List.of("A01"),
+                "returnTripId", back.getId(),
+                "returnSeats", List.of("B01", "B02")
+        );
+
+        graphQl(token).document(BOOK_ROUND_TRIP).variable("in", input).execute()
+                .path("bookRoundTripSeats.tickets").entityList(Object.class).hasSize(3)
+                .path("bookRoundTripSeats.status").entity(String.class).isEqualTo("PENDING_PAYMENT")
+                // 1 vé chiều đi (200,000) + 2 vé chiều về (250,000 x 2) = 700,000, cùng 1 paymentRef duy nhất
+                .path("bookRoundTripSeats.totalAmount").entity(Double.class).isEqualTo(700000.0);
+    }
+
+    @Test
+    void bookRoundTripSeats_rollsBackOutboundWhenReturnSeatUnavailable() {
+        // Tài khoản mới, tách biệt khỏi dữ liệu mẫu dùng chung — để đếm myTickets chính xác tuyệt đối
+        String token = otherCustomerToken();
+        Trip outbound = createTripAt(nowVn().plusDays(1), new BigDecimal("200000"));
+        Trip back = createTripAt(nowVn().plusDays(3), new BigDecimal("250000"));
+        createPaidTicket(back, "B01"); // ghế B01 chiều về đã có khách khác đặt trước
+
+        Map<String, Object> input = Map.of(
+                "passengerName", "Nguyễn Văn Khách",
+                "passengerPhone", "0901000003",
+                "passengerEmail", "customer@gmail.com",
+                "outboundTripId", outbound.getId(),
+                "outboundSeats", List.of("A01"),
+                "returnTripId", back.getId(),
+                "returnSeats", List.of("B01")
+        );
+
+        graphQl(token).document(BOOK_ROUND_TRIP).variable("in", input).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST);
+
+        // Chiều đi không được giữ chỗ dở dang khi chiều về thất bại (rollback toàn bộ giao dịch)
+        graphQl(token).document(MY_TICKETS).execute().path("myTickets").entityList(Object.class).hasSize(0);
     }
 
     @Test

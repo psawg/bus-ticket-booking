@@ -2,7 +2,7 @@ import { gql } from '../api.js';
 import { requireRole } from '../auth.js';
 import { renderNavbar } from '../navbar.js';
 import { renderFlash, setFlash, showAlert } from '../flash.js';
-import { formatDateTime, formatMoney, queryParam } from '../format.js';
+import { escapeHtml, formatDateTime, formatMoney, queryParam } from '../format.js';
 
 const user = requireRole();
 renderNavbar('my-tickets');
@@ -11,7 +11,7 @@ const flashBox = $('flash');
 renderFlash(flashBox);
 
 const paymentRef = queryParam('ref');
-let tripId = null;
+let soleTripId = null; // chỉ có giá trị khi đơn này chỉ gồm 1 chuyến (vé một chiều)
 
 function startCountdown(seconds) {
     let remaining = seconds;
@@ -22,7 +22,7 @@ function startCountdown(seconds) {
         if (remaining <= 0) {
             clearInterval(timer);
             setFlash('danger', 'Đã hết 10 phút giữ ghế. Vui lòng chọn ghế lại!');
-            window.location.href = tripId ? `seat-selection.html?tripId=${tripId}` : 'index.html';
+            window.location.href = soleTripId ? `seat-selection.html?tripId=${soleTripId}` : 'index.html';
             return;
         }
         remaining -= 1;
@@ -31,16 +31,29 @@ function startCountdown(seconds) {
     tick();
 }
 
+// 1 khối hiển thị cho mỗi chuyến trong đơn (vé khứ hồi có 2 khối: chiều đi + chiều về)
+function tripLegHtml(trip, seats) {
+    const route = trip?.route ? `${escapeHtml(trip.route.departure)} ➔ ${escapeHtml(trip.route.destination)}` : '';
+    const bus = trip?.bus ? `${escapeHtml(trip.bus.busName)} (${escapeHtml(trip.bus.licensePlate)})` : '';
+    return `<div class="bg-light rounded-3 p-3 border mb-2">
+        <div class="fw-bold text-primary mb-1">${route}</div>
+        <div class="small text-muted mb-1">${bus}</div>
+        <div class="small text-muted">Khởi hành: <strong class="text-dark">${formatDateTime(trip?.departureTime)}</strong></div>
+        <div class="small text-muted">Ghế: <span class="badge bg-dark">${escapeHtml(seats.join(', '))}</span></div>
+    </div>`;
+}
+
 async function load() {
     const data = await gql(`query($ref: String!) {
         paymentOrder(paymentRef: $ref) {
             paymentRef status seatList totalAmount remainingSeconds
-            tickets { passengerName passengerPhone passengerEmail }
-            trip { id departureTime route { departure destination } bus { busName licensePlate } }
+            tickets { passengerName passengerPhone passengerEmail seatNumber
+                trip { id departureTime route { departure destination } bus { busName licensePlate } } }
         }
     }`, { ref: paymentRef });
     const order = data.paymentOrder;
-    tripId = order.trip?.id;
+    const tripIds = [...new Set(order.tickets.map((t) => t.trip?.id).filter(Boolean))];
+    soleTripId = tripIds.length === 1 ? tripIds[0] : null;
 
     if (order.status === 'BOOKED') {
         setFlash('success', `Đơn hàng ${paymentRef} đã được thanh toán!`);
@@ -49,7 +62,7 @@ async function load() {
     }
     if (order.status === 'CANCELLED') {
         setFlash('danger', `Đơn hàng ${paymentRef} đã bị hủy hoặc hết thời gian giữ ghế!`);
-        window.location.href = tripId ? `seat-selection.html?tripId=${tripId}` : 'index.html';
+        window.location.href = soleTripId ? `seat-selection.html?tripId=${soleTripId}` : 'index.html';
         return;
     }
 
@@ -58,10 +71,21 @@ async function load() {
     $('passengerName').textContent = first.passengerName;
     $('passengerPhone').textContent = first.passengerPhone;
     $('passengerEmail').textContent = first.passengerEmail ?? '';
-    $('tripRoute').textContent = order.trip?.route ? `${order.trip.route.departure} ➔ ${order.trip.route.destination}` : '';
-    $('tripBus').textContent = order.trip?.bus ? `${order.trip.bus.busName} (${order.trip.bus.licensePlate})` : '';
-    $('tripTime').textContent = formatDateTime(order.trip?.departureTime);
-    $('seatList').textContent = order.seatList;
+
+    $('roundTripBanner').classList.toggle('d-none', tripIds.length <= 1);
+
+    // Gộp vé theo từng chuyến để hiển thị 1 khối/chuyến (vé khứ hồi: chiều đi + chiều về)
+    const seatsByTrip = new Map();
+    order.tickets.forEach((t) => {
+        const id = t.trip?.id;
+        if (!seatsByTrip.has(id)) seatsByTrip.set(id, { trip: t.trip, seats: [] });
+        seatsByTrip.get(id).seats.push(t.seatNumber);
+    });
+    $('tripLegsContainer').innerHTML = [...seatsByTrip.values()]
+        .sort((a, b) => new Date(a.trip?.departureTime ?? 0) - new Date(b.trip?.departureTime ?? 0))
+        .map((leg) => tripLegHtml(leg.trip, leg.seats))
+        .join('');
+
     $('seatListTop').textContent = order.seatList;
     $('totalAmount').textContent = formatMoney(order.totalAmount);
     startCountdown(order.remainingSeconds);
@@ -87,9 +111,8 @@ $('btnCancel').addEventListener('click', async () => {
     if (!confirm('Hủy giao dịch sẽ nhả lại các ghế đang giữ. Bạn chắc chắn muốn hủy?')) return;
     try {
         await gql('mutation($ref: String!) { cancelPendingPayment(paymentRef: $ref) }', { ref: paymentRef });
-        sessionStorage.removeItem('sgu_return_trip');
         setFlash('warning', 'Bạn đã hủy giao dịch thanh toán. Ghế đã được mở lại.');
-        window.location.href = tripId ? `seat-selection.html?tripId=${tripId}` : 'index.html';
+        window.location.href = soleTripId ? `seat-selection.html?tripId=${soleTripId}` : 'index.html';
     } catch (error) {
         showAlert(flashBox, 'danger', error.message);
     }
