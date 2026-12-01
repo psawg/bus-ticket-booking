@@ -251,3 +251,16 @@ select:focus-visible, textarea:focus-visible {
     font-weight: 600;
     font-size: 0.85rem;
 }
+
+@media (max-width: 991.98px) {
+    .app-header #navbarNav {
+        flex-basis: 100%;
+        width: 100%;
+    }
+    .app-header .nav-pills-wrap {
+        border-radius: 1rem;
+        flex-direction: column;
+        width: 100%;
+    }
+}
+

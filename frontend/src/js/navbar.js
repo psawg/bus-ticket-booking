@@ -56,8 +56,8 @@ export function renderNavbar(activeKey) {
 
     container.innerHTML = `
         <header class="app-header">
-            <nav class="navbar navbar-expand-lg container-fluid px-4">
-                <div class="d-flex align-items-center justify-content-between w-100" style="height: 80px;">
+            <nav class="navbar navbar-expand-lg container-fluid px-3 px-lg-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between w-100 py-2 py-lg-0" style="min-height: 80px;">
                     <a href="index.html" class="d-flex align-items-center gap-3 text-decoration-none flex-shrink-0">
                         <span class="logo-badge"><i class="bi bi-bus-front-fill"></i></span>
                         <span class="d-flex flex-column">

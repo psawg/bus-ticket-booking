@@ -164,6 +164,7 @@ public class TicketService {
     public List<Ticket> bookRoundTripSeatsOnline(Trip outboundTrip, Trip returnTrip, User user,
                                                   String passengerName, String passengerPhone, String passengerEmail,
                                                   List<String> outboundSeats, List<String> returnSeats) {
+        validateRoundTripOrder(outboundTrip, returnTrip);
         String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime now = nowVn();
         LocalDateTime expiresAt = now.plusMinutes(10);
@@ -172,6 +173,23 @@ public class TicketService {
         tickets.addAll(bookSeatsForTrip(returnTrip, user, passengerName, passengerPhone,
                 passengerEmail, returnSeats, paymentRef, now, expiresAt));
         return tickets;
+    }
+
+    private void validateRoundTripOrder(Trip outboundTrip, Trip returnTrip) {
+        if (outboundTrip == null || returnTrip == null) {
+            throw new IllegalArgumentException("Không tìm thấy chuyến xe!");
+        }
+        if (outboundTrip.getId() != null && outboundTrip.getId().equals(returnTrip.getId())) {
+            throw new IllegalArgumentException("Chuyến về không được trùng với chuyến đi!");
+        }
+        if (outboundTrip.getDepartureTime() != null && returnTrip.getDepartureTime() != null) {
+            if (returnTrip.getDepartureTime().toLocalDate().isBefore(outboundTrip.getDepartureTime().toLocalDate())) {
+                throw new IllegalArgumentException("Ngày về phải lớn hơn hoặc bằng ngày đi!");
+            }
+            if (!returnTrip.getDepartureTime().isAfter(outboundTrip.getDepartureTime())) {
+                throw new IllegalArgumentException("Giờ khởi hành chuyến về phải sau chuyến đi!");
+            }
+        }
     }
 
     private List<Ticket> bookSeatsForTrip(Trip trip, User user, String passengerName,

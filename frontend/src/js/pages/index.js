@@ -33,6 +33,7 @@ const pickReturnForTripId = params.get('pickReturnFor');
 $('departureInput').value = (pickReturnForTripId ? params.get('returnDep') : params.get('departure')) ?? '';
 $('destinationInput').value = (pickReturnForTripId ? params.get('returnDest') : params.get('destination')) ?? '';
 $('departureDateInput').value = (pickReturnForTripId ? params.get('returnDate') : params.get('departureDate')) ?? '';
+$('returnDateInput').value = params.get('returnDate') ?? '';
 $('sortBySelect').value = params.get('sortBy') ?? 'time_asc';
 $('busTypeSelect').value = params.get('busType') ?? 'ALL';
 $('timeSlotSelect').value = params.get('timeSlot') ?? 'ALL';
@@ -43,8 +44,39 @@ function isRoundTrip() {
     return roundtrip.checked;
 }
 
+function syncReturnDateConstraints() {
+    const depDate = $('departureDateInput').value;
+    $('returnDateInput').min = depDate || '';
+}
+
 function toggleTripType() {
-    $('returnDateWrap').classList.toggle('d-none', !isRoundTrip());
+    const round = isRoundTrip();
+    $('returnDateWrap').classList.toggle('d-none', !round);
+    $('returnDateInput').required = round;
+    syncReturnDateConstraints();
+    refreshOutboundLinks();
+}
+
+function validateRoundTripDates(tripDepartureDate = null) {
+    if (pickReturnForTripId || !isRoundTrip()) return true;
+    const returnDate = $('returnDateInput').value;
+    if (!returnDate) {
+        showAlert(flashBox, 'warning', 'Vui lòng chọn Ngày về khi đặt vé khứ hồi!');
+        $('returnDateInput').focus();
+        return false;
+    }
+    const depDate = $('departureDateInput').value;
+    if (depDate && returnDate < depDate) {
+        showAlert(flashBox, 'warning', 'Ngày về phải lớn hơn hoặc bằng ngày đi!');
+        $('returnDateInput').focus();
+        return false;
+    }
+    if (tripDepartureDate && returnDate < tripDepartureDate) {
+        showAlert(flashBox, 'warning', 'Ngày về phải lớn hơn hoặc bằng ngày khởi hành của chuyến đi!');
+        $('returnDateInput').focus();
+        return false;
+    }
+    return true;
 }
 
 function filters() {
@@ -85,17 +117,18 @@ function ratingHtml(routeId) {
 // Bước chọn chuyến VỀ: đi thẳng sang chọn ghế, mang theo id chuyến đi đã chọn ghế trước đó
 // Tìm chuyến bình thường (khứ hồi): mang theo tiêu chí tìm chuyến về (đảo chiều đi/đến) để hỏi lại sau khi chọn ghế chiều đi
 // Một chiều: giữ nguyên như cũ
-function bookingHref(tripId) {
+function bookingHref(tripId, tripObj = null) {
     if (pickReturnForTripId) {
         return `seat-selection.html?tripId=${tripId}&outboundTripId=${pickReturnForTripId}`;
     }
+    const trip = tripObj ?? allTrips.find((t) => String(t.id) === String(tripId));
     if (isRoundTrip() && $('returnDateInput').value) {
         const f = filters();
         const query = new URLSearchParams({
             tripId,
             roundTrip: '1',
-            returnDep: f.dest ?? '',
-            returnDest: f.dep ?? '',
+            returnDep: f.dest ?? trip?.route?.destination ?? '',
+            returnDest: f.dep ?? trip?.route?.departure ?? '',
             returnDate: $('returnDateInput').value,
         });
         return `seat-selection.html?${query.toString()}`;
@@ -182,12 +215,24 @@ $('tripsPagination').addEventListener('click', (event) => {
     $('danh-sach-chuyen').scrollIntoView({ behavior: 'smooth' });
 });
 
+$('tripsGrid').addEventListener('click', (event) => {
+    const link = event.target.closest('.btn-book-outbound');
+    if (!link) return;
+    const trip = allTrips.find((t) => String(t.id) === String(link.dataset.tripId));
+    const tripDate = trip?.departureTime ? String(trip.departureTime).slice(0, 10) : null;
+    if (!validateRoundTripDates(tripDate)) {
+        event.preventDefault();
+        return;
+    }
+    link.href = bookingHref(link.dataset.tripId, trip);
+});
+
 async function search() {
     const f = filters();
     syncUrl(f);
     $('outboundTitle').textContent = pickReturnForTripId
         ? 'Chuyến Về'
-        : (isRoundTrip() ? 'Chuyến Đi' : 'Các Chuyến Xe Đang Mở Bán');
+        : (isRoundTrip() && $('returnDateInput').value ? 'Chuyến Đi' : 'Các Chuyến Xe Đang Mở Bán');
     try {
         const data = await gql(SEARCH, f);
         const trips = data.searchTrips ?? [];
@@ -236,9 +281,18 @@ function resetSearch() {
 
 form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (!validateRoundTripDates()) return;
     search();
 });
 ['sortBySelect', 'busTypeSelect', 'timeSlotSelect'].forEach((id) => $(id).addEventListener('change', search));
+$('departureDateInput').addEventListener('change', () => {
+    syncReturnDateConstraints();
+    refreshOutboundLinks();
+});
+$('returnDateInput').addEventListener('change', () => {
+    refreshOutboundLinks();
+    if (isRoundTrip() && validateRoundTripDates()) search();
+});
 $('btnResetSearch').addEventListener('click', resetSearch);
 oneway.addEventListener('change', () => { toggleTripType(); search(); });
 roundtrip.addEventListener('change', toggleTripType);

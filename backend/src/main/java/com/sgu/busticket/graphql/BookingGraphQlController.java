@@ -167,6 +167,17 @@ public class BookingGraphQlController {
         if (outboundTrip == null || returnTrip == null) {
             throw new IllegalArgumentException("Không tìm thấy chuyến xe!");
         }
+        if (outboundTrip.getId().equals(returnTrip.getId())) {
+            throw new IllegalArgumentException("Chuyến về không được trùng với chuyến đi!");
+        }
+        if (outboundTrip.getDepartureTime() != null && returnTrip.getDepartureTime() != null) {
+            if (returnTrip.getDepartureTime().toLocalDate().isBefore(outboundTrip.getDepartureTime().toLocalDate())) {
+                throw new IllegalArgumentException("Ngày về phải lớn hơn hoặc bằng ngày đi!");
+            }
+            if (!returnTrip.getDepartureTime().isAfter(outboundTrip.getDepartureTime())) {
+                throw new IllegalArgumentException("Giờ khởi hành chuyến về phải sau chuyến đi!");
+            }
+        }
         if (input.passengerName() == null || input.passengerName().isBlank()
                 || input.passengerPhone() == null || input.passengerPhone().isBlank()) {
             throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại hành khách!");

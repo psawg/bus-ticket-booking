@@ -83,7 +83,7 @@ public class ChatAssistantService {
     private final String apiKey;
 
     public ChatAssistantService(ChatClient.Builder chatClientBuilder, TripSearchTool tripSearchTool, Clock clock,
-                                 @Value("${spring.ai.google.genai.api-key}") String apiKey) {
+                                 @Value("${spring.ai.google.genai.api-key:}") String apiKey) {
         this.chatClient = chatClientBuilder
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultTools(tripSearchTool)
@@ -96,10 +96,22 @@ public class ChatAssistantService {
     public record ChatTurn(String role, String content) {
     }
 
-    static final int MAX_HISTORY_TURNS = 10;
+    public static final int MAX_HISTORY_TURNS = 10;
+    public static final int MAX_HISTORY_CONTENT_LENGTH = 1000;
+
+    public static boolean isMissingOrPlaceholderKey(String apiKey) {
+        if (apiKey == null) {
+            return true;
+        }
+        String trimmed = apiKey.trim();
+        return trimmed.isEmpty()
+                || MISSING_KEY_PLACEHOLDER.equalsIgnoreCase(trimmed)
+                || "xxxx".equalsIgnoreCase(trimmed)
+                || "your-gemini-api-key".equalsIgnoreCase(trimmed);
+    }
 
     public String ask(String message, List<ChatTurn> history) {
-        if (MISSING_KEY_PLACEHOLDER.equals(apiKey)) {
+        if (isMissingOrPlaceholderKey(apiKey)) {
             return NOT_CONFIGURED_MESSAGE;
         }
         try {
@@ -125,7 +137,14 @@ public class ChatAssistantService {
                 ? history.subList(history.size() - MAX_HISTORY_TURNS, history.size())
                 : history;
         return recent.stream()
-                .<Message>map(t -> "user".equals(t.role()) ? new UserMessage(t.content()) : new AssistantMessage(t.content()))
+                .filter(t -> t != null && t.content() != null && !t.content().isBlank()
+                        && ("user".equals(t.role()) || "assistant".equals(t.role())))
+                .<Message>map(t -> {
+                    String safeContent = t.content().length() > MAX_HISTORY_CONTENT_LENGTH
+                            ? t.content().substring(0, MAX_HISTORY_CONTENT_LENGTH)
+                            : t.content();
+                    return "user".equals(t.role()) ? new UserMessage(safeContent) : new AssistantMessage(safeContent);
+                })
                 .toList();
     }
 }

@@ -54,6 +54,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-missing-gemini-api-key}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       # Giờ Việt Nam cho các quy tắc theo thời gian (giữ ghế, hủy vé, lọc chuyến đã chạy)
       TZ: Asia/Ho_Chi_Minh
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Ho_Chi_Minh

@@ -1,11 +1,16 @@
 package com.sgu.busticket.service;
 
 import com.sgu.busticket.config.ImageHelper;
+import com.sgu.busticket.config.TimeConfig;
 import com.sgu.busticket.entity.Trip;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.text.Normalizer;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -17,15 +22,22 @@ public class TripSearchService {
 
     private final TripService tripService;
     private final ImageHelper imageHelper;
+    private final Clock clock;
 
     public TripSearchService(TripService tripService, ImageHelper imageHelper) {
+        this(tripService, imageHelper, Clock.system(TimeConfig.VIETNAM_ZONE));
+    }
+
+    @Autowired
+    public TripSearchService(TripService tripService, ImageHelper imageHelper, Clock clock) {
         this.tripService = tripService;
         this.imageHelper = imageHelper;
+        this.clock = clock;
     }
 
     public List<Trip> search(String departure, String destination, String departureDate,
                               String busType, String timeSlot, String sortBy) {
-        List<Trip> trips = tripService.getAllTrips();
+        List<Trip> trips = new ArrayList<>(tripService.getAllTrips());
 
         if (departure != null && !departure.trim().isEmpty()) {
             trips = trips.stream()
@@ -67,7 +79,11 @@ public class TripSearchService {
                 trips.sort(Comparator.comparing(Trip::getPrice, Comparator.nullsLast(Comparator.reverseOrder())));
                 break;
             default:
-                trips.sort(Comparator.comparing(Trip::getDepartureTime, Comparator.nullsLast(Comparator.naturalOrder())));
+                // Ưu tiên các chuyến sắp khởi hành (>= hiện tại) lên đầu Trang 1 trước các chuyến lịch sử đã chạy
+                LocalDateTime now = LocalDateTime.now(clock);
+                trips.sort(Comparator
+                        .comparing((Trip t) -> t.getDepartureTime() == null || t.getDepartureTime().isBefore(now))
+                        .thenComparing(Trip::getDepartureTime, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
         }
 

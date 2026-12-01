@@ -81,12 +81,15 @@ async function load() {
         if (!seatsByTrip.has(id)) seatsByTrip.set(id, { trip: t.trip, seats: [] });
         seatsByTrip.get(id).seats.push(t.seatNumber);
     });
-    $('tripLegsContainer').innerHTML = [...seatsByTrip.values()]
-        .sort((a, b) => new Date(a.trip?.departureTime ?? 0) - new Date(b.trip?.departureTime ?? 0))
+    const sortedLegs = [...seatsByTrip.values()]
+        .sort((a, b) => new Date(a.trip?.departureTime ?? 0) - new Date(b.trip?.departureTime ?? 0));
+    $('tripLegsContainer').innerHTML = sortedLegs
         .map((leg) => tripLegHtml(leg.trip, leg.seats))
         .join('');
 
-    $('seatListTop').textContent = order.seatList;
+    $('seatListTop').textContent = sortedLegs.length > 1
+        ? `Đi: ${sortedLegs[0].seats.join(', ')} · Về: ${sortedLegs[1].seats.join(', ')}`
+        : order.seatList;
     $('totalAmount').textContent = formatMoney(order.totalAmount);
     startCountdown(order.remainingSeconds);
 }

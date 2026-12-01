@@ -3,6 +3,7 @@ import { escapeHtml } from './format.js';
 
 const MAX_MESSAGE_LENGTH = 500;
 const MAX_HISTORY_TURNS = 10;
+const MAX_HISTORY_CONTENT_LENGTH = 1000;
 
 const CHAT_MUTATION = `mutation($msg: String!, $history: [ChatTurnInput!]) { chatWithAssistant(message: $msg, history: $history) }`;
 
@@ -13,9 +14,12 @@ export function validateChatMessage(message) {
     return null;
 }
 
-// Chỉ giữ tối đa N lượt gần nhất gửi lên server, tránh payload/token phình to khi hội thoại dài
+// Chỉ giữ tối đa N lượt gần nhất gửi lên server và giới hạn độ dài mỗi lượt để tránh phình payload/token
 export function trimHistory(history, maxTurns = MAX_HISTORY_TURNS) {
-    return history.length > maxTurns ? history.slice(history.length - maxTurns) : history;
+    const sliced = history.length > maxTurns ? history.slice(history.length - maxTurns) : history;
+    return sliced.map((turn) => (turn.content && turn.content.length > MAX_HISTORY_CONTENT_LENGTH
+        ? { ...turn, content: turn.content.slice(0, MAX_HISTORY_CONTENT_LENGTH) }
+        : turn));
 }
 
 // Vẽ nút chat nổi + popup vào <div id="chatWidget">, theo đúng pattern renderNavbar() (navbar.js)

@@ -92,6 +92,16 @@ class ChatAssistantServiceTest {
     }
 
     @Test
+    void ask_skipsNetworkCall_whenApiKeyIsBlankOrSampleXxxx() {
+        for (String invalidKey : List.of("", "   ", "xxxx", "XXXX")) {
+            ChatAssistantService service = new ChatAssistantService(builder, tripSearchTool, clock, invalidKey);
+            assertThat(service.ask("Có chuyến đi Đà Lạt không?", List.of()))
+                    .isEqualTo(ChatAssistantService.NOT_CONFIGURED_MESSAGE);
+        }
+        verify(chatClient, never()).prompt();
+    }
+
+    @Test
     void ask_passesHistoryAsMessages_inOrder() {
         when(callResponseSpec.content()).thenReturn("...");
         List<ChatAssistantService.ChatTurn> history = List.of(

@@ -1,12 +1,15 @@
 package com.sgu.busticket.service;
 
 import com.sgu.busticket.config.ImageHelper;
+import com.sgu.busticket.config.TimeConfig;
 import com.sgu.busticket.entity.Trip;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,11 +25,18 @@ public class TripSearchTool {
     private final TripSearchService tripSearchService;
     private final TicketService ticketService;
     private final ImageHelper imageHelper;
+    private final Clock clock;
 
     public TripSearchTool(TripSearchService tripSearchService, TicketService ticketService, ImageHelper imageHelper) {
+        this(tripSearchService, ticketService, imageHelper, Clock.system(TimeConfig.VIETNAM_ZONE));
+    }
+
+    @Autowired
+    public TripSearchTool(TripSearchService tripSearchService, TicketService ticketService, ImageHelper imageHelper, Clock clock) {
         this.tripSearchService = tripSearchService;
         this.ticketService = ticketService;
         this.imageHelper = imageHelper;
+        this.clock = clock;
     }
 
     @Tool(description = "Tìm các chuyến xe khách đang mở bán theo điểm đi, điểm đến, ngày khởi hành (yyyy-MM-dd). " +
@@ -36,7 +46,7 @@ public class TripSearchTool {
             @ToolParam(description = "Điểm đến, ví dụ 'Đà Lạt'", required = false) String destination,
             @ToolParam(description = "Ngày khởi hành dạng yyyy-MM-dd", required = false) String departureDate) {
         List<Trip> trips = tripSearchService.search(departure, destination, departureDate, null, null, "price_asc");
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
         return trips.stream()
                 .filter(t -> t.getDepartureTime() != null && t.getDepartureTime().isAfter(now))
                 .limit(MAX_RESULTS)

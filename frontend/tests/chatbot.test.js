@@ -29,4 +29,10 @@ describe('chatbot trimHistory', () => {
         assert.equal(trimmed[0].content, 'turn 5');
         assert.equal(trimmed[9].content, 'turn 14');
     });
+
+    it('truncates individual turn content exceeding 1000 chars', () => {
+        const history = [{ role: 'assistant', content: 'x'.repeat(1200) }];
+        const trimmed = trimHistory(history);
+        assert.equal(trimmed[0].content.length, 1000);
+    });
 });

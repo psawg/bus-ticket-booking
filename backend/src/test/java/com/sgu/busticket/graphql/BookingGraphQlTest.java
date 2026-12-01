@@ -171,6 +171,38 @@ class BookingGraphQlTest extends GraphQlTestSupport {
     }
 
     @Test
+    void bookRoundTripSeats_rejectsReturnBeforeOutboundOrSameTrip() {
+        String token = tokenFor("khachhang");
+        Trip outbound = createTripAt(nowVn().plusDays(3), new BigDecimal("200000"));
+        Trip earlierBack = createTripAt(nowVn().plusDays(1), new BigDecimal("250000"));
+
+        Map<String, Object> beforeInput = Map.of(
+                "passengerName", "Nguyễn Văn Khách",
+                "passengerPhone", "0901000003",
+                "passengerEmail", "customer@gmail.com",
+                "outboundTripId", outbound.getId(),
+                "outboundSeats", List.of("A01"),
+                "returnTripId", earlierBack.getId(),
+                "returnSeats", List.of("B01")
+        );
+        graphQl(token).document(BOOK_ROUND_TRIP).variable("in", beforeInput).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST
+                        && e.getMessage().contains("Ngày về phải lớn hơn hoặc bằng ngày đi"));
+
+        Map<String, Object> sameTripInput = Map.of(
+                "passengerName", "Nguyễn Văn Khách",
+                "passengerPhone", "0901000003",
+                "passengerEmail", "customer@gmail.com",
+                "outboundTripId", outbound.getId(),
+                "outboundSeats", List.of("A01"),
+                "returnTripId", outbound.getId(),
+                "returnSeats", List.of("B01")
+        );
+        graphQl(token).document(BOOK_ROUND_TRIP).variable("in", sameTripInput).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST);
+    }
+
+    @Test
     void paymentOrder_otherUsersRef_isRejected() {
         String ref = book(tokenFor("khachhang"), createTrip(), "A05");
         graphQl(otherCustomerToken()).document("query($r: String!) { paymentOrder(paymentRef: $r) { status } }")
