@@ -12,7 +12,6 @@ import {
     validateRefundBankInput,
 } from '../refund-policy.js';
 
-const RETURN_PROMPT_KEY = 'sgu_return_prompt';
 const STAR_LABELS = { 1: 'Rất tệ', 2: 'Không hài lòng', 3: 'Bình thường', 4: 'Tốt', 5: 'Tuyệt vời' };
 
 const user = requireRole();
@@ -31,22 +30,6 @@ let activePreview = null;
 let rating = 5;
 const resendCooldownUntil = new Map();
 let resendCountdownTimer = null;
-
-function showReturnPrompt() {
-    const raw = sessionStorage.getItem(RETURN_PROMPT_KEY);
-    if (!raw) return;
-    sessionStorage.removeItem(RETURN_PROMPT_KEY);
-    try {
-        const { id, label } = JSON.parse(raw);
-        const box = $('returnPrompt');
-        box.innerHTML = `<div class="fw-semibold"><i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: Đặt tiếp chuyến về <strong>${escapeHtml(label)}</strong></div>
-            <a href="seat-selection.html?tripId=${encodeURIComponent(id)}" class="btn btn-success fw-bold">Đặt chuyến về ngay ➔</a>`;
-        box.classList.remove('d-none');
-        box.classList.add('d-flex');
-    } catch {
-        // bỏ qua dữ liệu hỏng
-    }
-}
 
 function statusDetailsCell(tk) {
     const parts = [ticketStatusBadge(tk)];
@@ -429,6 +412,5 @@ $('btnSubmitReview').addEventListener('click', async () => {
 });
 
 if (user) {
-    showReturnPrompt();
     load();
 }

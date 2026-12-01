@@ -2,8 +2,8 @@ import { getUser, clearSession } from './auth.js';
 import { escapeHtml } from './format.js';
 
 function navItem(href, label, key, activeKey) {
-    const active = key === activeKey ? ' active fw-bold' : '';
-    return `<li class="nav-item"><a class="nav-link${active}" href="${href}">${label}</a></li>`;
+    const active = key === activeKey ? ' active' : '';
+    return `<a class="nav-link${active}" href="${href}">${label}</a>`;
 }
 
 // Thanh điều hướng theo vai trò (tương đương fragments/navbar.html cũ), vẽ vào <div id="navbar">
@@ -28,9 +28,9 @@ export function renderNavbar(activeKey) {
     }
     if (role === 'ADMIN') {
         items.push(navItem('admin-dashboard.html', '<i class="bi bi-bar-chart-line me-1"></i>Thống kê', 'admin-dashboard', activeKey));
-        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds'].includes(activeKey) ? ' active fw-bold' : '';
+        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds'].includes(activeKey) ? ' active' : '';
         items.push(`
-            <li class="nav-item dropdown">
+            <div class="dropdown d-inline-block">
                 <a class="nav-link dropdown-toggle${manageActive}" href="#" role="button" data-bs-toggle="dropdown">Quản lý hệ thống</a>
                 <ul class="dropdown-menu shadow border-0">
                     <li><a class="dropdown-item" href="buses.html"><i class="bi bi-bus-front text-primary me-2"></i>Quản lý Xe</a></li>
@@ -41,37 +41,44 @@ export function renderNavbar(activeKey) {
                     <li><a class="dropdown-item" href="refunds.html"><i class="bi bi-cash-coin text-success me-2"></i>Duyệt hoàn tiền</a></li>
                     <li><a class="dropdown-item" href="admin-users.html"><i class="bi bi-people text-info me-2"></i>Quản lý Người dùng & NV</a></li>
                 </ul>
-            </li>`);
+            </div>`);
     }
 
-    if (user) {
-        items.push(`
-            <li class="nav-item ms-lg-3 d-flex align-items-center gap-2">
-                <a href="profile.html" class="badge bg-warning text-dark py-2 px-2 text-decoration-none" title="Xem & cập nhật hồ sơ cá nhân">
-                    <i class="bi bi-person-circle me-1"></i>${escapeHtml(user.fullName)} (${escapeHtml(role)})
-                </a>
-                <button type="button" id="btnLogout" class="btn btn-outline-light btn-sm fw-bold">Đăng xuất</button>
-            </li>`);
-    } else {
-        items.push(`
-            <li class="nav-item ms-lg-3 d-flex gap-2">
-                <a class="btn btn-outline-light btn-sm fw-bold px-3" href="register.html">Đăng ký</a>
-                <a class="btn btn-light btn-sm text-primary fw-bold px-3" href="login.html">Đăng nhập</a>
-            </li>`);
-    }
+    const userBlock = user
+        ? `<a href="profile.html" class="user-chip" title="Xem & cập nhật hồ sơ cá nhân">
+               <span class="avatar"><i class="bi bi-person-fill"></i></span>
+               <span class="name">${escapeHtml(user.fullName)}</span>
+               <span class="role-pill">${escapeHtml(role)}</span>
+           </a>
+           <button type="button" id="btnLogout" class="btn btn-outline-secondary btn-sm btn-guest">Đăng xuất</button>`
+        : `<a class="btn btn-outline-primary btn-sm btn-guest" href="register.html">Đăng ký</a>
+           <a class="btn btn-primary btn-sm btn-guest" href="login.html">Đăng nhập</a>`;
 
     container.innerHTML = `
-        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-            <div class="container">
-                <a class="navbar-brand fw-bold" href="index.html"><i class="bi bi-bus-front-fill me-2"></i>SGU BUS TICKET</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarNav">
-                    <ul class="navbar-nav ms-auto fw-semibold align-items-lg-center">${items.join('')}</ul>
+        <header class="app-header">
+            <nav class="navbar navbar-expand-lg container-fluid px-4">
+                <div class="d-flex align-items-center justify-content-between w-100" style="height: 80px;">
+                    <a href="index.html" class="d-flex align-items-center gap-3 text-decoration-none flex-shrink-0">
+                        <span class="logo-badge"><i class="bi bi-bus-front-fill"></i></span>
+                        <span class="d-flex flex-column">
+                            <span class="brand-title">SGU <span class="accent">BUS TICKET</span></span>
+                            <span class="brand-tagline">Dịch vụ xe khách cao cấp</span>
+                        </span>
+                    </a>
+
+                    <button class="navbar-toggler d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse flex-grow-0" id="navbarNav">
+                        <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-3 py-3 py-lg-0">
+                            <div class="nav-pills-wrap">${items.join('')}</div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">${userBlock}</div>
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </nav>`;
+            </nav>
+        </header>`;
 
     document.getElementById('btnLogout')?.addEventListener('click', () => {
         clearSession();

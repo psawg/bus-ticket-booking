@@ -161,7 +161,7 @@
     function drawCharts(daily, monthly) {
         new Chart($('dailyRevenueChart'), {
             type: 'line',
-            data: { labels: daily.map((p) => p.label), datasets: [{ label: 'Doanh thu thực (đ)', data: daily.map((p) => p.value), borderColor: '#0d6efd', backgroundColor: 'rgba(13, 110, 253, 0.15)', tension: 0.3, fill: true, pointRadius: 3 }] },
+            data: { labels: daily.map((p) => p.label), datasets: [{ label: 'Doanh thu thực (đ)', data: daily.map((p) => p.value), borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.15)', tension: 0.3, fill: true, pointRadius: 3 }] },
             options: { plugins: { legend: { display: false } }, scales: yAxis },
         });
         new Chart($('monthlyRevenueChart'), {

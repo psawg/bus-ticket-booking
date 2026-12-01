@@ -41,7 +41,7 @@ function actionCell(tk) {
         return `<span class="small text-success fw-semibold"><i class="bi bi-person-check-fill me-1"></i>${escapeHtml(tk.checkedInBy || 'Nhân viên')}</span>`;
     }
     if (tk.status === 'CANCELLED' && tk.paymentStatus === 'REFUND_PENDING') {
-        return `<button type="button" class="btn btn-sm btn-warning fw-semibold" data-action="refund" data-id="${tk.id}" data-code="${escapeHtml(tk.ticketCode)}"><i class="bi bi-cash-coin me-1"></i>Xác nhận hoàn tiền</button>`;
+        return `<button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap" data-action="refund" data-id="${tk.id}" data-code="${escapeHtml(tk.ticketCode)}"><i class="bi bi-cash-coin me-1"></i>Hoàn tiền</button>`;
     }
     return '<span class="text-muted small">—</span>';
 }

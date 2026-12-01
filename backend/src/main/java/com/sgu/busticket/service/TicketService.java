@@ -152,13 +152,34 @@ public class TicketService {
     public List<Ticket> bookSeatsOnline(Trip trip, User user, String passengerName,
                                         String passengerPhone, String passengerEmail,
                                         List<String> selectedSeats) {
-        if (selectedSeats == null || selectedSeats.isEmpty()) {
-            throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 ghế trên sơ đồ!");
-        }
+        String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        LocalDateTime now = nowVn();
+        return bookSeatsForTrip(trip, user, passengerName, passengerPhone, passengerEmail,
+                selectedSeats, paymentRef, now, now.plusMinutes(10));
+    }
 
+    // Vé khứ hồi: đặt CẢ 2 chiều trong 1 giao dịch (chung 1 paymentRef, chung 1 lần thanh toán VNPay) —
+    // nếu chiều về hết ghế giữa chừng thì rollback luôn chiều đi, không để sót vé giữ chỗ dở dang.
+    @Transactional
+    public List<Ticket> bookRoundTripSeatsOnline(Trip outboundTrip, Trip returnTrip, User user,
+                                                  String passengerName, String passengerPhone, String passengerEmail,
+                                                  List<String> outboundSeats, List<String> returnSeats) {
         String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime now = nowVn();
         LocalDateTime expiresAt = now.plusMinutes(10);
+        List<Ticket> tickets = new ArrayList<>(bookSeatsForTrip(outboundTrip, user, passengerName, passengerPhone,
+                passengerEmail, outboundSeats, paymentRef, now, expiresAt));
+        tickets.addAll(bookSeatsForTrip(returnTrip, user, passengerName, passengerPhone,
+                passengerEmail, returnSeats, paymentRef, now, expiresAt));
+        return tickets;
+    }
+
+    private List<Ticket> bookSeatsForTrip(Trip trip, User user, String passengerName,
+                                          String passengerPhone, String passengerEmail, List<String> selectedSeats,
+                                          String paymentRef, LocalDateTime now, LocalDateTime expiresAt) {
+        if (selectedSeats == null || selectedSeats.isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 ghế trên sơ đồ!");
+        }
 
         List<Ticket> createdTickets = new ArrayList<>();
         for (String seat : selectedSeats) {

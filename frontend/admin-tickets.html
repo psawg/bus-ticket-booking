@@ -104,7 +104,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Chưa xong</button>
-                <button type="button" class="btn btn-warning fw-bold" id="rConfirm"><i class="bi bi-check-circle me-1"></i>Đã hoàn tiền xong</button>
+                <button type="button" class="btn btn-warning fw-semibold" id="rConfirm"><i class="bi bi-check-circle me-1"></i>Đã hoàn tiền xong</button>
             </div>
         </div>
     </div>
@@ -138,7 +138,7 @@
             return `<button type="button" class="btn btn-sm btn-outline-danger" data-action="cancel" data-id="${tk.id}"><i class="bi bi-x-circle me-1"></i>Hủy vé</button>`;
         }
         if (tk.status === 'CANCELLED' && tk.paymentStatus === 'REFUND_PENDING') {
-            return `<button type="button" class="btn btn-sm btn-warning fw-semibold" data-action="refund" data-id="${tk.id}"><i class="bi bi-cash-coin me-1"></i>Xác nhận hoàn tiền</button>`;
+            return `<button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap" data-action="refund" data-id="${tk.id}"><i class="bi bi-cash-coin me-1"></i>Hoàn tiền</button>`;
         }
         return '<span class="text-muted small">—</span>';
     }

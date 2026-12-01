@@ -17,7 +17,7 @@
         .vnpay-chip {
             width: 52px; height: 52px; border-radius: 1rem; display: flex; align-items: center; justify-content: center;
             font-weight: 800; letter-spacing: -0.02em; font-size: 0.78rem;
-            background: linear-gradient(135deg, #0d6efd, #0a2864); color: #fff; flex-shrink: 0;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; flex-shrink: 0;
         }
     </style>
 </head>
@@ -32,6 +32,9 @@
             Hệ thống đang giữ ghế <strong id="seatListTop">...</strong> cho bạn. Vui lòng hoàn tất thanh toán trước khi hết giờ!
         </div>
         <span class="badge bg-danger fs-6 px-3 py-2" id="countdownBadge">--:--</span>
+    </div>
+    <div id="roundTripBanner" class="alert alert-info border-0 shadow-sm rounded-4 d-none">
+        <i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: đây là thanh toán <strong>1 lần duy nhất cho cả chiều đi và chiều về</strong> (xem chi tiết từng chuyến bên dưới).
     </div>
     <div id="flash"></div>
 
@@ -82,7 +85,7 @@
                         </div>
                     </div>
                     <div class="d-grid gap-2">
-                        <button type="button" id="btnVnPay" class="btn btn-primary btn-lg fw-bold shadow-sm py-3">
+                        <button type="button" id="btnVnPay" class="btn btn-primary fw-bold shadow-sm py-2">
                             <i class="bi bi-lock-fill me-2"></i>Thanh Toán Ngay Qua VNPay
                         </button>
                         <button type="button" id="btnCancel" class="btn btn-outline-danger fw-semibold">
@@ -104,13 +107,9 @@
                     <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Số điện thoại:</span><span id="passengerPhone"></span></div>
                     <div class="d-flex justify-content-between mb-3 small"><span class="text-muted">Email nhận vé:</span><span id="passengerEmail"></span></div>
 
-                    <div class="bg-light rounded-3 p-3 border mb-3">
-                        <div class="fw-bold text-primary mb-1" id="tripRoute"></div>
-                        <div class="small text-muted mb-1" id="tripBus"></div>
-                        <div class="small text-muted">Khởi hành: <strong class="text-dark" id="tripTime"></strong></div>
-                    </div>
+                    <!-- 1 khối cho mỗi chuyến (vé khứ hồi sẽ có 2 khối: chiều đi + chiều về) -->
+                    <div id="tripLegsContainer" class="mb-3"></div>
 
-                    <div class="d-flex justify-content-between align-items-center mb-2"><span class="text-muted">Ghế giữ chỗ:</span><span class="badge bg-dark fs-6" id="seatList"></span></div>
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top"><span class="fw-bold">Tổng thanh toán:</span><span class="fs-4 fw-bold text-danger" id="totalAmount"></span></div>
                 </div>
             </div>

@@ -224,6 +224,17 @@ input BookingInput {
     seats: [String!]!
 }
 
+# Vé khứ hồi: đặt cả 2 chiều trong 1 giao dịch — chung 1 mã thanh toán, chung 1 lần thanh toán VNPay
+input RoundTripBookingInput {
+    passengerName: String!
+    passengerPhone: String!
+    passengerEmail: String
+    outboundTripId: ID!
+    outboundSeats: [String!]!
+    returnTripId: ID!
+    returnSeats: [String!]!
+}
+
 type Trip {
     id: ID!
     departureTime: String
@@ -277,6 +288,12 @@ input ProfileInput {
     address: String
 }
 
+# 1 lượt hội thoại trước đó (role: "user" hoặc "assistant") — frontend tự giữ, gửi lại kèm câu hỏi mới để chatbot nhớ ngữ cảnh
+input ChatTurnInput {
+    role: String!
+    content: String!
+}
+
 type Query {
     me: User
     allTrips: [Trip]
@@ -314,12 +331,14 @@ type Mutation {
     confirmRefund(ticketId: ID!, refundNote: String): Ticket
 
     bookSeats(tripId: ID!, input: BookingInput!): PaymentOrder!
+    bookRoundTripSeats(input: RoundTripBookingInput!): PaymentOrder!
     cancelPendingPayment(paymentRef: String!): Boolean!
     createVnPayUrl(paymentRef: String!, bankCode: String): String!
     vnpayReturn(queryString: String!): PaymentResult!
     cancelMyTicket(ticketId: ID!, input: CancelTicketInput): Ticket!
     resendTicketEmail(ticketId: ID!): Boolean!
     submitReview(ticketId: ID!, rating: Int!, comment: String): TripReview!
+    chatWithAssistant(message: String!, history: [ChatTurnInput!]): String!
 
     sellTicketsOffline(tripId: ID!, input: OfflineBookingInput!): [Ticket!]!
 

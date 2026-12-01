@@ -30,7 +30,24 @@ test('escapeHtml chặn chèn HTML từ dữ liệu người dùng', () => {
     assert.equal(escapeHtml(null), '');
 });
 
-import { ticketStatusBadge, seatsLabel } from '../src/js/format.js';
+import { ticketStatusBadge, seatsLabel, paginate } from '../src/js/format.js';
+
+test('paginate cắt đúng trang và gộp về trang cuối khi vượt quá', () => {
+    const items = Array.from({ length: 27 }, (_, i) => i);
+    const p1 = paginate(items, 1, 6);
+    assert.equal(p1.totalPages, 5);
+    assert.deepEqual(p1.pageItems, [0, 1, 2, 3, 4, 5]);
+
+    const p5 = paginate(items, 5, 6);
+    assert.deepEqual(p5.pageItems, [24, 25, 26]);
+
+    const overflow = paginate(items, 99, 6);
+    assert.equal(overflow.page, 5);
+
+    const empty = paginate([], 1, 6);
+    assert.equal(empty.totalPages, 1);
+    assert.deepEqual(empty.pageItems, []);
+});
 
 test('ticketStatusBadge hiển thị đúng trạng thái hoàn tiền', () => {
     assert.match(ticketStatusBadge({ status: 'CANCELLED', paymentStatus: 'REFUND_PENDING' }), /Chờ hoàn tiền/);

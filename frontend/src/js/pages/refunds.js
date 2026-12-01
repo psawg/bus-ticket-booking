@@ -55,8 +55,8 @@ function statusAndAuditCell(tk) {
 
 function actionCell(tk) {
     if (tk.paymentStatus === 'REFUND_PENDING') {
-        return `<button type="button" class="btn btn-sm btn-warning fw-bold" data-action="open-confirm" data-id="${tk.id}">
-            <i class="bi bi-check2-circle me-1"></i>Xác nhận đã hoàn tiền
+        return `<button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap" data-action="open-confirm" data-id="${tk.id}">
+            <i class="bi bi-check2-circle me-1"></i>Xác nhận
         </button>`;
     }
     return '<span class="text-muted small">Đã hoàn tất</span>';
