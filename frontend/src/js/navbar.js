@@ -1,9 +1,18 @@
 import { getUser, clearSession } from './auth.js';
 import { escapeHtml } from './format.js';
+import { gql } from './api.js';
 
 function navItem(href, label, key, activeKey) {
     const active = key === activeKey ? ' active' : '';
     return `<a class="nav-link${active}" href="${href}">${label}</a>`;
+}
+
+export function updateNotificationBadgeCount(unreadCount) {
+    const badge = document.getElementById('notificationBadge');
+    if (!badge) return;
+    const count = Number(unreadCount) || 0;
+    badge.textContent = count > 99 ? '99+' : String(count);
+    badge.classList.toggle('d-none', count <= 0);
 }
 
 // Thanh điều hướng theo vai trò (tương đương fragments/navbar.html cũ), vẽ vào <div id="navbar">
@@ -28,7 +37,7 @@ export function renderNavbar(activeKey) {
     }
     if (role === 'ADMIN') {
         items.push(navItem('admin-dashboard.html', '<i class="bi bi-bar-chart-line me-1"></i>Thống kê', 'admin-dashboard', activeKey));
-        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds'].includes(activeKey) ? ' active' : '';
+        const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds', 'promotions'].includes(activeKey) ? ' active' : '';
         items.push(`
             <div class="dropdown d-inline-block">
                 <a class="nav-link dropdown-toggle${manageActive}" href="#" role="button" data-bs-toggle="dropdown">Quản lý hệ thống</a>
@@ -40,12 +49,18 @@ export function renderNavbar(activeKey) {
                     <li><a class="dropdown-item" href="admin-tickets.html"><i class="bi bi-ticket-detailed text-warning me-2"></i>Quản lý Vé đặt</a></li>
                     <li><a class="dropdown-item" href="refunds.html"><i class="bi bi-cash-coin text-success me-2"></i>Duyệt hoàn tiền</a></li>
                     <li><a class="dropdown-item" href="admin-users.html"><i class="bi bi-people text-info me-2"></i>Quản lý Người dùng & NV</a></li>
+                    <li><a class="dropdown-item" href="promotions.html"><i class="bi bi-percent text-danger me-2"></i>Mã khuyến mãi</a></li>
                 </ul>
             </div>`);
     }
 
+    const bellActive = activeKey === 'notifications' ? ' border-primary text-primary' : ' text-secondary';
     const userBlock = user
-        ? `<a href="profile.html" class="user-chip" title="Xem & cập nhật hồ sơ cá nhân">
+        ? `<a href="notifications.html" class="btn btn-light border rounded-circle position-relative d-inline-flex align-items-center justify-content-center${bellActive}" style="width: 38px; height: 38px;" title="Thông báo">
+               <i class="bi bi-bell-fill"></i>
+               <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+           </a>
+           <a href="profile.html" class="user-chip" title="Xem & cập nhật hồ sơ cá nhân">
                <span class="avatar"><i class="bi bi-person-fill"></i></span>
                <span class="name">${escapeHtml(user.fullName)}</span>
                <span class="role-pill">${escapeHtml(role)}</span>
@@ -84,4 +99,10 @@ export function renderNavbar(activeKey) {
         clearSession();
         window.location.href = 'login.html?logout=true';
     });
+
+    if (user) {
+        gql('query { notifications { unreadCount } }').then(({ notifications }) => {
+            updateNotificationBadgeCount(notifications?.unreadCount ?? 0);
+        }).catch(() => { /* giữ navbar hoạt động khi thông báo tạm thời lỗi */ });
+    }
 }

@@ -26,15 +26,23 @@ const returnDate = queryParam('returnDate');
 const outboundTripId = queryParam('outboundTripId');
 const selected = new Set();
 let unitPrice = 0;
+let outboundSubtotal = 0;
+let discountPreview = 0;
 
 function seatButton(code, booked) {
     return `<button type="button" data-seat="${escapeHtml(code)}" class="btn seat-btn ${booked ? 'btn-secondary opacity-50' : 'btn-outline-primary bg-white available-seat'}" ${booked ? 'disabled' : ''}>${escapeHtml(code)}</button>`;
 }
 
+function currentOrderSubtotal() {
+    return outboundSubtotal + selected.size * unitPrice;
+}
+
 function updateSummary() {
     const seats = [...selected];
     $('selectedSeatsDisplay').textContent = seatsLabel(seats);
-    $('totalPriceDisplay').textContent = formatMoney(seats.length * unitPrice);
+    $('discountDisplay').textContent = discountPreview ? `-${formatMoney(discountPreview)}` : '0 đ';
+    const rawTotal = seats.length ? currentOrderSubtotal() : outboundSubtotal;
+    $('totalPriceDisplay').textContent = formatMoney(Math.max(0, rawTotal - discountPreview));
     $('submitBookingBtn').disabled = seats.length === 0;
 }
 
@@ -62,6 +70,25 @@ function applySeatStatus(availableSeats, bookedSeats) {
     updateSummary();
 }
 
+function clearCouponPreview(message = '') {
+    discountPreview = 0;
+    if (message) {
+        $('couponFeedback').className = 'small mt-1 text-muted';
+        $('couponFeedback').textContent = message;
+    } else {
+        $('couponFeedback').textContent = '';
+    }
+    updateSummary();
+}
+
+function readOutboundBooking() {
+    try {
+        return JSON.parse(sessionStorage.getItem(OUTBOUND_BOOKING_KEY) ?? 'null');
+    } catch {
+        return null;
+    }
+}
+
 async function loadTrip() {
     const data = await gql(`query($id: ID!) {
         tripById(id: $id) {
@@ -76,6 +103,28 @@ async function loadTrip() {
         return;
     }
     unitPrice = Number(trip.price);
+
+    if (outboundTripId) {
+        const outboundBooking = readOutboundBooking();
+        if (!outboundBooking || String(outboundBooking.tripId) !== String(outboundTripId)) {
+            setFlash('danger', 'Phiên đặt vé khứ hồi đã hết hạn, vui lòng chọn lại từ đầu.');
+            window.location.href = 'index.html';
+            return;
+        }
+        const outData = await gql('query($id: ID!) { tripById(id: $id) { id price route { departure destination } } }', { id: outboundTripId });
+        if (!outData.tripById) {
+            setFlash('danger', 'Không tìm thấy thông tin chuyến đi ban đầu!');
+            window.location.href = 'index.html';
+            return;
+        }
+        outboundSubtotal = (outboundBooking.seats?.length ?? 0) * Number(outData.tripById.price ?? 0);
+        if (outboundBooking.passenger) {
+            $('passengerName').value = outboundBooking.passenger.passengerName || $('passengerName').value;
+            $('passengerPhone').value = outboundBooking.passenger.passengerPhone || $('passengerPhone').value;
+            $('passengerEmail').value = outboundBooking.passenger.passengerEmail || $('passengerEmail').value;
+        }
+    }
+
     $('tripRoute').textContent = trip.route ? `${trip.route.departure} ➔ ${trip.route.destination}` : '';
     $('tripBus').textContent = trip.bus ? `${trip.bus.busName} (${trip.bus.licensePlate})` : '';
     $('tripTime').textContent = formatDateTime(trip.departureTime);
@@ -88,21 +137,16 @@ async function loadTrip() {
     applySeatStatus(trip.availableSeats, trip.bookedSeats);
 }
 
-// Vé khứ hồi: báo cho khách biết đang ở bước nào (chiều đi sắp qua chọn chiều về, hay đang ở chiều về)
-function readOutboundBooking() {
-    try {
-        return JSON.parse(sessionStorage.getItem(OUTBOUND_BOOKING_KEY) ?? 'null');
-    } catch {
-        return null;
-    }
-}
-
 function showRoundTripBanner() {
     if (roundTrip) {
-        $('returnTripBanner').innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: chọn ghế chiều đi xong, bạn sẽ chọn chuyến về ngay, rồi mới thanh toán.';
+        $('returnTripBanner').innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: chọn ghế chiều đi xong, bạn sẽ chọn chuyến về ngay, rồi áp mã khuyến mãi (nếu có) và thanh toán 1 lần.';
         $('returnTripBanner').classList.remove('d-none');
+        $('couponSection')?.classList.add('d-none');
+        $('submitBookingBtn').innerHTML = '<i class="bi bi-arrow-right-circle me-1"></i>Tiếp Tục Chọn Chuyến Về';
     } else if (outboundTripId) {
-        $('returnTripBanner').innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: đây là bước chọn ghế <strong>chiều về</strong> — chiều đi đã chọn ghế xong, chọn xong chiều về sẽ thanh toán <strong>1 lần cho cả 2 chiều</strong>.';
+        const outboundBooking = readOutboundBooking();
+        const outboundSeatsText = outboundBooking?.seats?.length ? ` (Chiều đi đã chọn ghế: <strong>${escapeHtml(outboundBooking.seats.join(', '))}</strong>)` : '';
+        $('returnTripBanner').innerHTML = `<i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: đây là bước chọn ghế <strong>chiều về</strong>${outboundSeatsText} — tổng thanh toán và mã khuyến mãi sẽ tính gộp cho <strong>cả 2 chiều</strong>.`;
         $('returnTripBanner').classList.remove('d-none');
     }
 }
@@ -137,21 +181,49 @@ document.addEventListener('click', (event) => {
         selected.add(code);
         btn.classList.add('selected');
     }
+    if (discountPreview) clearCouponPreview('Số ghế đã đổi, hãy áp dụng lại mã khuyến mãi.');
     updateSummary();
 });
 
 $('btnRefreshSeats').addEventListener('click', () => refreshSeats(true));
 
-async function bookCurrentTrip(forTripId, seats, passenger) {
+$('couponCode').addEventListener('input', () => {
+    if (discountPreview) clearCouponPreview();
+});
+
+$('btnApplyCoupon').addEventListener('click', async () => {
+    const code = $('couponCode').value.trim().toUpperCase();
+    if (!code) return clearCouponPreview('Chưa nhập mã khuyến mãi.');
+    if (!selected.size) return clearCouponPreview('Vui lòng chọn ghế trước khi áp dụng mã.');
+    const button = $('btnApplyCoupon');
+    button.disabled = true;
+    try {
+        const data = await gql('query($code: String!, $amount: Float!) { couponQuote(code: $code, amount: $amount) { discountAmount totalAmount message } }', {
+            code,
+            amount: currentOrderSubtotal(),
+        });
+        discountPreview = Number(data.couponQuote.discountAmount || 0);
+        $('couponFeedback').className = 'small mt-1 text-success';
+        $('couponFeedback').textContent = data.couponQuote.message || 'Đã áp dụng mã.';
+        updateSummary();
+    } catch (error) {
+        clearCouponPreview(error.message);
+        $('couponFeedback').className = 'small mt-1 text-danger';
+    } finally {
+        button.disabled = false;
+    }
+});
+
+async function bookCurrentTrip(forTripId, seats, passenger, couponCode) {
     const data = await gql(`mutation($tripId: ID!, $in: BookingInput!) { bookSeats(tripId: $tripId, input: $in) { paymentRef } }`, {
         tripId: forTripId,
-        in: { ...passenger, seats },
+        in: { ...passenger, seats, couponCode },
     });
     return data.bookSeats.paymentRef;
 }
 
-// Vé khứ hồi: đặt CẢ 2 chiều trong 1 giao dịch — 1 mã thanh toán, 1 lần thanh toán VNPay cho cả đi lẫn về
-async function bookRoundTripSeats(outboundSeats, returnSeats, passenger) {
+// Vé khứ hồi: đặt CẢ 2 chiều trong 1 giao dịch — 1 mã thanh toán, 1 mã khuyến mãi (nếu có), 1 lần thanh toán VNPay
+async function bookRoundTripSeats(outboundSeats, returnSeats, passenger, couponCode) {
     const data = await gql(`mutation($in: RoundTripBookingInput!) { bookRoundTripSeats(input: $in) { paymentRef } }`, {
         in: {
             ...passenger,
@@ -159,6 +231,7 @@ async function bookRoundTripSeats(outboundSeats, returnSeats, passenger) {
             outboundSeats,
             returnTripId: tripId,
             returnSeats,
+            couponCode,
         },
     });
     return data.bookRoundTripSeats.paymentRef;
@@ -174,10 +247,11 @@ $('bookingForm').addEventListener('submit', async (event) => {
         passengerEmail: $('passengerEmail').value.trim(),
     };
     const seats = [...selected];
+    const couponCode = $('couponCode').value.trim().toUpperCase() || null;
 
     // Bước chọn ghế CHIỀU ĐI của vé khứ hồi: chưa đặt vé thật, chỉ lưu tạm rồi chuyển sang chọn CHUYẾN VỀ
     if (roundTrip) {
-        sessionStorage.setItem(OUTBOUND_BOOKING_KEY, JSON.stringify({ tripId, seats, passenger }));
+        sessionStorage.setItem(OUTBOUND_BOOKING_KEY, JSON.stringify({ tripId, seats, passenger, unitPrice }));
         const query = new URLSearchParams({
             pickReturnFor: tripId,
             returnDep: returnDep ?? '',
@@ -191,19 +265,18 @@ $('bookingForm').addEventListener('submit', async (event) => {
     try {
         if (outboundTripId) {
             // Bước chọn ghế CHIỀU VỀ: giờ mới đặt vé thật cho CẢ 2 chiều trong 1 giao dịch —
-            // nếu chiều về vừa hết ghế, cả chiều đi cũng không bị giữ dở dang (rollback ở backend).
+            // nếu chiều về vừa hết ghế hoặc mã hết lượt, cả chiều đi cũng không bị giữ dở dang (rollback ở backend).
             const outboundBooking = readOutboundBooking();
-            if (!outboundBooking || outboundBooking.tripId !== outboundTripId) {
+            if (!outboundBooking || String(outboundBooking.tripId) !== String(outboundTripId)) {
                 setFlash('danger', 'Phiên đặt vé khứ hồi đã hết hạn, vui lòng chọn lại từ đầu.');
                 window.location.href = 'index.html';
                 return;
             }
-            const paymentRef = await bookRoundTripSeats(outboundBooking.seats, seats, passenger);
+            const paymentRef = await bookRoundTripSeats(outboundBooking.seats, seats, passenger, couponCode);
             sessionStorage.removeItem(OUTBOUND_BOOKING_KEY);
             window.location.href = `payment.html?ref=${encodeURIComponent(paymentRef)}`;
         } else {
-            // Vé một chiều: giữ nguyên hành vi cũ
-            const paymentRef = await bookCurrentTrip(tripId, seats, passenger);
+            const paymentRef = await bookCurrentTrip(tripId, seats, passenger, couponCode);
             window.location.href = `payment.html?ref=${encodeURIComponent(paymentRef)}`;
         }
     } catch (error) {

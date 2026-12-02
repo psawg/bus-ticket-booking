@@ -101,3 +101,31 @@ export function paginate(items, page, pageSize) {
     const start = (safePage - 1) * pageSize;
     return { page: safePage, totalPages, pageItems: items.slice(start, start + pageSize) };
 }
+
+export function toDateTimeLocalValue(isoString) {
+    if (!isoString) return '';
+    return String(isoString).replace(' ', 'T').slice(0, 16);
+}
+
+export function safeInternalLink(link) {
+    if (!link || typeof link !== 'string') return null;
+    const trimmed = link.trim();
+    return /^[a-zA-Z0-9_-]+\.html([?#].*)?$/.test(trimmed) ? trimmed : null;
+}
+
+export function promotionToFormValues(p) {
+    return {
+        promotionId: p?.id != null ? String(p.id) : '',
+        code: p?.code ?? '',
+        name: p?.name ?? '',
+        description: p?.description ?? '',
+        discountType: p?.discountType ?? 'PERCENT',
+        discountValue: p?.discountValue ?? '',
+        minOrderAmount: p?.minOrderAmount ?? 0,
+        maxDiscountAmount: p?.maxDiscountAmount ?? '',
+        startsAt: toDateTimeLocalValue(p?.startsAt),
+        endsAt: toDateTimeLocalValue(p?.endsAt),
+        usageLimit: p?.usageLimit ?? '',
+        active: Boolean(p?.active),
+    };
+}

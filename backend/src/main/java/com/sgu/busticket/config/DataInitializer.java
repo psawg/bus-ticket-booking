@@ -1,8 +1,10 @@
 package com.sgu.busticket.config;
 
+import com.sgu.busticket.entity.Promotion;
 import com.sgu.busticket.entity.Ticket;
 import com.sgu.busticket.entity.Trip;
 import com.sgu.busticket.entity.User;
+import com.sgu.busticket.repository.PromotionRepository;
 import com.sgu.busticket.repository.TicketRepository;
 import com.sgu.busticket.repository.TripRepository;
 import com.sgu.busticket.repository.UserRepository;
@@ -10,6 +12,7 @@ import com.sgu.busticket.service.UserService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,15 +24,18 @@ public class DataInitializer implements CommandLineRunner {
     private final UserService userService;
     private final TripRepository tripRepository;
     private final TicketRepository ticketRepository;
+    private final PromotionRepository promotionRepository;
 
     public DataInitializer(UserRepository userRepository,
                            UserService userService,
                            TripRepository tripRepository,
-                           TicketRepository ticketRepository) {
+                           TicketRepository ticketRepository,
+                           PromotionRepository promotionRepository) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.tripRepository = tripRepository;
         this.ticketRepository = ticketRepository;
+        this.promotionRepository = promotionRepository;
     }
 
     @Override
@@ -80,6 +86,19 @@ public class DataInitializer implements CommandLineRunner {
                     ticketRepository.save(buildSampleTicket("SGU-1004", null, secondTrip, "Lê Hoàng Nam", "0987654321", "B05", "BOOKED", LocalDateTime.now().minusMinutes(30), null));
                 }
             }
+        }
+
+        if (promotionRepository.count() == 0) {
+            Promotion welcome = new Promotion();
+            welcome.setCode("WELCOME10");
+            welcome.setName("Khuyến mãi khách mới");
+            welcome.setDescription("Giảm 10% cho đơn từ 200.000đ");
+            welcome.setDiscountType("PERCENT");
+            welcome.setDiscountValue(new BigDecimal("10.00"));
+            welcome.setMinOrderAmount(new BigDecimal("200000.00"));
+            welcome.setMaxDiscountAmount(new BigDecimal("100000.00"));
+            welcome.setActive(true);
+            promotionRepository.save(welcome);
         }
     }
 

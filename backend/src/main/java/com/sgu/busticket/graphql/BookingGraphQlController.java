@@ -7,6 +7,7 @@ import com.sgu.busticket.entity.TripReview;
 import com.sgu.busticket.entity.User;
 import com.sgu.busticket.security.CurrentUser;
 import com.sgu.busticket.service.RouteService;
+import com.sgu.busticket.service.PromotionService;
 import com.sgu.busticket.service.TicketService;
 import com.sgu.busticket.service.TripReviewService;
 import com.sgu.busticket.service.TripService;
@@ -33,12 +34,14 @@ import java.util.stream.Collectors;
 @Controller
 public class BookingGraphQlController {
 
-    public record BookingInput(String passengerName, String passengerPhone, String passengerEmail, List<String> seats) {
+    public record BookingInput(String passengerName, String passengerPhone, String passengerEmail, List<String> seats,
+                               String couponCode) {
     }
 
     public record RoundTripBookingInput(String passengerName, String passengerPhone, String passengerEmail,
                                         Long outboundTripId, List<String> outboundSeats,
-                                        Long returnTripId, List<String> returnSeats) {
+                                        Long returnTripId, List<String> returnSeats,
+                                        String couponCode) {
     }
 
     public record SeatLayout(List<String> rowA, List<String> rowB) {
@@ -48,7 +51,8 @@ public class BookingGraphQlController {
     }
 
     public record PaymentOrder(String paymentRef, String status, Trip trip, List<Ticket> tickets,
-                               String seatList, double totalAmount, int remainingSeconds) {
+                               String seatList, double subtotalAmount, double discountAmount,
+                               double totalAmount, String couponCode, int remainingSeconds) {
     }
 
     public record PaymentResult(boolean success, String message, String paymentRef, List<String> ticketCodes) {
@@ -66,18 +70,21 @@ public class BookingGraphQlController {
     private final TripReviewService tripReviewService;
     private final VnPayService vnPayService;
     private final VnPayCallbackService vnPayCallbackService;
+    private final PromotionService promotionService;
     private final CurrentUser currentUser;
     private final Clock clock;
 
     public BookingGraphQlController(TripService tripService, TicketService ticketService, RouteService routeService,
                                     TripReviewService tripReviewService, VnPayService vnPayService,
-                                    VnPayCallbackService vnPayCallbackService, CurrentUser currentUser, Clock clock) {
+                                    VnPayCallbackService vnPayCallbackService, PromotionService promotionService,
+                                    CurrentUser currentUser, Clock clock) {
         this.tripService = tripService;
         this.ticketService = ticketService;
         this.routeService = routeService;
         this.tripReviewService = tripReviewService;
         this.vnPayService = vnPayService;
         this.vnPayCallbackService = vnPayCallbackService;
+        this.promotionService = promotionService;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -132,6 +139,12 @@ public class BookingGraphQlController {
     }
 
     @QueryMapping
+    public PromotionService.DiscountQuote couponQuote(@Argument String code, @Argument double amount) {
+        currentUser.requireLogin();
+        return promotionService.quote(code, BigDecimal.valueOf(amount));
+    }
+
+    @QueryMapping
     public TicketService.CancelPreview previewCancelTicket(@Argument Long ticketId) {
         return ticketService.previewCancelTicketByCustomer(ticketId, currentUser.requireLogin().getId());
     }
@@ -153,7 +166,7 @@ public class BookingGraphQlController {
         String email = (input.passengerEmail() != null && !input.passengerEmail().isBlank())
                 ? input.passengerEmail().trim() : user.getEmail();
         List<Ticket> tickets = ticketService.bookSeatsOnline(trip, user, input.passengerName(),
-                input.passengerPhone(), email, input.seats());
+                input.passengerPhone(), email, input.seats(), input.couponCode());
         String paymentRef = tickets.get(0).getPaymentRef();
         return toOrder(paymentRef, tickets);
     }
@@ -185,7 +198,8 @@ public class BookingGraphQlController {
         String email = (input.passengerEmail() != null && !input.passengerEmail().isBlank())
                 ? input.passengerEmail().trim() : user.getEmail();
         List<Ticket> tickets = ticketService.bookRoundTripSeatsOnline(outboundTrip, returnTrip, user,
-                input.passengerName(), input.passengerPhone(), email, input.outboundSeats(), input.returnSeats());
+                input.passengerName(), input.passengerPhone(), email,
+                input.outboundSeats(), input.returnSeats(), input.couponCode());
         String paymentRef = tickets.get(0).getPaymentRef();
         return toOrder(paymentRef, tickets);
     }
@@ -278,8 +292,14 @@ public class BookingGraphQlController {
                 ? Math.max(0, Duration.between(LocalDateTime.now(clock), first.getPaymentExpiresAt()).getSeconds())
                 : 0;
         String seatList = relevant.stream().map(Ticket::getSeatNumber).collect(Collectors.joining(", "));
+        BigDecimal total = sumPrice(relevant);
+        BigDecimal discount = relevant.stream().map(Ticket::getDiscountAmount)
+                .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal subtotal = total.add(discount);
+        String couponCode = relevant.stream().map(Ticket::getCouponCode)
+                .filter(code -> code != null && !code.isBlank()).findFirst().orElse(null);
         return new PaymentOrder(paymentRef, resolvedStatus, first.getTrip(), relevant, seatList,
-                sumPrice(relevant).doubleValue(), (int) remaining);
+                subtotal.doubleValue(), discount.doubleValue(), total.doubleValue(), couponCode, (int) remaining);
     }
 
     private BigDecimal sumPrice(List<Ticket> tickets) {

@@ -20,6 +20,9 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findAllByOrderByBookingTimeDesc();
     List<Ticket> findByTripIdOrderBySeatNumberAsc(Long tripId);
     List<Ticket> findByTripIdInOrderBySeatNumberAsc(Collection<Long> tripIds);
+
+    List<Ticket> findByPaymentStatusAndStatusInAndTrip_DepartureTimeBetween(
+            String paymentStatus, Collection<String> statuses, LocalDateTime from, LocalDateTime to);
     List<Ticket> findByUserIdOrderByBookingTimeDesc(Long userId);
     List<Ticket> findByPaymentRefOrderBySeatNumberAsc(String paymentRef);
     List<Ticket> findByStatusAndPaymentExpiresAtBefore(String status, LocalDateTime time);

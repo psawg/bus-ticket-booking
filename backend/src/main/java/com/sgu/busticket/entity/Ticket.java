@@ -45,6 +45,12 @@ public class Ticket {
     @Column(name = "total_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalPrice;
 
+    @Column(name = "coupon_code", length = 30)
+    private String couponCode;
+
+    @Column(name = "discount_amount", precision = 12, scale = 2)
+    private BigDecimal discountAmount;
+
     // Trạng thái vé: PENDING_PAYMENT (Đang giữ ghế chờ thanh toán), BOOKED (Đã đặt), CHECKED_IN (Đã lên xe), CANCELLED (Đã hủy)
     @Column(nullable = false, length = 25)
     private String status = "BOOKED";

@@ -59,8 +59,17 @@
                                 <option value="QR_BANK">Chuyển khoản tại quầy</option>
                             </select>
                         </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small" for="couponCode">Mã khuyến mãi</label>
+                            <div class="input-group">
+                                <input type="text" id="couponCode" class="form-control text-uppercase" maxlength="30" placeholder="Không bắt buộc">
+                                <button type="button" id="btnApplyPosCoupon" class="btn btn-outline-success">Áp dụng</button>
+                            </div>
+                            <div id="posCouponFeedback" class="small mt-1"></div>
+                        </div>
                         <div class="border-top border-bottom py-3 my-3">
                             <div class="d-flex justify-content-between mb-1"><span class="text-muted">Ghế chọn:</span><span id="seatsDisplay" class="fw-bold text-success">Chưa chọn</span></div>
+                            <div class="d-flex justify-content-between small text-success mb-1"><span>Giảm giá:</span><span id="posDiscountDisplay">0 đ</span></div>
                             <div class="d-flex justify-content-between"><span class="text-muted">Tổng thu:</span><span id="totalDisplay" class="fs-4 fw-bold text-danger">0 đ</span></div>
                         </div>
                         <button type="submit" id="btnSell" class="btn btn-success w-100 fw-bold py-2" disabled><i class="bi bi-printer me-1"></i>Thu Tiền & Xuất Vé</button>
@@ -114,16 +123,25 @@
     const posReceiptModal = new bootstrap.Modal($('posReceiptModal'));
     const selected = new Set();
     let unitPrice = 0;
+    let posDiscountPreview = 0;
     let lastIssuedTickets = [];
 
     function seatButton(code, booked) {
         return `<button type="button" data-seat="${escapeHtml(code)}" class="btn seat-btn ${booked ? 'btn-secondary opacity-50' : 'btn-outline-success bg-white pos-seat'}" ${booked ? 'disabled' : ''}>${escapeHtml(code)}</button>`;
     }
 
+    function clearPosCouponPreview(message = '') {
+        posDiscountPreview = 0;
+        $('posCouponFeedback').className = 'small mt-1 text-muted';
+        $('posCouponFeedback').textContent = message;
+        updateSummary();
+    }
+
     function updateSummary() {
         const seats = [...selected].sort();
         $('seatsDisplay').textContent = seats.length ? seats.join(', ') : 'Chưa chọn';
-        $('totalDisplay').textContent = formatMoney(seats.length * unitPrice);
+        $('posDiscountDisplay').textContent = posDiscountPreview ? `-${formatMoney(posDiscountPreview)}` : '0 đ';
+        $('totalDisplay').textContent = formatMoney(Math.max(0, seats.length * unitPrice - posDiscountPreview));
         $('btnSell').disabled = seats.length === 0;
     }
 
@@ -150,6 +168,8 @@
 
     async function loadTrip(tripId) {
         selected.clear();
+        posDiscountPreview = 0;
+        if ($('posCouponFeedback')) $('posCouponFeedback').textContent = '';
         const data = await gql(`query($id: ID!) { tripById(id: $id) { id price availableSeats bookedSeats seatLayout { rowA rowB } } }`, { id: tripId });
         const trip = data.tripById;
         if (!trip) return;
@@ -186,7 +206,35 @@
         const seat = btn.dataset.seat;
         if (selected.has(seat)) { selected.delete(seat); btn.classList.remove('selected'); }
         else { selected.add(seat); btn.classList.add('selected'); }
+        if (posDiscountPreview) clearPosCouponPreview('Số ghế đã đổi, vui lòng bấm Áp dụng lại mã.');
         updateSummary();
+    });
+
+    $('couponCode').addEventListener('input', () => {
+        if (posDiscountPreview) clearPosCouponPreview();
+    });
+
+    $('btnApplyPosCoupon').addEventListener('click', async () => {
+        const code = $('couponCode').value.trim().toUpperCase();
+        if (!code) return clearPosCouponPreview('Chưa nhập mã khuyến mãi.');
+        if (!selected.size) return clearPosCouponPreview('Vui lòng chọn ghế trước khi áp dụng mã.');
+        const btn = $('btnApplyPosCoupon');
+        btn.disabled = true;
+        try {
+            const data = await gql('query($code: String!, $amount: Float!) { couponQuote(code: $code, amount: $amount) { discountAmount totalAmount message } }', {
+                code,
+                amount: selected.size * unitPrice,
+            });
+            posDiscountPreview = Number(data.couponQuote.discountAmount || 0);
+            $('posCouponFeedback').className = 'small mt-1 text-success';
+            $('posCouponFeedback').textContent = data.couponQuote.message || 'Đã áp dụng mã khuyến mãi.';
+            updateSummary();
+        } catch (error) {
+            clearPosCouponPreview(error.message);
+            $('posCouponFeedback').className = 'small mt-1 text-danger';
+        } finally {
+            btn.disabled = false;
+        }
     });
 
     $('btnPosPrintAll').addEventListener('click', () => {
@@ -228,6 +276,7 @@
                     passengerEmail: enteredEmail || null,
                     paymentMethod: $('paymentMethod').value,
                     seats: [...selected],
+                    couponCode: $('couponCode').value.trim().toUpperCase() || null,
                 },
             });
             const issued = data.sellTicketsOffline ?? [];

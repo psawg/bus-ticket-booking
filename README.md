@@ -52,7 +52,9 @@ Phân quyền: mỗi resolver GraphQL kiểm tra vai trò từ JWT (`CurrentUser
 ### 👤 Khách hàng (`CUSTOMER`) — không cần đăng nhập để tìm chuyến
 * **Trang chủ (`index.html`):** tìm chuyến theo điểm đi/đến (hỗ trợ viết tắt, không dấu), ngày, loại xe, khung giờ; sắp xếp; đánh giá trung bình theo tuyến; vé khứ hồi.
 * **Chọn ghế (`seat-selection.html`)** → **Thanh toán (`payment.html`)** qua VNPay giả lập → **Kết quả (`payment-result.html`)**.
+* Nhập **mã khuyến mãi** khi đặt vé; hệ thống kiểm tra thời hạn, giá trị đơn tối thiểu, hạn mức và phân bổ mức giảm vào từng vé.
 * **Vé của tôi (`my-tickets.html`):** xem vé, hủy vé (vé đã thanh toán chuyển sang chờ hoàn tiền), đánh giá chuyến đã đi.
+* **Thông báo (`notifications.html`):** nhận cập nhật đặt vé, hủy/hoàn tiền và nhắc lịch khởi hành trước khoảng 24 giờ.
 * **Tài khoản:** đăng ký, đăng nhập bằng mật khẩu hoặc **Gmail**, cập nhật hồ sơ, đổi mật khẩu (`profile.html`).
 
 ### 🪪 Nhân viên (`EMPLOYEE`)
@@ -65,6 +67,7 @@ Phân quyền: mỗi resolver GraphQL kiểm tra vai trò từ JWT (`CurrentUser
 * **Người dùng (`admin-users.html`):** cấp tài khoản, phân quyền, khóa/mở khóa, xóa; phân trang.
 * **Vé (`admin-tickets.html`):** tra cứu, phân trang, hủy vé, xác nhận hoàn tiền.
 * **Danh mục:** Xe (`buses.html`), Tuyến (`routes.html`, chọn điểm trên bản đồ + tự đo km), Chuyến (`trips.html`) — kiểm tra trùng biển số, trùng lịch chạy xe, ràng buộc khóa ngoại.
+* **Khuyến mãi (`promotions.html`):** tạo, sửa, bật/tắt và giới hạn lượt dùng coupon phần trăm hoặc số tiền.
 
 ### ⚡ API GraphQL
 * Endpoint: `POST http://localhost:8080/graphql` — schema tại `backend/src/main/resources/graphql/schema.graphqls`.

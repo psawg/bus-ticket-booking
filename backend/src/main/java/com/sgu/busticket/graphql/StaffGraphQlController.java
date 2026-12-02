@@ -15,7 +15,7 @@ import java.util.List;
 public class StaffGraphQlController {
 
     public record OfflineBookingInput(String passengerName, String passengerPhone, String passengerEmail,
-                                      String paymentMethod, List<String> seats) {
+                                      String paymentMethod, List<String> seats, String couponCode) {
     }
 
     private final TripService tripService;
@@ -41,6 +41,6 @@ public class StaffGraphQlController {
             throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại hành khách!");
         }
         return ticketService.bookSeatsOffline(trip, input.passengerName(), input.passengerPhone(),
-                input.passengerEmail(), input.seats(), input.paymentMethod());
+                input.passengerEmail(), input.seats(), input.paymentMethod(), input.couponCode());
     }
 }

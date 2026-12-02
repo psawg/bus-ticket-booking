@@ -71,17 +71,20 @@ public class TicketService {
     private final QrCodeService qrCodeService;
     private final EmailService emailService;
     private final ApplicationEventPublisher eventPublisher;
+    private final PromotionService promotionService;
 
     public TicketService(TicketRepository ticketRepository,
                          Clock clock,
                          QrCodeService qrCodeService,
                          EmailService emailService,
-                         ApplicationEventPublisher eventPublisher) {
+                         ApplicationEventPublisher eventPublisher,
+                         PromotionService promotionService) {
         this.ticketRepository = ticketRepository;
         this.clock = clock;
         this.qrCodeService = qrCodeService;
         this.emailService = emailService;
         this.eventPublisher = eventPublisher;
+        this.promotionService = promotionService;
     }
 
     private LocalDateTime nowVn() {
@@ -147,32 +150,54 @@ public class TicketService {
         return layout;
     }
 
-    // 1. Đặt vé ONLINE: Khóa giữ ghế trong 10 phút ở trạng thái PENDING_PAYMENT
+    // 1. Đặt vé ONLINE: Khóa giữ ghế trong 10 phút ở trạng thái PENDING_PAYMENT (kèm giữ suất coupon nguyên tử nếu có)
     @Transactional
     public List<Ticket> bookSeatsOnline(Trip trip, User user, String passengerName,
                                         String passengerPhone, String passengerEmail,
                                         List<String> selectedSeats) {
-        String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        LocalDateTime now = nowVn();
-        return bookSeatsForTrip(trip, user, passengerName, passengerPhone, passengerEmail,
-                selectedSeats, paymentRef, now, now.plusMinutes(10));
+        return bookSeatsOnline(trip, user, passengerName, passengerPhone, passengerEmail, selectedSeats, null);
     }
 
-    // Vé khứ hồi: đặt CẢ 2 chiều trong 1 giao dịch (chung 1 paymentRef, chung 1 lần thanh toán VNPay) —
-    // nếu chiều về hết ghế giữa chừng thì rollback luôn chiều đi, không để sót vé giữ chỗ dở dang.
+    @Transactional
+    public List<Ticket> bookSeatsOnline(Trip trip, User user, String passengerName,
+                                        String passengerPhone, String passengerEmail,
+                                        List<String> selectedSeats, String couponCode) {
+        String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        LocalDateTime now = nowVn();
+        return createBookedOrPendingOrder(List.of(new LegSelection(trip, selectedSeats)), user,
+                passengerName, passengerPhone, passengerEmail, couponCode,
+                "ONLINE", "PENDING_PAYMENT", "QR_BANK", "PENDING", paymentRef, now, now.plusMinutes(10), null);
+    }
+
+    // Vé khứ hồi: đặt CẢ 2 chiều trong 1 giao dịch (chung 1 paymentRef, chung 1 lần thanh toán VNPay, chung 1 mã khuyến mãi) —
+    // nếu chiều về hết ghế giữa chừng thì rollback luôn chiều đi và suất coupon, không để sót vé giữ chỗ dở dang.
     @Transactional
     public List<Ticket> bookRoundTripSeatsOnline(Trip outboundTrip, Trip returnTrip, User user,
                                                   String passengerName, String passengerPhone, String passengerEmail,
                                                   List<String> outboundSeats, List<String> returnSeats) {
+        return bookRoundTripSeatsOnline(outboundTrip, returnTrip, user, passengerName, passengerPhone,
+                passengerEmail, outboundSeats, returnSeats, null);
+    }
+
+    @Transactional
+    public List<Ticket> bookRoundTripSeatsOnline(Trip outboundTrip, Trip returnTrip, User user,
+                                                  String passengerName, String passengerPhone, String passengerEmail,
+                                                  List<String> outboundSeats, List<String> returnSeats,
+                                                  String couponCode) {
         validateRoundTripOrder(outboundTrip, returnTrip);
         String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime now = nowVn();
         LocalDateTime expiresAt = now.plusMinutes(10);
-        List<Ticket> tickets = new ArrayList<>(bookSeatsForTrip(outboundTrip, user, passengerName, passengerPhone,
-                passengerEmail, outboundSeats, paymentRef, now, expiresAt));
-        tickets.addAll(bookSeatsForTrip(returnTrip, user, passengerName, passengerPhone,
-                passengerEmail, returnSeats, paymentRef, now, expiresAt));
-        return tickets;
+        return createBookedOrPendingOrder(
+                List.of(new LegSelection(outboundTrip, outboundSeats), new LegSelection(returnTrip, returnSeats)),
+                user, passengerName, passengerPhone, passengerEmail, couponCode,
+                "ONLINE", "PENDING_PAYMENT", "QR_BANK", "PENDING", paymentRef, now, expiresAt, null);
+    }
+
+    private record LegSelection(Trip trip, List<String> seats) {
+    }
+
+    private record SeatItem(Trip trip, String seatCode, BigDecimal unitPrice) {
     }
 
     private void validateRoundTripOrder(Trip outboundTrip, Trip returnTrip) {
@@ -192,38 +217,63 @@ public class TicketService {
         }
     }
 
-    private List<Ticket> bookSeatsForTrip(Trip trip, User user, String passengerName,
-                                          String passengerPhone, String passengerEmail, List<String> selectedSeats,
-                                          String paymentRef, LocalDateTime now, LocalDateTime expiresAt) {
-        if (selectedSeats == null || selectedSeats.isEmpty()) {
-            throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 ghế trên sơ đồ!");
+    private List<Ticket> createBookedOrPendingOrder(List<LegSelection> legs, User user,
+                                                    String passengerName, String passengerPhone, String passengerEmail,
+                                                    String couponCode, String channel, String ticketStatus,
+                                                    String paymentMethod, String paymentStatus, String paymentRef,
+                                                    LocalDateTime now, LocalDateTime expiresAt, LocalDateTime paidAt) {
+        List<SeatItem> seatItems = new ArrayList<>();
+        BigDecimal subtotal = ZERO_VND;
+        for (LegSelection leg : legs) {
+            if (leg.seats() == null || leg.seats().isEmpty()) {
+                throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 ghế trên sơ đồ!");
+            }
+            BigDecimal unitPrice = money(leg.trip().getPrice());
+            for (String rawSeat : leg.seats()) {
+                String cleanSeat = rawSeat.trim().toUpperCase(Locale.ROOT);
+                seatItems.add(new SeatItem(leg.trip(), cleanSeat, unitPrice));
+                subtotal = subtotal.add(unitPrice);
+            }
         }
 
-        List<Ticket> createdTickets = new ArrayList<>();
-        for (String seat : selectedSeats) {
-            String cleanSeat = seat.trim().toUpperCase();
-            if (ticketRepository.existsByTripIdAndSeatNumberAndStatusNot(trip.getId(), cleanSeat, "CANCELLED")) {
-                throw new IllegalStateException("Ghế " + cleanSeat + " vừa có hành khách khác chọn/đặt. Vui lòng chọn ghế khác!");
+        // Khóa/giữ suất coupon nguyên tử ngay lúc tạo đơn để không bao giờ hết lượt sau khi thanh toán VNPay
+        PromotionService.DiscountQuote quote = promotionService.reserveCoupon(couponCode, subtotal);
+        BigDecimal allocatedDiscount = ZERO_VND;
+
+        List<Ticket> createdTickets = new ArrayList<>(seatItems.size());
+        boolean offline = "OFFLINE".equalsIgnoreCase(channel);
+        for (int index = 0; index < seatItems.size(); index++) {
+            SeatItem item = seatItems.get(index);
+            if (ticketRepository.existsByTripIdAndSeatNumberAndStatusNot(item.trip().getId(), item.seatCode(), "CANCELLED")) {
+                throw new IllegalStateException(offline
+                        ? "Ghế " + item.seatCode() + " đã có người đặt. Vui lòng chọn ghế khác!"
+                        : "Ghế " + item.seatCode() + " vừa có hành khách khác chọn/đặt. Vui lòng chọn ghế khác!");
             }
 
+            BigDecimal seatDiscount = discountForSeat(quote, subtotal, item.unitPrice(), index, seatItems.size(), allocatedDiscount);
+            allocatedDiscount = allocatedDiscount.add(seatDiscount);
+
             Ticket ticket = new Ticket();
-            ticket.setTicketCode("SGU-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+            ticket.setTicketCode("SGU-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT));
             ticket.setUser(user);
-            ticket.setTrip(trip);
+            ticket.setTrip(item.trip());
             ticket.setPassengerName(passengerName.trim());
             ticket.setPassengerPhone(passengerPhone.trim());
             ticket.setPassengerEmail(passengerEmail != null ? passengerEmail.trim() : null);
-            ticket.setSeatNumber(cleanSeat);
-            ticket.setTotalPrice(trip.getPrice());
-            ticket.setStatus("PENDING_PAYMENT");
+            ticket.setSeatNumber(item.seatCode());
+            ticket.setTotalPrice(item.unitPrice().subtract(seatDiscount));
+            ticket.setCouponCode(quote.code());
+            ticket.setDiscountAmount(seatDiscount);
+            ticket.setStatus(ticketStatus);
             ticket.setBookingTime(now);
-            ticket.setBookingChannel("ONLINE");
-            ticket.setPaymentMethod("QR_BANK");
-            ticket.setPaymentStatus("PENDING");
+            ticket.setBookingChannel(channel);
+            ticket.setPaymentMethod(paymentMethod);
+            ticket.setPaymentStatus(paymentStatus);
             ticket.setPaymentRef(paymentRef);
             ticket.setPaymentExpiresAt(expiresAt);
+            ticket.setPaidAt(paidAt);
 
-            createdTickets.add(saveWithSeatLockGuard(ticket, cleanSeat));
+            createdTickets.add(saveWithSeatLockGuard(ticket, item.seatCode()));
         }
         return createdTickets;
     }
@@ -289,24 +339,38 @@ public class TicketService {
                 confirmed.add(locked);
             }
         }
+        // Suất coupon đã được khóa nguyên tử ngay từ lúc bookSeatsOnline/bookRoundTripSeatsOnline,
+        // tuyệt đối không gọi consume lại ở đây để không bao giờ rollback giao dịch sau khi khách đã thanh toán VNPay.
         publishTicketsPaidEvent(paymentRef, newlyPaid);
         return confirmed;
     }
 
-    // 3. Khách chủ động hủy đơn đang chờ thanh toán để nhả ghế ngay
+    // 3. Khách chủ động hủy đơn đang chờ thanh toán để nhả ghế và hoàn lại suất coupon ngay
     @Transactional
     public void cancelPendingPayment(String paymentRef) {
-        List<Ticket> tickets = ticketRepository.findByPaymentRefOrderBySeatNumberAsc(paymentRef);
+        List<Ticket> tickets = ticketRepository.findByPaymentRefOrderBySeatNumberAsc(paymentRef).stream()
+                .sorted(Comparator.comparing(Ticket::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
         LocalDateTime now = nowVn();
+        boolean transitioned = false;
+        String couponCode = null;
         for (Ticket tk : tickets) {
-            if ("PENDING_PAYMENT".equalsIgnoreCase(tk.getStatus())) {
-                tk.setStatus("CANCELLED");
-                tk.setPaymentStatus("EXPIRED");
-                tk.setRefundAmount(ZERO_VND);
-                tk.setCancelReason("Khách hủy giao dịch trước khi thanh toán");
-                tk.setCancelledAt(now);
-                ticketRepository.save(tk);
+            Ticket locked = tk.getId() != null ? ticketRepository.findByIdForUpdate(tk.getId()).orElse(tk) : tk;
+            if ("PENDING_PAYMENT".equalsIgnoreCase(locked.getStatus())) {
+                if (couponCode == null && locked.getCouponCode() != null && !locked.getCouponCode().isBlank()) {
+                    couponCode = locked.getCouponCode();
+                }
+                locked.setStatus("CANCELLED");
+                locked.setPaymentStatus("EXPIRED");
+                locked.setRefundAmount(ZERO_VND);
+                locked.setCancelReason("Khách hủy giao dịch trước khi thanh toán");
+                locked.setCancelledAt(now);
+                ticketRepository.saveAndFlush(locked);
+                transitioned = true;
             }
+        }
+        if (transitioned && couponCode != null) {
+            releaseCouponIfEntireUnpaidOrderCancelled(paymentRef, couponCode);
         }
     }
 
@@ -315,41 +379,42 @@ public class TicketService {
     public List<Ticket> bookSeatsOffline(Trip trip, String passengerName, String passengerPhone,
                                          String passengerEmail, List<String> selectedSeats,
                                          String paymentMethod) {
-        if (selectedSeats == null || selectedSeats.isEmpty()) {
-            throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 ghế trên sơ đồ!");
-        }
+        return bookSeatsOffline(trip, passengerName, passengerPhone, passengerEmail, selectedSeats, paymentMethod, null);
+    }
 
-        String paymentRef = "POS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    @Transactional
+    public List<Ticket> bookSeatsOffline(Trip trip, String passengerName, String passengerPhone,
+                                         String passengerEmail, List<String> selectedSeats,
+                                         String paymentMethod, String couponCode) {
+        String paymentRef = "POS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
         LocalDateTime now = nowVn();
-        String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.trim().toUpperCase() : "CASH";
-
-        List<Ticket> createdTickets = new ArrayList<>();
-        for (String seat : selectedSeats) {
-            String cleanSeat = seat.trim().toUpperCase();
-            if (ticketRepository.existsByTripIdAndSeatNumberAndStatusNot(trip.getId(), cleanSeat, "CANCELLED")) {
-                throw new IllegalStateException("Ghế " + cleanSeat + " đã có người đặt. Vui lòng chọn ghế khác!");
-            }
-
-            Ticket ticket = new Ticket();
-            ticket.setTicketCode("SGU-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
-            ticket.setTrip(trip);
-            ticket.setPassengerName(passengerName.trim());
-            ticket.setPassengerPhone(passengerPhone.trim());
-            ticket.setPassengerEmail(passengerEmail != null ? passengerEmail.trim() : null);
-            ticket.setSeatNumber(cleanSeat);
-            ticket.setTotalPrice(trip.getPrice());
-            ticket.setStatus("BOOKED");
-            ticket.setBookingTime(now);
-            ticket.setBookingChannel("OFFLINE");
-            ticket.setPaymentMethod(method);
-            ticket.setPaymentStatus("PAID");
-            ticket.setPaymentRef(paymentRef);
-            ticket.setPaidAt(now);
-
-            createdTickets.add(saveWithSeatLockGuard(ticket, cleanSeat));
-        }
+        String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.trim().toUpperCase(Locale.ROOT) : "CASH";
+        List<Ticket> createdTickets = createBookedOrPendingOrder(
+                List.of(new LegSelection(trip, selectedSeats)), null,
+                passengerName, passengerPhone, passengerEmail, couponCode,
+                "OFFLINE", "BOOKED", method, "PAID", paymentRef, now, null, now);
         publishTicketsPaidEvent(paymentRef, createdTickets);
         return createdTickets;
+    }
+
+    private BigDecimal discountForSeat(PromotionService.DiscountQuote quote, BigDecimal orderSubtotal,
+                                       BigDecimal unitPrice, int index, int seatCount, BigDecimal allocated) {
+        if (quote == null || quote.discountAmount() == null || quote.discountAmount().signum() <= 0
+                || orderSubtotal == null || orderSubtotal.signum() <= 0) {
+            return ZERO_VND;
+        }
+        BigDecimal remaining = quote.discountAmount().subtract(allocated).max(ZERO_VND);
+        if (index == seatCount - 1) {
+            return remaining.min(unitPrice);
+        }
+        BigDecimal proportional = quote.discountAmount()
+                .multiply(unitPrice)
+                .divide(orderSubtotal, 2, RoundingMode.DOWN);
+        return proportional.min(unitPrice).min(remaining);
+    }
+
+    private BigDecimal money(BigDecimal amount) {
+        return amount == null ? ZERO_VND : amount.setScale(2, RoundingMode.HALF_UP);
     }
 
     private Ticket saveWithSeatLockGuard(Ticket ticket, String seatCode) {
@@ -360,7 +425,7 @@ public class TicketService {
         }
     }
 
-    // 5. Tự động quét mỗi 60 giây để nhả ghế cho các đơn quá hạn 10 phút
+    // 5. Tự động quét mỗi 60 giây để nhả ghế và hoàn suất coupon cho các đơn quá hạn 10 phút
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void releaseExpiredPendingTickets() {
@@ -372,14 +437,49 @@ public class TicketService {
     }
 
     private void releaseTicketsAsExpired(List<Ticket> tickets, LocalDateTime now) {
-        for (Ticket tk : tickets) {
-            tk.setStatus("CANCELLED");
-            tk.setPaymentStatus("EXPIRED");
-            tk.setRefundAmount(ZERO_VND);
-            tk.setCancelReason("Hết thời gian giữ ghế (10 phút)");
-            tk.setCancelledAt(now);
-            ticketRepository.save(tk);
+        List<Ticket> sorted = tickets.stream()
+                .sorted(Comparator.comparing(Ticket::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+        Map<String, String> transitionedRefsWithCoupon = new LinkedHashMap<>();
+        for (Ticket tk : sorted) {
+            Ticket locked = tk.getId() != null ? ticketRepository.findByIdForUpdate(tk.getId()).orElse(tk) : tk;
+            if ("PENDING_PAYMENT".equalsIgnoreCase(locked.getStatus())) {
+                if (locked.getPaymentRef() != null && locked.getCouponCode() != null && !locked.getCouponCode().isBlank()) {
+                    transitionedRefsWithCoupon.putIfAbsent(locked.getPaymentRef(), locked.getCouponCode());
+                }
+                locked.setStatus("CANCELLED");
+                locked.setPaymentStatus("EXPIRED");
+                locked.setRefundAmount(ZERO_VND);
+                locked.setCancelReason("Hết thời gian giữ ghế (10 phút)");
+                locked.setCancelledAt(now);
+                ticketRepository.saveAndFlush(locked);
+            }
         }
+        transitionedRefsWithCoupon.forEach(this::releaseCouponIfEntireUnpaidOrderCancelled);
+    }
+
+    private void releaseCouponIfEntireUnpaidOrderCancelled(String paymentRef, String couponCode) {
+        if (paymentRef == null || paymentRef.isBlank() || couponCode == null || couponCode.isBlank()) {
+            return;
+        }
+        List<Ticket> orderTickets = ticketRepository.findByPaymentRefOrderBySeatNumberAsc(paymentRef);
+        if (orderTickets.isEmpty()) {
+            return;
+        }
+        boolean anyActive = orderTickets.stream()
+                .anyMatch(tk -> !"CANCELLED".equalsIgnoreCase(tk.getStatus()));
+        if (anyActive) {
+            return;
+        }
+        boolean anyEverPaid = orderTickets.stream()
+                .anyMatch(tk -> tk.getPaidAt() != null
+                        || "PAID".equalsIgnoreCase(tk.getPaymentStatus())
+                        || "REFUND_PENDING".equalsIgnoreCase(tk.getPaymentStatus())
+                        || "REFUNDED".equalsIgnoreCase(tk.getPaymentStatus()));
+        if (anyEverPaid) {
+            return;
+        }
+        promotionService.releaseCoupon(couponCode);
     }
 
     // 6. Xem trước chính sách hủy vé & mức hoàn dự kiến cho khách hàng (FR-001..FR-004, FR-007)
@@ -420,6 +520,7 @@ public class TicketService {
                 "Khách hàng chủ động hủy vé"
         );
 
+        boolean wasUnpaidPending = "PENDING_PAYMENT".equalsIgnoreCase(ticket.getStatus()) && ticket.getPaidAt() == null;
         ticket.setStatus("CANCELLED");
         ticket.setCancelReason(cleanReason);
         ticket.setCancelledAt(now);
@@ -445,6 +546,9 @@ public class TicketService {
         }
 
         Ticket saved = ticketRepository.saveAndFlush(ticket);
+        if (wasUnpaidPending) {
+            releaseCouponIfEntireUnpaidOrderCancelled(saved.getPaymentRef(), saved.getCouponCode());
+        }
         publishTicketCancelledEvent(saved);
         return saved;
     }
@@ -471,6 +575,7 @@ public class TicketService {
                 "Nhân viên/Admin hủy vé");
 
         LocalDateTime now = nowVn();
+        boolean wasUnpaidPending = "PENDING_PAYMENT".equalsIgnoreCase(ticket.getStatus()) && ticket.getPaidAt() == null;
         ticket.setStatus("CANCELLED");
         ticket.setCancelReason(cleanReason);
         ticket.setCancelledAt(now);
@@ -493,6 +598,9 @@ public class TicketService {
         }
 
         Ticket saved = ticketRepository.saveAndFlush(ticket);
+        if (wasUnpaidPending) {
+            releaseCouponIfEntireUnpaidOrderCancelled(saved.getPaymentRef(), saved.getCouponCode());
+        }
         publishTicketCancelledEvent(saved);
         return saved;
     }
@@ -706,7 +814,8 @@ public class TicketService {
             return;
         }
         String email = resolveRecipientEmail(tickets.get(0));
-        if (!emailService.isValidEmail(email)) {
+        boolean hasRegisteredUser = tickets.stream().anyMatch(tk -> tk.getUser() != null);
+        if (!emailService.isValidEmail(email) && !hasRegisteredUser) {
             return;
         }
         List<TicketEmailSnapshot> snapshots = tickets.stream().map(TicketEmailSnapshot::from).toList();
@@ -714,16 +823,22 @@ public class TicketService {
     }
 
     private void publishTicketCancelledEvent(Ticket ticket) {
+        if (ticket == null) {
+            return;
+        }
         String email = resolveRecipientEmail(ticket);
-        if (!emailService.isValidEmail(email)) {
+        if (!emailService.isValidEmail(email) && ticket.getUser() == null) {
             return;
         }
         eventPublisher.publishEvent(new TicketCancelledEvent(email, TicketEmailSnapshot.from(ticket)));
     }
 
     private void publishTicketRefundedEvent(Ticket ticket) {
+        if (ticket == null) {
+            return;
+        }
         String email = resolveRecipientEmail(ticket);
-        if (!emailService.isValidEmail(email)) {
+        if (!emailService.isValidEmail(email) && ticket.getUser() == null) {
             return;
         }
         eventPublisher.publishEvent(new TicketRefundedEvent(email, TicketEmailSnapshot.from(ticket)));

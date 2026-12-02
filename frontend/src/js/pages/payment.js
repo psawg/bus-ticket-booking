@@ -46,7 +46,7 @@ function tripLegHtml(trip, seats) {
 async function load() {
     const data = await gql(`query($ref: String!) {
         paymentOrder(paymentRef: $ref) {
-            paymentRef status seatList totalAmount remainingSeconds
+            paymentRef status seatList subtotalAmount discountAmount totalAmount couponCode remainingSeconds
             tickets { passengerName passengerPhone passengerEmail seatNumber
                 trip { id departureTime route { departure destination } bus { busName licensePlate } } }
         }
@@ -90,6 +90,10 @@ async function load() {
     $('seatListTop').textContent = sortedLegs.length > 1
         ? `Đi: ${sortedLegs[0].seats.join(', ')} · Về: ${sortedLegs[1].seats.join(', ')}`
         : order.seatList;
+    $('subtotalAmount').textContent = formatMoney(order.subtotalAmount);
+    $('discountAmount').textContent = order.discountAmount > 0
+        ? `-${formatMoney(order.discountAmount)}${order.couponCode ? ` (${order.couponCode})` : ''}`
+        : '0 đ';
     $('totalAmount').textContent = formatMoney(order.totalAmount);
     startCountdown(order.remainingSeconds);
 }
