@@ -239,6 +239,11 @@ async function bookRoundTripSeats(outboundSeats, returnSeats, passenger, couponC
 
 $('bookingForm').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const seats = [...selected];
+    if (!seats.length) {
+        showAlert(flashBox, 'warning', 'Vui lòng chọn ít nhất 1 ghế trên sơ đồ!');
+        return;
+    }
     const button = $('submitBookingBtn');
     button.disabled = true;
     const passenger = {
@@ -246,7 +251,6 @@ $('bookingForm').addEventListener('submit', async (event) => {
         passengerPhone: $('passengerPhone').value.trim(),
         passengerEmail: $('passengerEmail').value.trim(),
     };
-    const seats = [...selected];
     const couponCode = $('couponCode').value.trim().toUpperCase() || null;
 
     // Bước chọn ghế CHIỀU ĐI của vé khứ hồi: chưa đặt vé thật, chỉ lưu tạm rồi chuyển sang chọn CHUYẾN VỀ
