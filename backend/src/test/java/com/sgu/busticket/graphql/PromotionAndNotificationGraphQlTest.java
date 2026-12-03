@@ -361,7 +361,7 @@ class PromotionAndNotificationGraphQlTest extends GraphQlTestSupport {
                 .execute();
 
         Trip outbound = createTripAt(nowVn().plusDays(2), new BigDecimal("200000"));
-        Trip back = createTripAt(nowVn().plusDays(4), new BigDecimal("300000"));
+        Trip back = createReturnTripFor(outbound, nowVn().plusDays(4), new BigDecimal("300000"));
 
         Map<String, Object> rtInput = Map.of(
                 "passengerName", "Khách Khứ Hồi",

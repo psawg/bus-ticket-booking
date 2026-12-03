@@ -59,6 +59,7 @@ class TripSearchToolTest {
         assertThat(result.get(0).departure()).isEqualTo("TP. Hồ Chí Minh");
         assertThat(result.get(0).destination()).isEqualTo("Đà Lạt");
         assertThat(result.get(0).availableSeats()).isEqualTo(35);
+        org.mockito.Mockito.verify(tripSearchService).search(null, null, null, null, null, "time_asc");
     }
 
     @Test

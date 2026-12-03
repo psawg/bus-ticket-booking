@@ -1,5 +1,6 @@
 package com.sgu.busticket.service;
 
+import com.sgu.busticket.entity.Route;
 import com.sgu.busticket.entity.Ticket;
 import com.sgu.busticket.entity.Trip;
 import com.sgu.busticket.entity.User;
@@ -162,8 +163,9 @@ public class TicketService {
     public List<Ticket> bookSeatsOnline(Trip trip, User user, String passengerName,
                                         String passengerPhone, String passengerEmail,
                                         List<String> selectedSeats, String couponCode) {
-        String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime now = nowVn();
+        requireUpcomingTrip(trip, now);
+        String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return createBookedOrPendingOrder(List.of(new LegSelection(trip, selectedSeats)), user,
                 passengerName, passengerPhone, passengerEmail, couponCode,
                 "ONLINE", "PENDING_PAYMENT", "QR_BANK", "PENDING", paymentRef, now, now.plusMinutes(10), null);
@@ -184,9 +186,9 @@ public class TicketService {
                                                   String passengerName, String passengerPhone, String passengerEmail,
                                                   List<String> outboundSeats, List<String> returnSeats,
                                                   String couponCode) {
-        validateRoundTripOrder(outboundTrip, returnTrip);
-        String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime now = nowVn();
+        validateRoundTripOrder(outboundTrip, returnTrip, now);
+        String paymentRef = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDateTime expiresAt = now.plusMinutes(10);
         return createBookedOrPendingOrder(
                 List.of(new LegSelection(outboundTrip, outboundSeats), new LegSelection(returnTrip, returnSeats)),
@@ -200,21 +202,46 @@ public class TicketService {
     private record SeatItem(Trip trip, String seatCode, BigDecimal unitPrice) {
     }
 
-    private void validateRoundTripOrder(Trip outboundTrip, Trip returnTrip) {
+    private void requireUpcomingTrip(Trip trip, LocalDateTime now) {
+        if (trip == null) {
+            throw new IllegalArgumentException("Không tìm thấy chuyến xe!");
+        }
+        if (trip.getDepartureTime() == null || !trip.getDepartureTime().isAfter(now)) {
+            throw new IllegalArgumentException("Chuyến xe đã khởi hành, không thể đặt vé!");
+        }
+    }
+
+    public void validateRoundTripOrder(Trip outboundTrip, Trip returnTrip, LocalDateTime now) {
         if (outboundTrip == null || returnTrip == null) {
             throw new IllegalArgumentException("Không tìm thấy chuyến xe!");
         }
         if (outboundTrip.getId() != null && outboundTrip.getId().equals(returnTrip.getId())) {
             throw new IllegalArgumentException("Chuyến về không được trùng với chuyến đi!");
         }
-        if (outboundTrip.getDepartureTime() != null && returnTrip.getDepartureTime() != null) {
-            if (returnTrip.getDepartureTime().toLocalDate().isBefore(outboundTrip.getDepartureTime().toLocalDate())) {
-                throw new IllegalArgumentException("Ngày về phải lớn hơn hoặc bằng ngày đi!");
-            }
-            if (!returnTrip.getDepartureTime().isAfter(outboundTrip.getDepartureTime())) {
-                throw new IllegalArgumentException("Giờ khởi hành chuyến về phải sau chuyến đi!");
-            }
+        requireUpcomingTrip(outboundTrip, now);
+        requireUpcomingTrip(returnTrip, now);
+
+        if (returnTrip.getDepartureTime().toLocalDate().isBefore(outboundTrip.getDepartureTime().toLocalDate())) {
+            throw new IllegalArgumentException("Ngày về phải lớn hơn hoặc bằng ngày đi!");
         }
+        LocalDateTime minReturnDeparture = outboundTrip.getArrivalTime() != null
+                ? outboundTrip.getArrivalTime()
+                : outboundTrip.getDepartureTime();
+        if (!returnTrip.getDepartureTime().isAfter(minReturnDeparture)) {
+            throw new IllegalArgumentException("Giờ khởi hành chuyến về phải sau giờ đến dự kiến của chuyến đi!");
+        }
+
+        Route outRoute = outboundTrip.getRoute();
+        Route retRoute = returnTrip.getRoute();
+        if (outRoute == null || retRoute == null
+                || !sameEndpoint(outRoute.getDeparture(), retRoute.getDestination())
+                || !sameEndpoint(outRoute.getDestination(), retRoute.getDeparture())) {
+            throw new IllegalArgumentException("Tuyến chuyến về phải là chiều ngược lại hợp lệ của chuyến đi!");
+        }
+    }
+
+    private boolean sameEndpoint(String a, String b) {
+        return a != null && b != null && a.trim().equalsIgnoreCase(b.trim());
     }
 
     private List<Ticket> createBookedOrPendingOrder(List<LegSelection> legs, User user,

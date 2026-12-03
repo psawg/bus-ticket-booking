@@ -82,6 +82,29 @@ public abstract class GraphQlTestSupport {
         return tripRepository.save(trip);
     }
 
+    // Chuyến về đối xứng đúng chiều ngược lại của chuyến đi (phục vụ kiểm thử vé khứ hồi)
+    protected Trip createReturnTripFor(Trip outbound, LocalDateTime departureTime, BigDecimal price) {
+        Bus bus = new Bus();
+        bus.setLicensePlate("TEST-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        bus.setBusName("Xe Test - Giường nằm");
+        bus.setSeatCount(40);
+        busRepository.save(bus);
+
+        Route route = new Route();
+        route.setDeparture(outbound.getRoute().getDestination());
+        route.setDestination(outbound.getRoute().getDeparture());
+        route.setDistanceKm(outbound.getRoute().getDistanceKm());
+        routeRepository.save(route);
+
+        Trip trip = new Trip();
+        trip.setBus(bus);
+        trip.setRoute(route);
+        trip.setDepartureTime(departureTime);
+        trip.setArrivalTime(departureTime.plusHours(6));
+        trip.setPrice(price);
+        return tripRepository.save(trip);
+    }
+
     // Vé bán tại quầy: trạng thái BOOKED + PAID
     protected Ticket createPaidTicket(Trip trip, String seat) {
         return ticketService.bookSeatsOffline(trip, "Hành Khách Test", "0909123456",

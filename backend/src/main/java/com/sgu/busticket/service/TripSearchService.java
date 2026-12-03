@@ -37,7 +37,10 @@ public class TripSearchService {
 
     public List<Trip> search(String departure, String destination, String departureDate,
                               String busType, String timeSlot, String sortBy) {
-        List<Trip> trips = new ArrayList<>(tripService.getAllTrips());
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Trip> trips = tripService.getAllTrips().stream()
+                .filter(t -> t.getDepartureTime() != null && t.getDepartureTime().isAfter(now))
+                .collect(Collectors.toList());
 
         if (departure != null && !departure.trim().isEmpty()) {
             trips = trips.stream()
@@ -54,7 +57,7 @@ public class TripSearchService {
         if (departureDate != null && !departureDate.trim().isEmpty()) {
             LocalDate targetDate = LocalDate.parse(departureDate.trim());
             trips = trips.stream()
-                    .filter(t -> t.getDepartureTime() != null && t.getDepartureTime().toLocalDate().equals(targetDate))
+                    .filter(t -> t.getDepartureTime().toLocalDate().equals(targetDate))
                     .collect(Collectors.toList());
         }
 
@@ -73,17 +76,15 @@ public class TripSearchService {
         String sort = (sortBy != null) ? sortBy : "time_asc";
         switch (sort) {
             case "price_asc":
-                trips.sort(Comparator.comparing(Trip::getPrice, Comparator.nullsLast(Comparator.naturalOrder())));
+                trips.sort(Comparator.comparing(Trip::getPrice, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Trip::getDepartureTime));
                 break;
             case "price_desc":
-                trips.sort(Comparator.comparing(Trip::getPrice, Comparator.nullsLast(Comparator.reverseOrder())));
+                trips.sort(Comparator.comparing(Trip::getPrice, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Trip::getDepartureTime));
                 break;
             default:
-                // Ưu tiên các chuyến sắp khởi hành (>= hiện tại) lên đầu Trang 1 trước các chuyến lịch sử đã chạy
-                LocalDateTime now = LocalDateTime.now(clock);
-                trips.sort(Comparator
-                        .comparing((Trip t) -> t.getDepartureTime() == null || t.getDepartureTime().isBefore(now))
-                        .thenComparing(Trip::getDepartureTime, Comparator.nullsLast(Comparator.naturalOrder())));
+                trips.sort(Comparator.comparing(Trip::getDepartureTime));
                 break;
         }
 

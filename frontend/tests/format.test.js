@@ -30,7 +30,14 @@ test('escapeHtml chặn chèn HTML từ dữ liệu người dùng', () => {
     assert.equal(escapeHtml(null), '');
 });
 
-import { ticketStatusBadge, seatsLabel, paginate } from '../src/js/format.js';
+import {
+    ticketStatusBadge,
+    seatsLabel,
+    paginate,
+    buildReturnPrecheckVars,
+    filterEligibleReturnTrips,
+    filterPairableOutboundTrips,
+} from '../src/js/format.js';
 
 test('paginate cắt đúng trang và gộp về trang cuối khi vượt quá', () => {
     const items = Array.from({ length: 27 }, (_, i) => i);
@@ -61,4 +68,45 @@ test('ticketStatusBadge hiển thị đúng trạng thái hoàn tiền', () => {
 test('seatsLabel sắp xếp ghế và đếm số lượng', () => {
     assert.equal(seatsLabel(['A02', 'A01']), 'A01, A02 (2 ghế)');
     assert.equal(seatsLabel([]), 'Chưa chọn ghế nào');
+});
+
+test('buildReturnPrecheckVars tách riêng bộ lọc busType và timeSlot cho chiều về', () => {
+    const vars = buildReturnPrecheckVars(
+        { dep: 'TP. Hồ Chí Minh', dest: 'Đà Lạt', date: '2026-12-05', busType: 'CABIN', timeSlot: 'EVENING', sort: 'price_asc' },
+        '2026-12-07',
+    );
+    assert.deepEqual(vars, {
+        dep: 'Đà Lạt',
+        dest: 'TP. Hồ Chí Minh',
+        date: '2026-12-07',
+        busType: 'ALL',
+        timeSlot: 'ALL',
+        sort: 'time_asc',
+    });
+});
+
+test('filterEligibleReturnTrips và filterPairableOutboundTrips chặn chuyến về trước giờ đến chiều đi hoặc sai tuyến', () => {
+    const outMorning = {
+        id: '1',
+        departureTime: '2026-12-05T07:45:00',
+        arrivalTime: '2026-12-05T10:15:00',
+        route: { departure: 'Đà Nẵng', destination: 'Huế' },
+    };
+    const outLate = {
+        id: '2',
+        departureTime: '2026-12-05T18:00:00',
+        arrivalTime: '2026-12-05T20:30:00',
+        route: { departure: 'Đà Nẵng', destination: 'Huế' },
+    };
+    const returnCandidates = [
+        { id: '10', departureTime: '2026-12-05T08:30:00', route: { departure: 'Huế', destination: 'Đà Nẵng' } },
+        { id: '11', departureTime: '2026-12-05T18:30:00', route: { departure: 'Huế', destination: 'Đà Nẵng' } },
+        { id: '12', departureTime: '2026-12-05T22:00:00', route: { departure: 'Sapa', destination: 'Hà Nội' } },
+    ];
+
+    const eligibleForMorning = filterEligibleReturnTrips(returnCandidates, outMorning);
+    assert.deepEqual(eligibleForMorning.map((t) => t.id), ['11']);
+
+    const pairable = filterPairableOutboundTrips([outMorning, outLate], returnCandidates);
+    assert.deepEqual(pairable.map((t) => t.id), ['1']);
 });

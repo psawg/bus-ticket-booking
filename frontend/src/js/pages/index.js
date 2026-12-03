@@ -2,7 +2,17 @@ import { gql } from '../api.js';
 import { getUser } from '../auth.js';
 import { renderNavbar } from '../navbar.js';
 import { renderFlash, showAlert } from '../flash.js';
-import { busImage, destImage, escapeHtml, formatDateTime, formatMoney, paginate } from '../format.js';
+import {
+    buildReturnPrecheckVars,
+    busImage,
+    destImage,
+    escapeHtml,
+    filterEligibleReturnTrips,
+    filterPairableOutboundTrips,
+    formatDateTime,
+    formatMoney,
+    paginate,
+} from '../format.js';
 import { renderChatWidget } from '../chatbot.js';
 
 renderNavbar('home');
@@ -18,6 +28,8 @@ let ratings = {};
 const TRIPS_PAGE_SIZE = 6;
 let allTrips = [];
 let currentTripsPage = 1;
+let outboundTripRef = null;
+let outboundArrivalMinDate = '';
 
 const TRIP_FIELDS = `id departureTime arrivalTime price availableSeats
     bus { busName licensePlate seatCount } route { id departure destination }`;
@@ -44,9 +56,16 @@ function isRoundTrip() {
     return roundtrip.checked;
 }
 
+function todayVn() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
 function syncReturnDateConstraints() {
+    const today = todayVn();
+    const minDep = outboundArrivalMinDate || today;
+    $('departureDateInput').min = minDep;
     const depDate = $('departureDateInput').value;
-    $('returnDateInput').min = depDate || '';
+    $('returnDateInput').min = depDate && depDate > today ? depDate : today;
 }
 
 function toggleTripType() {
@@ -91,7 +110,17 @@ function filters() {
 }
 
 function syncUrl(f) {
-    if (pickReturnForTripId) return; // không ghi URL ở bước chọn chuyến về, giữ nguyên link pickReturnFor
+    if (pickReturnForTripId) {
+        const query = new URLSearchParams({ pickReturnFor: pickReturnForTripId });
+        if (f.dep) query.set('returnDep', f.dep);
+        if (f.dest) query.set('returnDest', f.dest);
+        if (f.date) query.set('returnDate', f.date);
+        if (f.busType !== 'ALL') query.set('busType', f.busType);
+        if (f.timeSlot !== 'ALL') query.set('timeSlot', f.timeSlot);
+        if (f.sort !== 'time_asc') query.set('sortBy', f.sort);
+        history.replaceState(null, '', `?${query.toString()}`);
+        return;
+    }
     const query = new URLSearchParams();
     if (f.dep) query.set('departure', f.dep);
     if (f.dest) query.set('destination', f.dest);
@@ -127,8 +156,8 @@ function bookingHref(tripId, tripObj = null) {
         const query = new URLSearchParams({
             tripId,
             roundTrip: '1',
-            returnDep: f.dest ?? trip?.route?.destination ?? '',
-            returnDest: f.dep ?? trip?.route?.departure ?? '',
+            returnDep: trip?.route?.destination ?? f.dest ?? '',
+            returnDest: trip?.route?.departure ?? f.dep ?? '',
             returnDate: $('returnDateInput').value,
         });
         return `seat-selection.html?${query.toString()}`;
@@ -235,10 +264,13 @@ async function search() {
         : (isRoundTrip() && $('returnDateInput').value ? 'Chuyến Đi' : 'Các Chuyến Xe Đang Mở Bán');
     try {
         const data = await gql(SEARCH, f);
-        const trips = data.searchTrips ?? [];
+        let trips = data.searchTrips ?? [];
 
-        // Vé khứ hồi: chỉ hiện kết quả khi CẢ 2 chiều đều có chuyến — thiếu chiều nào báo rõ chiều đó,
-        // tránh để khách chọn xong chiều đi rồi mới biết chiều về không có chuyến.
+        if (pickReturnForTripId && outboundTripRef) {
+            trips = filterEligibleReturnTrips(trips, outboundTripRef);
+        }
+
+        // Vé khứ hồi: chỉ hiện kết quả khi CẢ 2 chiều đều có chuyến hợp lệ (tách riêng bộ lọc giờ/loại xe cho chiều về)
         if (!pickReturnForTripId && isRoundTrip() && $('returnDateInput').value) {
             if (!trips.length) {
                 allTrips = [];
@@ -248,12 +280,22 @@ async function search() {
                 $('tripsPagination').innerHTML = '';
                 return;
             }
-            const back = await gql(SEARCH, { ...f, dep: f.dest, dest: f.dep, date: $('returnDateInput').value });
-            if (!(back.searchTrips ?? []).length) {
+            const back = await gql(SEARCH, buildReturnPrecheckVars(f, $('returnDateInput').value));
+            const returnTrips = back.searchTrips ?? [];
+            if (!returnTrips.length) {
                 allTrips = [];
                 $('tripCountText').textContent = '';
                 $('tripsGrid').innerHTML = emptyState(
                     'Không tìm thấy chuyến về phù hợp vào ngày đã chọn. Vui lòng đổi ngày về hoặc điểm đến.', false);
+                $('tripsPagination').innerHTML = '';
+                return;
+            }
+            trips = filterPairableOutboundTrips(trips, returnTrips);
+            if (!trips.length) {
+                allTrips = [];
+                $('tripCountText').textContent = '';
+                $('tripsGrid').innerHTML = emptyState(
+                    'Không có chuyến về nào khởi hành sau giờ đến dự kiến của chuyến đi trong ngày đã chọn. Vui lòng chọn ngày về muộn hơn.', false);
                 $('tripsPagination').innerHTML = '';
                 return;
             }
@@ -270,6 +312,14 @@ async function search() {
 }
 
 function resetSearch() {
+    if (pickReturnForTripId) {
+        $('departureDateInput').value = params.get('returnDate') ?? outboundArrivalMinDate ?? '';
+        $('sortBySelect').value = 'time_asc';
+        $('busTypeSelect').value = 'ALL';
+        $('timeSlotSelect').value = 'ALL';
+        search();
+        return;
+    }
     form.reset();
     $('sortBySelect').value = 'time_asc';
     $('busTypeSelect').value = 'ALL';
@@ -288,6 +338,7 @@ form.addEventListener('submit', (event) => {
 $('departureDateInput').addEventListener('change', () => {
     syncReturnDateConstraints();
     refreshOutboundLinks();
+    if (pickReturnForTripId) search();
 });
 $('returnDateInput').addEventListener('change', () => {
     refreshOutboundLinks();
@@ -343,22 +394,55 @@ async function loadRolePanels() {
     }
 }
 
-// Đang ở bước chọn chuyến VỀ cho vé khứ hồi: thu gọn trang chủ lại chỉ còn mỗi việc này,
-// ẩn hero/tab một chiều-khứ hồi/tuyến phổ biến/bảng điều hành — tránh khách bấm lung tung giữa chừng.
+// Đang ở bước chọn chuyến VỀ cho vé khứ hồi: thu gọn hero-copy nhưng giữ lại thanh đổi ngày về + bộ lọc giờ/loại xe/sắp xếp
 function setupPickReturnMode() {
     if (!pickReturnForTripId) return;
-    document.querySelector('.hero-section')?.classList.add('d-none');
+    document.querySelector('.hero-copy')?.classList.add('d-none');
+    const heroSection = document.querySelector('.hero-section');
+    if (heroSection) heroSection.style.padding = '20px 0';
     $('tripTypeToggleWrap').classList.add('d-none');
+    $('returnDateWrap').classList.add('d-none');
+    $('departureInput').readOnly = true;
+    $('destinationInput').readOnly = true;
+    const dateLabel = document.querySelector('label[for="departureDateInput"]');
+    if (dateLabel) dateLabel.innerHTML = '<i class="bi bi-calendar3 text-danger me-1"></i>Ngày về';
     $('adminPanel').classList.add('d-none');
     $('employeePanel').classList.add('d-none');
     $('popularSection').classList.add('d-none');
     $('pickReturnBanner').classList.remove('d-none');
 }
 
+async function loadOutboundReference() {
+    if (!pickReturnForTripId) return;
+    try {
+        const data = await gql(
+            'query($id: ID!) { tripById(id: $id) { id departureTime arrivalTime route { departure destination } } }',
+            { id: pickReturnForTripId },
+        );
+        outboundTripRef = data.tripById ?? null;
+        if (!outboundTripRef) return;
+        const minIso = outboundTripRef.arrivalTime ?? outboundTripRef.departureTime;
+        if (minIso) outboundArrivalMinDate = String(minIso).slice(0, 10);
+        if (!$('departureInput').value && outboundTripRef.route?.destination) {
+            $('departureInput').value = outboundTripRef.route.destination;
+        }
+        if (!$('destinationInput').value && outboundTripRef.route?.departure) {
+            $('destinationInput').value = outboundTripRef.route.departure;
+        }
+        const bannerText = $('pickReturnBanner')?.querySelector('div');
+        if (bannerText && outboundTripRef.route) {
+            bannerText.innerHTML = `<i class="bi bi-arrow-repeat me-2"></i>Chiều đi đã chọn: <strong>${escapeHtml(outboundTripRef.route.departure)} ➔ ${escapeHtml(outboundTripRef.route.destination)}</strong> (đến dự kiến <strong>${formatDateTime(minIso)}</strong>) — chọn chuyến <strong>chiều về</strong> bên dưới.`;
+        }
+        syncReturnDateConstraints();
+    } catch {
+        // nếu tạm lỗi mạng thì backend vẫn kiểm tra chặt ở bước đặt vé
+    }
+}
+
 setupPickReturnMode();
 toggleTripType();
 if (pickReturnForTripId) {
-    search();
+    loadOutboundReference().then(search);
 } else {
     loadRolePanels();
     // Nạp điểm đánh giá trước để thẻ chuyến hiện luôn số sao

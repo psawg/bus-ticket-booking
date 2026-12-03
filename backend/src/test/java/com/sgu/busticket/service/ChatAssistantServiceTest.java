@@ -68,7 +68,11 @@ class ChatAssistantServiceTest {
         ChatAssistantService service = new ChatAssistantService(builder, tripSearchTool, clock, REAL_KEY);
         service.ask("Có chuyến nào ngày mai không?", List.of());
 
+        verify(requestSpec).system(contains("Thứ Hai"));
         verify(requestSpec).system(contains("2026-11-30"));
+        assertThat(ChatAssistantService.SYSTEM_PROMPT)
+                .contains("nhiều nhà xe")
+                .contains("departureDate");
     }
 
     @Test

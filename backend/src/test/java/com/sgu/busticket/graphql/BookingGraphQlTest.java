@@ -126,7 +126,7 @@ class BookingGraphQlTest extends GraphQlTestSupport {
     void bookRoundTripSeats_combinesBothLegsIntoOnePaymentRefAndTotal() {
         String token = tokenFor("khachhang");
         Trip outbound = createTripAt(nowVn().plusDays(1), new BigDecimal("200000"));
-        Trip back = createTripAt(nowVn().plusDays(3), new BigDecimal("250000"));
+        Trip back = createReturnTripFor(outbound, nowVn().plusDays(3), new BigDecimal("250000"));
 
         Map<String, Object> input = Map.of(
                 "passengerName", "Nguyễn Văn Khách",
@@ -150,7 +150,7 @@ class BookingGraphQlTest extends GraphQlTestSupport {
         // Tài khoản mới, tách biệt khỏi dữ liệu mẫu dùng chung — để đếm myTickets chính xác tuyệt đối
         String token = otherCustomerToken();
         Trip outbound = createTripAt(nowVn().plusDays(1), new BigDecimal("200000"));
-        Trip back = createTripAt(nowVn().plusDays(3), new BigDecimal("250000"));
+        Trip back = createReturnTripFor(outbound, nowVn().plusDays(3), new BigDecimal("250000"));
         createPaidTicket(back, "B01"); // ghế B01 chiều về đã có khách khác đặt trước
 
         Map<String, Object> input = Map.of(
@@ -174,7 +174,7 @@ class BookingGraphQlTest extends GraphQlTestSupport {
     void bookRoundTripSeats_rejectsReturnBeforeOutboundOrSameTrip() {
         String token = tokenFor("khachhang");
         Trip outbound = createTripAt(nowVn().plusDays(3), new BigDecimal("200000"));
-        Trip earlierBack = createTripAt(nowVn().plusDays(1), new BigDecimal("250000"));
+        Trip earlierBack = createReturnTripFor(outbound, nowVn().plusDays(1), new BigDecimal("250000"));
 
         Map<String, Object> beforeInput = Map.of(
                 "passengerName", "Nguyễn Văn Khách",
@@ -188,6 +188,36 @@ class BookingGraphQlTest extends GraphQlTestSupport {
         graphQl(token).document(BOOK_ROUND_TRIP).variable("in", beforeInput).execute()
                 .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST
                         && e.getMessage().contains("Ngày về phải lớn hơn hoặc bằng ngày đi"));
+
+        // Cùng ngày nhưng giờ khởi hành chuyến về chưa qua giờ đến dự kiến của chuyến đi (+6h) -> từ chối
+        Trip beforeArrivalBack = createReturnTripFor(outbound, outbound.getDepartureTime().plusHours(2), new BigDecimal("250000"));
+        Map<String, Object> beforeArrivalInput = Map.of(
+                "passengerName", "Nguyễn Văn Khách",
+                "passengerPhone", "0901000003",
+                "passengerEmail", "customer@gmail.com",
+                "outboundTripId", outbound.getId(),
+                "outboundSeats", List.of("A01"),
+                "returnTripId", beforeArrivalBack.getId(),
+                "returnSeats", List.of("B01")
+        );
+        graphQl(token).document(BOOK_ROUND_TRIP).variable("in", beforeArrivalInput).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST
+                        && e.getMessage().contains("giờ đến dự kiến"));
+
+        // Tuyến về không phải chiều đảo ngược của tuyến đi -> từ chối
+        Trip unrelatedRouteTrip = createTripAt(nowVn().plusDays(5), new BigDecimal("250000"));
+        Map<String, Object> wrongRouteInput = Map.of(
+                "passengerName", "Nguyễn Văn Khách",
+                "passengerPhone", "0901000003",
+                "passengerEmail", "customer@gmail.com",
+                "outboundTripId", outbound.getId(),
+                "outboundSeats", List.of("A01"),
+                "returnTripId", unrelatedRouteTrip.getId(),
+                "returnSeats", List.of("B01")
+        );
+        graphQl(token).document(BOOK_ROUND_TRIP).variable("in", wrongRouteInput).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST
+                        && e.getMessage().contains("chiều ngược lại"));
 
         Map<String, Object> sameTripInput = Map.of(
                 "passengerName", "Nguyễn Văn Khách",
@@ -333,11 +363,19 @@ class BookingGraphQlTest extends GraphQlTestSupport {
                 .execute()
                 .errors().expect(e -> e.getMessage().contains("dưới 4 giờ"));
 
-        // 2. Chuyến đã khởi hành
-        Trip departedTrip = createTripAt(nowVn().minusHours(1), new BigDecimal("250000"));
+        // 2. Chuyến đã khởi hành: chặn đặt mới trực tiếp, và nếu đã đặt trước khi xe chạy thì chặn tự hủy sau khi xuất bến
+        Trip pastTrip = createTripAt(nowVn().minusHours(1), new BigDecimal("250000"));
+        graphQl(token).document(BOOK).variable("tripId", pastTrip.getId()).variable("in", bookingInput("B03")).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST
+                        && e.getMessage().contains("đã khởi hành"));
+
+        Trip departedTrip = createTripAt(nowVn().plusHours(2), new BigDecimal("250000"));
         String refDep = book(token, departedTrip, "B03");
         pay(token, refDep, 250000);
         String depId = ticketIdOf(token, refDep);
+        departedTrip.setDepartureTime(nowVn().minusHours(1));
+        departedTrip.setArrivalTime(nowVn().plusHours(5));
+        tripRepository.saveAndFlush(departedTrip);
 
         graphQl(token).document(CANCEL_MY)
                 .variable("id", depId)

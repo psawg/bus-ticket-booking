@@ -44,8 +44,8 @@ public class TripSearchTool {
     public List<TripOption> searchTrips(
             @ToolParam(description = "Điểm đi, ví dụ 'Hồ Chí Minh'", required = false) String departure,
             @ToolParam(description = "Điểm đến, ví dụ 'Đà Lạt'", required = false) String destination,
-            @ToolParam(description = "Ngày khởi hành dạng yyyy-MM-dd", required = false) String departureDate) {
-        List<Trip> trips = tripSearchService.search(departure, destination, departureDate, null, null, "price_asc");
+            @ToolParam(description = "Ngày khởi hành dạng yyyy-MM-dd (để null/rỗng nếu khách không nêu ngày cụ thể hoặc hỏi bất kỳ ngày nào)", required = false) String departureDate) {
+        List<Trip> trips = tripSearchService.search(departure, destination, departureDate, null, null, "time_asc");
         LocalDateTime now = LocalDateTime.now(clock);
         return trips.stream()
                 .filter(t -> t.getDepartureTime() != null && t.getDepartureTime().isAfter(now))

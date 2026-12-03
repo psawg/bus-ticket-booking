@@ -129,3 +129,40 @@ export function promotionToFormValues(p) {
         active: Boolean(p?.active),
     };
 }
+
+// Tham số kiểm tra trước chiều về: không sao chép timeSlot/busType của chiều đi sang chiều về
+export function buildReturnPrecheckVars(filters, returnDate) {
+    return {
+        dep: filters.dest,
+        dest: filters.dep,
+        date: returnDate,
+        busType: 'ALL',
+        timeSlot: 'ALL',
+        sort: 'time_asc',
+    };
+}
+
+function isReverseRoute(outRoute, retRoute) {
+    if (!outRoute?.departure || !outRoute?.destination || !retRoute?.departure || !retRoute?.destination) {
+        return false;
+    }
+    return outRoute.departure.trim().toLowerCase() === retRoute.destination.trim().toLowerCase()
+        && outRoute.destination.trim().toLowerCase() === retRoute.departure.trim().toLowerCase();
+}
+
+// Chỉ giữ các chuyến về khởi hành sau giờ đến dự kiến của chuyến đi và đúng chiều ngược lại
+export function filterEligibleReturnTrips(returnTrips, outboundTrip) {
+    if (!outboundTrip) return returnTrips ?? [];
+    const minTime = new Date(outboundTrip.arrivalTime ?? outboundTrip.departureTime).getTime();
+    return (returnTrips ?? []).filter((ret) => {
+        const retDep = new Date(ret.departureTime).getTime();
+        const timeOk = Number.isNaN(minTime) || retDep > minTime;
+        const routeOk = !outboundTrip.route || !ret.route || isReverseRoute(outboundTrip.route, ret.route);
+        return timeOk && routeOk;
+    });
+}
+
+// Chỉ giữ các chuyến đi có ít nhất 1 chuyến về hợp lệ trong ngày về đã chọn
+export function filterPairableOutboundTrips(outboundTrips, returnTrips) {
+    return (outboundTrips ?? []).filter((out) => filterEligibleReturnTrips(returnTrips, out).length > 0);
+}

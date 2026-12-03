@@ -42,4 +42,20 @@ class TripSearchGraphQlTest extends GraphQlTestSupport {
         List<Integer> prices = trips.stream().map(t -> ((Number) t.get("price")).intValue()).toList();
         assertThat(prices).isSorted();
     }
+
+    @Test
+    void searchTrips_excludesDepartedTripsEvenWhenSortedByPrice() {
+        Trip pastCheap = createTripAt(java.time.LocalDateTime.now(com.sgu.busticket.config.TimeConfig.VIETNAM_ZONE).minusHours(2),
+                new java.math.BigDecimal("50000"));
+        Trip upcoming = createTripAt(java.time.LocalDateTime.now(com.sgu.busticket.config.TimeConfig.VIETNAM_ZONE).plusHours(5),
+                new java.math.BigDecimal("300000"));
+
+        List<Map<String, Object>> trips = graphQl(null).document(SEARCH)
+                .variable("dep", null).variable("dest", null).variable("date", null).variable("sort", "price_asc")
+                .execute().path("searchTrips").entityList(Map.class).get()
+                .stream().map(m -> (Map<String, Object>) m).toList();
+
+        List<String> ids = trips.stream().map(t -> String.valueOf(t.get("id"))).toList();
+        assertThat(ids).contains(String.valueOf(upcoming.getId())).doesNotContain(String.valueOf(pastCheap.getId()));
+    }
 }
