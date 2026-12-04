@@ -721,18 +721,30 @@ public class TicketService {
         return results;
     }
 
+    // Khóa bi quan theo dòng vé để 2 nhân viên cùng soát 1 vé không ghi đè nhau; mọi trạng thái không hợp lệ đều báo lỗi rõ ràng
+    @Transactional
     public Ticket checkInTicket(Long ticketId, String staffName) {
-        Ticket ticket = ticketRepository.findById(ticketId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy vé #" + ticketId));
-        if ("PENDING_PAYMENT".equalsIgnoreCase(ticket.getStatus()) || "PENDING".equalsIgnoreCase(ticket.getPaymentStatus())) {
+        Ticket ticket = ticketId == null ? null : ticketRepository.findByIdForUpdate(ticketId).orElse(null);
+        if (ticket == null) {
+            throw new IllegalArgumentException("Không tìm thấy vé #" + ticketId + "!");
+        }
+        if ("CHECKED_IN".equalsIgnoreCase(ticket.getStatus())) {
+            String by = (ticket.getCheckedInBy() != null && !ticket.getCheckedInBy().isBlank())
+                    ? " (đã soát bởi: " + ticket.getCheckedInBy() + ")" : "";
+            throw new IllegalStateException("Vé " + ticket.getTicketCode() + " đã check-in trước đó" + by + ", không thể soát lại!");
+        }
+        if ("CANCELLED".equalsIgnoreCase(ticket.getStatus())) {
+            throw new IllegalStateException("Vé " + ticket.getTicketCode() + " đã bị hủy, không thể check-in!");
+        }
+        if ("PENDING_PAYMENT".equalsIgnoreCase(ticket.getStatus()) || !"PAID".equalsIgnoreCase(ticket.getPaymentStatus())) {
             throw new IllegalStateException("Vé " + ticket.getTicketCode() + " chưa thanh toán, không thể check-in!");
         }
-        if ("BOOKED".equalsIgnoreCase(ticket.getStatus())) {
-            ticket.setStatus("CHECKED_IN");
-            ticket.setCheckedInBy(staffName);
-            return ticketRepository.save(ticket);
+        if (!"BOOKED".equalsIgnoreCase(ticket.getStatus())) {
+            throw new IllegalStateException("Vé " + ticket.getTicketCode() + " không ở trạng thái hợp lệ để check-in!");
         }
-        return ticket;
+        ticket.setStatus("CHECKED_IN");
+        ticket.setCheckedInBy(staffName);
+        return ticketRepository.saveAndFlush(ticket);
     }
 
     public void saveTicket(Ticket ticket) {

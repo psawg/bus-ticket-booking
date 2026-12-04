@@ -115,13 +115,19 @@ $('btnVnPay').addEventListener('click', async () => {
 });
 
 $('btnCancel').addEventListener('click', async () => {
+    const cancelBtn = $('btnCancel');
+    if (cancelBtn.disabled) return;
     if (!confirm('Hủy giao dịch sẽ nhả lại các ghế đang giữ. Bạn chắc chắn muốn hủy?')) return;
+    cancelBtn.disabled = true;
+    $('btnVnPay').disabled = true;
     try {
         await gql('mutation($ref: String!) { cancelPendingPayment(paymentRef: $ref) }', { ref: paymentRef });
         setFlash('warning', 'Bạn đã hủy giao dịch thanh toán. Ghế đã được mở lại.');
         window.location.href = soleTripId ? `seat-selection.html?tripId=${soleTripId}` : 'index.html';
     } catch (error) {
         showAlert(flashBox, 'danger', error.message);
+        cancelBtn.disabled = false;
+        $('btnVnPay').disabled = false;
     }
 });
 

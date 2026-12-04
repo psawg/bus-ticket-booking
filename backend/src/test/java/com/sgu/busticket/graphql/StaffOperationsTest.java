@@ -129,6 +129,36 @@ class StaffOperationsTest extends GraphQlTestSupport {
     }
 
     @Test
+    void checkIn_rejectsDuplicateCancelledUnpaidAndMissingTickets() {
+        String staffToken = tokenFor("nhanvien");
+        Trip trip = createTripAt(nowVn().plusHours(48), new BigDecimal("200000"));
+
+        // Lần 1 thành công, lần 2 bị chặn bằng lỗi tiếng Việt rõ ràng (không thành công im lặng)
+        Ticket ticket = createPaidTicket(trip, "A01");
+        graphQl(staffToken).document(CHECK_IN).variable("id", ticket.getId()).execute()
+                .path("checkInTicket.status").entity(String.class).isEqualTo("CHECKED_IN");
+        graphQl(staffToken).document(CHECK_IN).variable("id", ticket.getId()).execute()
+                .errors().expect(e -> e.getErrorType() == ErrorType.BAD_REQUEST
+                        && e.getMessage().contains("đã check-in trước đó"));
+
+        // Vé đã hủy
+        Ticket cancelled = createPaidTicket(trip, "A02");
+        ticketService.cancelTicket(cancelled.getId(), "Khách hủy");
+        graphQl(staffToken).document(CHECK_IN).variable("id", cancelled.getId()).execute()
+                .errors().expect(e -> e.getMessage().contains("đã bị hủy"));
+
+        // Vé chưa thanh toán (đang giữ ghế)
+        Ticket pending = ticketService.bookSeatsOnline(trip, null, "Khách Chưa Trả", "0909111222",
+                "noreply@example.invalid", java.util.List.of("A03")).get(0);
+        graphQl(staffToken).document(CHECK_IN).variable("id", pending.getId()).execute()
+                .errors().expect(e -> e.getMessage().contains("chưa thanh toán"));
+
+        // Vé không tồn tại
+        graphQl(staffToken).document(CHECK_IN).variable("id", 999999999L).execute()
+                .errors().expect(e -> e.getMessage().contains("Không tìm thấy vé"));
+    }
+
+    @Test
     void refundTicketsAndConfirmRefund_workflowAndRbac() {
         String staffToken = tokenFor("nhanvien");
         String adminToken = tokenFor("admin");

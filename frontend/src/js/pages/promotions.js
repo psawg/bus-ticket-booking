@@ -33,6 +33,9 @@ function reset() {
 
 $('promotionForm').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const saveBtn = event.currentTarget.querySelector('button[type="submit"]');
+    if (saveBtn.disabled) return;
+    saveBtn.disabled = true;
     try {
         const number = (id) => $(id).value === '' ? null : Number($(id).value);
         await gql(`mutation($in: PromotionInput!) { savePromotion(input: $in) { id } }`, {
@@ -56,6 +59,8 @@ $('promotionForm').addEventListener('submit', async (event) => {
         await load();
     } catch (error) {
         showAlert(flashBox, 'danger', error.message);
+    } finally {
+        saveBtn.disabled = false;
     }
 });
 

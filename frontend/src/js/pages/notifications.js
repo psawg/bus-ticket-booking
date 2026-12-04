@@ -43,21 +43,29 @@ async function load() {
 
 document.addEventListener('click', async (event) => {
     const button = event.target.closest('.mark-read');
-    if (!button) return;
+    if (!button || button.disabled) return;
+    button.disabled = true;
     try {
         await gql('mutation($id: ID!) { markNotificationRead(id: $id) { id read } }', { id: button.dataset.id });
         await load();
     } catch (error) {
         showAlert(flashBox, 'danger', error.message);
+    } finally {
+        button.disabled = false;
     }
 });
 
 $('btnReadAll').addEventListener('click', async () => {
+    const btn = $('btnReadAll');
+    if (btn.disabled) return;
+    btn.disabled = true;
     try {
         await gql('mutation { markAllNotificationsRead }');
         await load();
     } catch (error) {
         showAlert(flashBox, 'danger', error.message);
+    } finally {
+        btn.disabled = false;
     }
 });
 

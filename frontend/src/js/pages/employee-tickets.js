@@ -417,8 +417,11 @@ $('ticketsTableBody').addEventListener('click', async (event) => {
             refundModal.show();
         }
     } catch (error) {
+        playFeedbackSound('error');
         showAlert(flashBox, 'danger', error.message);
         button.disabled = false;
+        // Trạng thái vé có thể đã đổi (đã check-in/đã hủy bởi người khác) -> làm mới bảng để hiển thị đúng
+        if (action === 'checkin') search();
     }
 });
 
