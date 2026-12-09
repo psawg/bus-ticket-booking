@@ -115,7 +115,7 @@ CREATE TABLE `promotions` (
 
 LOCK TABLES `promotions` WRITE;
 /*!40000 ALTER TABLE `promotions` DISABLE KEYS */;
-INSERT INTO `promotions` VALUES (5,_binary '','WELCOME10','2026-12-02 07:06:29.456562','Giảm 10% cho đơn từ 200.000đ','PERCENT',10.00,NULL,100000.00,200000.00,'Khuyến mãi khách mới',NULL,NULL,0),(6,_binary '','MERGE2824','2026-12-02 07:18:03.195038','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(7,_binary '','MERGE3292','2026-12-02 07:19:33.697525','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(8,_binary '','MERGE4647','2026-12-02 07:21:05.171228','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(9,_binary '','MERGE4550','2026-12-02 07:23:05.170107','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(10,_binary '','MERGE4421','2026-12-02 07:24:44.781593','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(11,_binary '','MERGE5056','2026-12-02 07:26:15.749811','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(12,_binary '','MERGE8177','2026-12-02 07:35:28.523712','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0);
+INSERT INTO `promotions` VALUES (5,_binary '','WELCOME10','2026-12-02 07:06:29.456562','Giảm 10% cho đơn từ 200.000đ','PERCENT',10.00,NULL,100000.00,200000.00,'Khuyến mãi khách mới',NULL,NULL,0);
 /*!40000 ALTER TABLE `promotions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -323,4 +323,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-09 11:24:49
+-- Dump completed on 2026-12-09 11:29:49
