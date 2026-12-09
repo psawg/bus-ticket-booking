@@ -108,6 +108,7 @@ function playFeedbackSound(kind) {
 }
 
 function renderScanResult(result) {
+    const card = $('qrScanResultCard');
     const feedback = classifyScanFeedback(result);
     const tk = result?.ticket || null;
     activeScannedTicket = tk;
