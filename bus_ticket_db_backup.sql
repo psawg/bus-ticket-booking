@@ -1,8 +1,8 @@
--- Dữ liệu mẫu SGU Bus Ticket (tự nạp khi chạy docker compose lần đầu)
-SET NAMES utf8mb4;
-
-DROP TABLE IF EXISTS `notifications`;
-DROP TABLE IF EXISTS `promotions`;
+-- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
+--
+-- Host: localhost    Database: bus_ticket_db
+-- ------------------------------------------------------
+-- Server version	8.0.46
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -14,6 +14,19 @@ DROP TABLE IF EXISTS `promotions`;
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Current Database: `bus_ticket_db`
+--
+
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `bus_ticket_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+
+USE `bus_ticket_db`;
+
+--
+-- Table structure for table `buses`
+--
+
 DROP TABLE IF EXISTS `buses`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -23,14 +36,94 @@ CREATE TABLE `buses` (
   `license_plate` varchar(255) DEFAULT NULL,
   `seat_count` int DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `buses`
+--
 
 LOCK TABLES `buses` WRITE;
 /*!40000 ALTER TABLE `buses` DISABLE KEYS */;
 INSERT INTO `buses` VALUES (1,'Phương Trang - Giường nằm','51B-123.46',40),(2,'Phương Trang - Giường nằm','51B-123.45',40),(3,'Thành Bưởi - Limousine','51B-999.99',34),(4,'Hoàng Long - Giường nằm','29B-567.89',40),(5,'Hải Vân - Limousine VIP','43B-111.22',20),(6,'Kumho Samco - Ghế ngồi','51B-333.44',30),(7,'Văn Minh - Phòng nằm VIP','51B-686.86',24),(8,'Hoa Mai - Limousine 16 chỗ','72B-024.68',16),(9,'Tâm Hạnh - Giường nằm','51B-456.78',40),(10,'Sao Việt - Cabin Đôi Sapa','29B-888.66',22);
 /*!40000 ALTER TABLE `buses` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `notifications`
+--
+
+DROP TABLE IF EXISTS `notifications`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `notifications` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `dedup_key` varchar(150) NOT NULL,
+  `link` varchar(255) DEFAULT NULL,
+  `message` varchar(1000) NOT NULL,
+  `is_read` bit(1) NOT NULL,
+  `title` varchar(160) NOT NULL,
+  `type` varchar(30) NOT NULL,
+  `user_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_notification_dedup` (`dedup_key`),
+  KEY `FK9y21adhxn0ayjhfocscqox7bh` (`user_id`),
+  CONSTRAINT `FK9y21adhxn0ayjhfocscqox7bh` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `notifications`
+--
+
+LOCK TABLES `notifications` WRITE;
+/*!40000 ALTER TABLE `notifications` DISABLE KEYS */;
+INSERT INTO `notifications` VALUES (1,'2026-12-02 00:26:48.944942','paid:51','my-tickets.html','Vé SGU-65BC47 cho chuyến Đà Nẵng → Quy Nhơn đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(2,'2026-12-02 00:28:29.992888','paid:54','my-tickets.html','Vé SGU-095396 cho chuyến Đà Nẵng → Quy Nhơn đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(3,'2026-12-02 00:28:30.651708','paid:55','my-tickets.html','Vé SGU-355645 cho chuyến Đà Nẵng → Quy Nhơn đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(4,'2026-12-02 00:28:35.999589','cancelled:54:2026-12-02T00:28:33.647474','my-tickets.html','Vé SGU-095396 đã được hủy. Kiểm tra thông tin hoàn tiền trong Vé của tôi.',_binary '','Vé đã được hủy','CANCELLATION',8),(5,'2026-12-02 00:28:40.639632','refunded:54:2026-12-02T00:28:40.626948','my-tickets.html','Yêu cầu hoàn tiền của vé SGU-095396 đã được xác nhận.',_binary '','Hoàn tiền đã được xác nhận','REFUND',8),(6,'2026-12-02 07:06:29.530842','reminder:51:2026-12-03','my-tickets.html','Chuyến Đà Nẵng → Quy Nhơn của vé SGU-65BC47 sẽ khởi hành trong khoảng 24 giờ tới.',_binary '','Nhắc lịch khởi hành','TRIP_REMINDER',8),(7,'2026-12-02 07:06:29.536147','reminder:55:2026-12-03','my-tickets.html','Chuyến Đà Nẵng → Quy Nhơn của vé SGU-355645 sẽ khởi hành trong khoảng 24 giờ tới.',_binary '','Nhắc lịch khởi hành','TRIP_REMINDER',8),(8,'2026-12-02 07:23:10.272689','paid:59','my-tickets.html','Vé SGU-808559 cho chuyến Đà Nẵng → Huế đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(9,'2026-12-02 07:23:10.281345','paid:60','my-tickets.html','Vé SGU-5CCA02 cho chuyến Huế → Đà Nẵng đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(10,'2026-12-02 07:24:49.945554','paid:61','my-tickets.html','Vé SGU-EFA5A6 cho chuyến Đà Nẵng → Huế đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(11,'2026-12-02 07:24:49.956633','paid:62','my-tickets.html','Vé SGU-2983A9 cho chuyến Huế → Đà Nẵng đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(12,'2026-12-02 07:26:21.113772','paid:63','my-tickets.html','Vé SGU-48BDFC cho chuyến Đà Nẵng → Huế đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(13,'2026-12-02 07:26:21.135578','paid:64','my-tickets.html','Vé SGU-50872C cho chuyến Huế → Đà Nẵng đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(14,'2026-12-02 07:26:25.245024','cancelled:63:2026-12-02T07:26:25.207549','my-tickets.html','Vé SGU-48BDFC đã được hủy. Kiểm tra thông tin hoàn tiền trong Vé của tôi.',_binary '','Vé đã được hủy','CANCELLATION',8),(16,'2026-12-02 07:35:33.533286','paid:65','my-tickets.html','Vé SGU-B36CD1 cho chuyến Đà Nẵng → Huế đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(17,'2026-12-02 07:35:33.542335','paid:66','my-tickets.html','Vé SGU-856B9F cho chuyến Huế → Đà Nẵng đã được thanh toán.',_binary '','Đặt vé thành công','BOOKING',8),(18,'2026-12-02 07:35:36.932203','cancelled:65:2026-12-02T07:35:36.901047','my-tickets.html','Vé SGU-B36CD1 đã được hủy. Kiểm tra thông tin hoàn tiền trong Vé của tôi.',_binary '\0','Vé đã được hủy','CANCELLATION',8),(20,'2026-12-02 09:51:29.387989','paid:67','my-tickets.html','Vé SGU-9049B0 cho chuyến Cần Thơ → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',11),(21,'2026-12-02 09:54:37.836293','paid:68','my-tickets.html','Vé SGU-BB64DE cho chuyến Cần Thơ → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(22,'2026-12-02 09:54:37.848222','paid:69','my-tickets.html','Vé SGU-4FEE73 cho chuyến Cần Thơ → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(23,'2026-12-02 09:56:10.975862','paid:70','my-tickets.html','Vé SGU-8044A1 cho chuyến Đà Nẵng → Quy Nhơn đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(24,'2026-12-02 11:11:48.603325','paid:71','my-tickets.html','Vé SGU-6061B5 cho chuyến Cần Thơ → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(25,'2026-12-02 11:13:48.456245','paid:72','my-tickets.html','Vé SGU-703668 cho chuyến Quy Nhơn → Đà Nẵng đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',8),(26,'2026-12-04 16:14:39.808508','paid:73','my-tickets.html','Vé SGU-AB6C96 cho chuyến Cần Thơ → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(27,'2026-12-04 16:14:39.815430','paid:75','my-tickets.html','Vé SGU-20D3F1 cho chuyến TP. Hồ Chí Minh → Cần Thơ đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(28,'2026-12-04 16:14:39.818417','paid:74','my-tickets.html','Vé SGU-CB9802 cho chuyến Cần Thơ → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(29,'2026-12-04 16:14:39.823360','paid:76','my-tickets.html','Vé SGU-8690CB cho chuyến TP. Hồ Chí Minh → Cần Thơ đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(30,'2026-12-05 22:06:03.589107','paid:78','my-tickets.html','Vé SGU-4FAFF1 cho chuyến Đà Lạt → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(31,'2026-12-05 22:06:03.596017','paid:77','my-tickets.html','Vé SGU-887A8E cho chuyến Đà Lạt → TP. Hồ Chí Minh đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',12),(32,'2026-12-05 22:10:06.894291','paid:80','my-tickets.html','Vé SGU-91AB75 cho chuyến Đà Nẵng → Huế đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',8),(33,'2026-12-05 22:10:06.901299','paid:79','my-tickets.html','Vé SGU-CECBF5 cho chuyến Đà Nẵng → Huế đã được thanh toán.',_binary '\0','Đặt vé thành công','BOOKING',8);
+/*!40000 ALTER TABLE `notifications` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `promotions`
+--
+
+DROP TABLE IF EXISTS `promotions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `promotions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `active` bit(1) NOT NULL,
+  `code` varchar(30) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `discount_type` varchar(10) NOT NULL,
+  `discount_value` decimal(12,2) NOT NULL,
+  `ends_at` datetime(6) DEFAULT NULL,
+  `max_discount_amount` decimal(12,2) DEFAULT NULL,
+  `min_order_amount` decimal(12,2) NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `starts_at` datetime(6) DEFAULT NULL,
+  `usage_limit` int DEFAULT NULL,
+  `used_count` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_promotion_code` (`code`)
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `promotions`
+--
+
+LOCK TABLES `promotions` WRITE;
+/*!40000 ALTER TABLE `promotions` DISABLE KEYS */;
+INSERT INTO `promotions` VALUES (5,_binary '','WELCOME10','2026-12-02 07:06:29.456562','Giảm 10% cho đơn từ 200.000đ','PERCENT',10.00,NULL,100000.00,200000.00,'Khuyến mãi khách mới',NULL,NULL,1),(6,_binary '','MERGE2824','2026-12-02 07:18:03.195038','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(7,_binary '','MERGE3292','2026-12-02 07:19:33.697525','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(8,_binary '','MERGE4647','2026-12-02 07:21:05.171228','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,0),(9,_binary '','MERGE4550','2026-12-02 07:23:05.170107','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,1),(10,_binary '','MERGE4421','2026-12-02 07:24:44.781593','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,1),(11,_binary '','MERGE5056','2026-12-02 07:26:15.749811','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,1),(12,_binary '','MERGE8177','2026-12-02 07:35:28.523712','Tạo mới trên UI E2E','PERCENT',20.00,NULL,150000.00,300000.00,'Ưu đãi gộp nhánh 20%',NULL,5,1);
+/*!40000 ALTER TABLE `promotions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `routes`
+--
+
 DROP TABLE IF EXISTS `routes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -40,37 +133,83 @@ CREATE TABLE `routes` (
   `destination` varchar(255) DEFAULT NULL,
   `distance_km` double DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `routes`
+--
 
 LOCK TABLES `routes` WRITE;
 /*!40000 ALTER TABLE `routes` DISABLE KEYS */;
-INSERT INTO `routes` VALUES (1,'TP. Hồ Chí Minh','Đà Lạt',300.5),(2,'TP. Hồ Chí Minh','Nha Trang',430),(3,'Hà Nội','Sapa',315),(4,'Đà Nẵng','Huế',100),(5,'TP. Hồ Chí Minh','Cần Thơ',170),(6,'TP. Hồ Chí Minh','Vũng Tàu',105),(7,'TP. Hồ Chí Minh','Phan Thiết',200),(8,'Đà Nẵng','Quy Nhơn',310),(9,'Đà Lạt','TP. Hồ Chí Minh',300.5),(10,'Nha Trang','TP. Hồ Chí Minh',430),(11,'Sapa','Hà Nội',315),(12,'Huế','Đà Nẵng',100),(13,'Cần Thơ','TP. Hồ Chí Minh',170),(14,'Vũng Tàu','TP. Hồ Chí Minh',105),(15,'Phan Thiết','TP. Hồ Chí Minh',200),(16,'Quy Nhơn','Đà Nẵng',310);
+INSERT INTO `routes` VALUES (1,'TP. Hồ Chí Minh','Đà Lạt',300.5),(2,'TP. Hồ Chí Minh','Nha Trang',430),(3,'Hà Nội','Sapa',315),(4,'Đà Nẵng','Huế',100),(5,'TP. Hồ Chí Minh','Cần Thơ',170),(6,'TP. Hồ Chí Minh','Vũng Tàu',105),(7,'TP. Hồ Chí Minh','Phan Thiết',200),(8,'Đà Nẵng','Quy Nhơn',310),(9,'Huế','Đà Nẵng',100),(10,'Đà Lạt','TP. Hồ Chí Minh',300.5),(11,'Nha Trang','TP. Hồ Chí Minh',430),(12,'Sapa','Hà Nội',315),(13,'Cần Thơ','TP. Hồ Chí Minh',170),(14,'Vũng Tàu','TP. Hồ Chí Minh',105),(15,'Phan Thiết','TP. Hồ Chí Minh',200),(16,'Quy Nhơn','Đà Nẵng',310);
 /*!40000 ALTER TABLE `routes` ENABLE KEYS */;
 UNLOCK TABLES;
-DROP TABLE IF EXISTS `trips`;
+
+--
+-- Table structure for table `tickets`
+--
+
+DROP TABLE IF EXISTS `tickets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `trips` (
+CREATE TABLE `tickets` (
   `id` bigint NOT NULL AUTO_INCREMENT,
-  `arrival_time` datetime(6) DEFAULT NULL,
-  `departure_time` datetime(6) DEFAULT NULL,
-  `price` decimal(12,2) DEFAULT NULL,
-  `bus_id` bigint NOT NULL,
-  `route_id` bigint NOT NULL,
+  `booking_time` datetime(6) DEFAULT NULL,
+  `checked_in_by` varchar(100) DEFAULT NULL,
+  `passenger_name` varchar(100) NOT NULL,
+  `passenger_phone` varchar(15) NOT NULL,
+  `seat_number` varchar(10) NOT NULL,
+  `status` varchar(25) NOT NULL,
+  `ticket_code` varchar(30) NOT NULL,
+  `total_price` decimal(12,2) NOT NULL,
+  `trip_id` bigint NOT NULL,
+  `user_id` bigint DEFAULT NULL,
+  `booking_channel` varchar(20) DEFAULT NULL,
+  `cancel_reason` varchar(255) DEFAULT NULL,
+  `cancelled_at` datetime(6) DEFAULT NULL,
+  `paid_at` datetime(6) DEFAULT NULL,
+  `passenger_email` varchar(120) DEFAULT NULL,
+  `payment_expires_at` datetime(6) DEFAULT NULL,
+  `payment_method` varchar(20) DEFAULT NULL,
+  `payment_ref` varchar(50) DEFAULT NULL,
+  `payment_status` varchar(25) DEFAULT NULL,
+  `refund_amount` decimal(12,2) DEFAULT NULL,
+  `seat_lock_key` varchar(50) DEFAULT NULL,
+  `refund_account_holder` varchar(100) DEFAULT NULL,
+  `refund_account_number` varchar(30) DEFAULT NULL,
+  `refund_bank_name` varchar(100) DEFAULT NULL,
+  `refund_note` varchar(255) DEFAULT NULL,
+  `refunded_at` datetime(6) DEFAULT NULL,
+  `refunded_by` varchar(100) DEFAULT NULL,
+  `gateway_bank_code` varchar(30) DEFAULT NULL,
+  `gateway_transaction_no` varchar(64) DEFAULT NULL,
+  `coupon_code` varchar(30) DEFAULT NULL,
+  `discount_amount` decimal(12,2) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `FK2vg7b2xayoq4ogt2kbsot4juq` (`bus_id`),
-  KEY `FKm7ci3blm9wj2k0d94chu18y7s` (`route_id`),
-  CONSTRAINT `FK2vg7b2xayoq4ogt2kbsot4juq` FOREIGN KEY (`bus_id`) REFERENCES `buses` (`id`),
-  CONSTRAINT `FKm7ci3blm9wj2k0d94chu18y7s` FOREIGN KEY (`route_id`) REFERENCES `routes` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  UNIQUE KEY `UKcvl4jbu5fln08ltem9rrmtp8w` (`ticket_code`),
+  UNIQUE KEY `UK3oqeqw7wla2qh8o0bl0d1a5rk` (`seat_lock_key`),
+  KEY `FKbcjlnu2low7r5vfimxextqab9` (`trip_id`),
+  KEY `FK4eqsebpimnjen0q46ja6fl2hl` (`user_id`),
+  CONSTRAINT `FK4eqsebpimnjen0q46ja6fl2hl` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `FKbcjlnu2low7r5vfimxextqab9` FOREIGN KEY (`trip_id`) REFERENCES `trips` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=88 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
-LOCK TABLES `trips` WRITE;
-/*!40000 ALTER TABLE `trips` DISABLE KEYS */;
-INSERT INTO `trips` VALUES (1,'2026-11-15 16:00:00.000000','2026-11-15 08:00:00.000000',250000.00,2,1),(2,'2026-11-17 07:00:00.000000','2026-11-16 22:00:00.000000',400000.00,3,2),(3,'2026-11-18 13:30:00.000000','2026-11-18 07:30:00.000000',350000.00,4,3),(4,'2026-11-20 16:30:00.000000','2026-11-20 14:00:00.000000',150000.00,5,4),(5,'2026-11-25 08:00:00.000000','2026-11-25 05:30:00.000000',180000.00,8,6),(6,'2026-11-26 05:30:00.000000','2026-11-25 21:30:00.000000',280000.00,1,1),(7,'2026-11-26 07:00:00.000000','2026-11-25 22:00:00.000000',420000.00,3,2),(8,'2026-11-27 15:30:00.000000','2026-11-27 08:00:00.000000',290000.00,2,1),(9,'2026-11-28 06:00:00.000000','2026-11-27 22:30:00.000000',360000.00,7,1),(10,'2026-11-28 10:30:00.000000','2026-11-28 07:00:00.000000',165000.00,6,5),(11,'2026-11-28 11:30:00.000000','2026-11-28 09:00:00.000000',190000.00,8,6),(12,'2026-11-29 12:30:00.000000','2026-11-29 08:30:00.000000',220000.00,9,7),(13,'2026-12-01 06:00:00.000000','2026-11-30 21:00:00.000000',410000.00,3,2),(14,'2026-12-01 13:00:00.000000','2026-12-01 07:00:00.000000',450000.00,10,3),(15,'2026-12-02 16:00:00.000000','2026-12-02 13:30:00.000000',160000.00,5,4),(16,'2026-12-03 14:00:00.000000','2026-12-03 08:00:00.000000',260000.00,9,8),(17,'2026-11-29 04:00:00.000000','2026-11-28 20:00:00.000000',260000.00,1,9),(18,'2026-12-01 05:00:00.000000','2026-11-30 21:00:00.000000',320000.00,7,9),(19,'2026-12-02 17:00:00.000000','2026-12-02 09:00:00.000000',275000.00,2,9),(20,'2026-11-28 15:00:00.000000','2026-11-28 08:00:00.000000',410000.00,3,10),(21,'2026-12-02 06:00:00.000000','2026-12-01 22:00:00.000000',400000.00,2,10),(22,'2026-11-30 04:00:00.000000','2026-11-29 20:00:00.000000',380000.00,10,11),(23,'2026-11-27 11:30:00.000000','2026-11-27 09:00:00.000000',160000.00,5,12),(24,'2026-11-28 17:00:00.000000','2026-11-28 14:00:00.000000',165000.00,6,13),(25,'2026-11-27 19:30:00.000000','2026-11-27 17:00:00.000000',190000.00,8,14),(26,'2026-11-29 19:00:00.000000','2026-11-29 15:00:00.000000',220000.00,9,15),(27,'2026-11-30 16:00:00.000000','2026-11-30 10:00:00.000000',270000.00,4,16);
-/*!40000 ALTER TABLE `trips` ENABLE KEYS */;
+--
+-- Dumping data for table `tickets`
+--
+
+LOCK TABLES `tickets` WRITE;
+/*!40000 ALTER TABLE `tickets` DISABLE KEYS */;
+INSERT INTO `tickets` VALUES (1,'2026-11-12 09:15:00.000000','Trần Minh Điều Hành','Nguyễn Văn Khách','0901000003','A01','CHECKED_IN','SGU-1001',250000.00,1,8,'ONLINE',NULL,NULL,'2026-11-12 09:17:00.000000','nhap_email_cua_ban@gmail.com',NULL,'QR_BANK','PAY-1001AA','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(2,'2026-11-12 10:20:00.000000','Trần Minh Điều Hành','Trần Minh Anh','0918456789','A02','CHECKED_IN','SGU-1002',250000.00,1,9,'ONLINE',NULL,NULL,'2026-11-12 10:22:00.000000','minhanh.tran@gmail.com',NULL,'VNPAY','PAY-1002BB','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(3,'2026-11-13 14:00:00.000000','Lê Thị Thu Hà','Hoàng Gia Huy','0939888777','B01','CHECKED_IN','SGU-1003',250000.00,1,10,'OFFLINE',NULL,NULL,'2026-11-13 14:00:00.000000','giahuy.hoang@gmail.com',NULL,'CASH','POS-1003CC','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(4,'2026-11-13 16:45:00.000000',NULL,'Võ Ngọc Bích','0977555444','B02','CANCELLED','SGU-1004',250000.00,1,11,'ONLINE','Thay đổi lịch công tác (>24h)','2026-11-13 20:00:00.000000','2026-11-13 16:48:00.000000','ngocbich.vo@gmail.com',NULL,'QR_BANK','PAY-1004DD','REFUNDED',250000.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(5,'2026-11-14 08:30:00.000000','Trần Minh Điều Hành','Trần Minh Anh','0918456789','A01','CHECKED_IN','SGU-1005',400000.00,2,9,'ONLINE',NULL,NULL,'2026-11-14 08:31:00.000000','minhanh.tran@gmail.com',NULL,'VNPAY','PAY-1005EE','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(6,'2026-11-14 11:10:00.000000','Lê Thị Thu Hà','Lâm Quốc Khánh','0914222333','A02','CHECKED_IN','SGU-1006',400000.00,2,12,'ONLINE',NULL,NULL,'2026-11-14 11:13:00.000000','quockhanh.lam@gmail.com',NULL,'QR_BANK','PAY-1006FF','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(7,'2026-11-16 07:00:00.000000','Vũ Đức Mạnh','Phan Thảo Vy','0933666999','A01','CHECKED_IN','SGU-1007',350000.00,3,13,'ONLINE',NULL,NULL,'2026-11-16 07:02:00.000000','thaovy.phan@gmail.com',NULL,'VNPAY','PAY-1007GG','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(8,'2026-11-17 19:30:00.000000','Vũ Đức Mạnh','Ngô Lan Phương','0988111333','A02','CHECKED_IN','SGU-1008',350000.00,3,NULL,'OFFLINE',NULL,NULL,'2026-11-17 19:30:00.000000','lanphuong.ngo@gmail.com',NULL,'CASH','POS-1008HH','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(9,'2026-11-19 09:00:00.000000','Nguyễn Hoàng Phúc','Bùi Đức Thịnh','0982111444','A01','CHECKED_IN','SGU-1009',150000.00,4,14,'ONLINE',NULL,NULL,'2026-11-19 09:01:00.000000','ducthinh.bui@gmail.com',NULL,'QR_BANK','PAY-1009II','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(10,'2026-11-23 10:00:00.000000',NULL,'Nguyễn Văn Khách','0901000003','A01','BOOKED','SGU-2001',180000.00,5,8,'ONLINE',NULL,NULL,'2026-11-23 10:02:00.000000','nhap_email_cua_ban@gmail.com',NULL,'QR_BANK','PAY-2001AA','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(11,'2026-11-23 14:20:00.000000',NULL,'Nguyễn Văn Khách','0901000003','A01','BOOKED','SGU-2002',280000.00,6,8,'ONLINE',NULL,NULL,'2026-11-23 14:22:00.000000','nhap_email_cua_ban@gmail.com',NULL,'VNPAY','PAY-2002BB','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(12,'2026-11-24 09:00:00.000000',NULL,'Nguyễn Văn Khách','0901000003','A01','BOOKED','SGU-2003',290000.00,8,8,'ONLINE',NULL,NULL,'2026-11-24 09:02:00.000000','nhap_email_cua_ban@gmail.com',NULL,'QR_BANK','PAY-2003CC','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(13,'2026-11-23 15:00:00.000000','Lê Thị Thu Hà','Trần Minh Anh','0918456789','A02','CHECKED_IN','SGU-2004',280000.00,6,9,'ONLINE',NULL,NULL,'2026-11-23 15:03:00.000000','minhanh.tran@gmail.com',NULL,'QR_BANK','PAY-2004DD','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(14,'2026-11-24 08:10:00.000000',NULL,'Hoàng Gia Huy','0939888777','B01','BOOKED','SGU-2005',280000.00,6,10,'OFFLINE',NULL,NULL,'2026-11-24 08:10:00.000000','giahuy.hoang@gmail.com',NULL,'CASH','POS-2005EE','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(15,'2026-11-24 11:20:00.000000',NULL,'Võ Ngọc Bích','0977555444','A05','BOOKED','SGU-2006',420000.00,7,11,'ONLINE',NULL,NULL,'2026-11-24 11:22:00.000000','ngocbich.vo@gmail.com',NULL,'VNPAY','PAY-2006FF','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(16,'2026-11-24 13:45:00.000000',NULL,'Lâm Quốc Khánh','0914222333','A02','BOOKED','SGU-2007',290000.00,8,12,'ONLINE',NULL,NULL,'2026-11-24 13:47:00.000000','quockhanh.lam@gmail.com',NULL,'QR_BANK','PAY-2007GG','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(17,'2026-11-24 16:00:00.000000',NULL,'Phan Thảo Vy','0933666999','A01','BOOKED','SGU-2008',360000.00,9,13,'ONLINE',NULL,NULL,'2026-11-24 16:02:00.000000','thaovy.phan@gmail.com',NULL,'VNPAY','PAY-2008HH','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(18,'2026-11-24 17:30:00.000000',NULL,'Đinh Mỹ Duyên','0948777111','A03','BOOKED','SGU-2009',165000.00,10,15,'OFFLINE',NULL,NULL,'2026-11-24 17:30:00.000000','myduyen.dinh@gmail.com',NULL,'CASH','POS-2009II','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(19,'2026-11-24 18:10:00.000000',NULL,'Huỳnh Tấn Phát','0965333888','A01','BOOKED','SGU-2010',190000.00,11,16,'ONLINE',NULL,NULL,'2026-11-24 18:12:00.000000','tanphat.huynh@gmail.com',NULL,'QR_BANK','PAY-2010JJ','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(20,'2026-11-24 19:00:00.000000',NULL,'Trịnh Quang Khải','0944222555','B02','BOOKED','SGU-2011',220000.00,12,NULL,'OFFLINE',NULL,NULL,'2026-11-24 19:00:00.000000','quangkhai@gmail.com',NULL,'QR_BANK','POS-2011KK','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(21,'2026-11-24 20:15:00.000000',NULL,'Bùi Đức Thịnh','0982111444','A01','BOOKED','SGU-2012',450000.00,14,14,'ONLINE',NULL,NULL,'2026-11-24 20:18:00.000000','ducthinh.bui@gmail.com',NULL,'VNPAY','PAY-2012LL','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(22,'2026-11-22 09:00:00.000000',NULL,'Hoàng Gia Huy','0939888777','B04','CANCELLED','SGU-2013',420000.00,7,10,'ONLINE','Bận đột xuất, hủy trong 4-24h (hoàn 70%)','2026-11-25 00:30:00.000000','2026-11-22 09:03:00.000000','giahuy.hoang@gmail.com',NULL,'VNPAY','PAY-2013MM','REFUNDED',294000.00,NULL,NULL,NULL,NULL,NULL,'2026-11-28 01:48:47.670829','Quản Trị Viên SGU',NULL,NULL,NULL,NULL),(23,'2026-11-23 11:00:00.000000',NULL,'Đinh Mỹ Duyên','0948777111','A04','CANCELLED','SGU-2014',410000.00,13,15,'ONLINE','Đổi kế hoạch du lịch (>24h, hoàn 100%)','2026-11-24 21:00:00.000000','2026-11-23 11:04:00.000000','myduyen.dinh@gmail.com',NULL,'QR_BANK','PAY-2014NN','REFUNDED',410000.00,NULL,NULL,NULL,NULL,NULL,'2026-11-28 01:48:52.942235','Quản Trị Viên SGU',NULL,NULL,NULL,NULL),(24,'2026-11-24 22:00:00.000000',NULL,'Huỳnh Tấn Phát','0965333888','B05','CANCELLED','SGU-2015',165000.00,10,16,'ONLINE','Hết thời gian giữ ghế (10 phút)','2026-11-24 22:11:00.000000',NULL,'tanphat.huynh@gmail.com','2026-11-24 22:10:00.000000','QR_BANK','PAY-2015OO','EXPIRED',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(25,'2026-11-25 02:43:05.430259',NULL,'Lâm Quốc Khánh','0914222333','A13','BOOKED','SGU-DC4E15',280000.00,6,12,'ONLINE',NULL,NULL,'2026-11-25 02:44:56.381956','psg.exorcist@gmail.com','2026-11-25 02:53:05.430259','QR_BANK','PAY-6496A52A','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(26,'2026-11-25 02:43:05.430259',NULL,'Lâm Quốc Khánh','0914222333','A14','BOOKED','SGU-16CA51',280000.00,6,12,'ONLINE',NULL,NULL,'2026-11-25 02:44:56.381956','psg.exorcist@gmail.com','2026-11-25 02:53:05.430259','QR_BANK','PAY-6496A52A','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(27,'2026-11-25 03:06:41.229194',NULL,'Lâm Quốc Khánh','0914222333','B11','BOOKED','SGU-42D8FC',350000.00,3,12,'ONLINE',NULL,NULL,'2026-11-25 03:07:40.071215','psg.exorcist@gmail.com','2026-11-25 03:16:41.229194','VNPAY','PAY-C2B0FA42','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(28,'2026-11-25 03:08:20.502326',NULL,'Lâm Quốc Khánh','0914222333','B11','CANCELLED','SGU-D5B67C',250000.00,1,12,'ONLINE','Hết thời gian giữ ghế (10 phút)','2026-11-25 03:18:47.308735',NULL,'psg.exorcist@gmail.com','2026-11-25 03:18:20.502326','QR_BANK','PAY-CB6186EB','EXPIRED',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(29,'2026-11-25 03:10:59.768101',NULL,'Lâm Quốc Khánh','0914222333','B10','CANCELLED','SGU-5F60D8',400000.00,2,12,'ONLINE','Hết thời gian giữ ghế (10 phút)','2026-11-25 03:21:20.339898',NULL,'psg.exorcist@gmail.com','2026-11-25 03:20:59.768101','QR_BANK','PAY-6C44D0B6','EXPIRED',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(30,'2026-11-25 12:41:44.063801',NULL,'Lâm Quốc Khánh','0914222333','B18','BOOKED','SGU-8F8B34',280000.00,6,12,'ONLINE',NULL,NULL,'2026-11-25 12:42:01.718103','psg.exorcist@gmail.com','2026-11-25 12:51:44.063801','VNPAY','PAY-FBEDE4D7','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(31,'2026-11-25 14:37:13.810046',NULL,'Trần Minh Anh','0918456789','A19','BOOKED','SGU-E098A1',250000.00,1,9,'ONLINE',NULL,NULL,'2026-11-25 14:37:44.365810','minhanh.tran@gmail.com','2026-11-25 14:47:13.810046','VNPAY','PAY-D2105C6E','PAID',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(32,'2026-11-26 21:45:31.319667',NULL,'Trần Minh Anh','0918456789','B19','BOOKED','SGU-E19901',350000.00,3,9,'ONLINE',NULL,NULL,'2026-11-26 21:46:00.146989','minhanh.tran@gmail.com','2026-11-26 21:55:31.319667','VNPAY','PAY-25ABB7F3','PAID',NULL,'3_B19',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(33,'2026-11-26 21:46:28.635356',NULL,'Lâm Quốc Khánh','0914222333','B15','BOOKED','SGU-ECC770',400000.00,2,12,'ONLINE',NULL,NULL,'2026-11-26 21:46:35.975611','psg.exorcist@gmail.com','2026-11-26 21:56:28.635356','VNPAY','PAY-62C80A8E','PAID',NULL,'2_B15',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(34,'2026-11-26 22:06:06.700910',NULL,'Nguyễn Văn Khách','0901000003','B14','BOOKED','SGU-34AF23',400000.00,2,8,'ONLINE',NULL,NULL,'2026-11-26 22:06:24.900251','nhap_email_cua_ban@gmail.com','2026-11-26 22:16:06.700910','VNPAY','PAY-5CC80F1E','PAID',NULL,'2_B14',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(35,'2026-11-26 22:19:53.153421',NULL,'Nguyễn Văn Khách','0901000003','A16','BOOKED','SGU-96AB1D',400000.00,2,8,'ONLINE',NULL,NULL,'2026-11-26 22:19:58.376799','nhap_email_cua_ban@gmail.com','2026-11-26 22:29:53.153421','VNPAY','PAY-44589C45','PAID',NULL,'2_A16',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(36,'2026-11-26 22:20:22.370802',NULL,'Nguyễn Văn Khách','0901000003','B12','BOOKED','SGU-637EB7',360000.00,9,8,'ONLINE',NULL,NULL,'2026-11-26 22:20:27.530433','nhap_email_cua_ban@gmail.com','2026-11-26 22:30:22.370802','VNPAY','PAY-62FD3A5A','PAID',NULL,'9_B12',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(37,'2026-11-28 01:02:40.053889',NULL,'Lâm Quốc Khánh','0914222333','A12','CANCELLED','SGU-4AB9B6',350000.00,3,12,'ONLINE','Khách hủy giao dịch trước khi thanh toán','2026-11-28 01:03:37.213380',NULL,'psg.exorcist@gmail.com','2026-11-28 01:12:40.053889','QR_BANK','PAY-0DFF254C','EXPIRED',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(38,'2026-11-28 01:41:10.525067',NULL,'Lâm Quốc Khánh','0914222333','B09','CANCELLED','SGU-5EBBF0',220000.00,12,12,'ONLINE','Khách hàng chủ động hủy vé','2026-11-28 01:49:20.670942',NULL,'psg.exorcist@gmail.com','2026-11-28 01:51:10.525067','QR_BANK','PAY-D4D99C67','PENDING',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(39,'2026-11-28 01:41:32.976643',NULL,'Lâm Quốc Khánh','0914222333','B11','BOOKED','SGU-B84CC4',220000.00,12,12,'ONLINE',NULL,NULL,'2026-11-28 01:42:31.110412','psg.exorcist@gmail.com','2026-11-28 01:51:32.976643','VNPAY','PAY-5ACF0322','PAID',NULL,'12_B11',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(40,'2026-11-28 01:44:33.310992',NULL,'Lâm Quốc Khánh','0914222333','B15','CANCELLED','SGU-A84864',220000.00,12,12,'ONLINE','ABC','2026-11-28 01:46:39.743749','2026-11-28 01:44:38.110455','psg.exorcist@gmail.com','2026-11-28 01:54:33.310992','VNPAY','PAY-787862AB','REFUNDED',220000.00,NULL,'PHAM VAN SANG','123456','Vietcombank',NULL,'2026-11-28 01:48:56.871935','Quản Trị Viên SGU',NULL,NULL,NULL,NULL),(41,'2026-11-28 01:52:08.821242',NULL,'Lâm Quốc Khánh','0914222333','B04','CANCELLED','SGU-0DC1E1',190000.00,11,12,'ONLINE','Khách hàng chủ động hủy vé','2026-11-28 01:53:16.749840','2026-11-28 01:52:13.484319','psg.exorcist@gmail.com','2026-11-28 02:02:08.821242','VNPAY','PAY-87DD6854','REFUND_PENDING',133000.00,NULL,'PHAM VAN KHACH','0123456','Vietcombank',NULL,NULL,NULL,NULL,NULL,NULL,NULL),(42,'2026-11-28 01:54:51.908552',NULL,'Lâm Quốc Khánh','0914222333','A06','CANCELLED','SGU-1AD736',190000.00,11,12,'ONLINE','Khách hàng chủ động hủy vé','2026-11-28 01:55:22.453910','2026-11-28 01:54:58.811475','psg.exorcist@gmail.com','2026-11-28 02:04:51.908552','VNPAY','PAY-66E8050C','REFUND_PENDING',133000.00,NULL,'fdfsdf','1234456','abc',NULL,NULL,NULL,NULL,NULL,NULL,NULL),(43,'2026-11-28 02:18:08.253634',NULL,'Lâm Quốc Khánh','0914222333','A13','BOOKED','SGU-0F392E',400000.00,2,12,'ONLINE',NULL,NULL,'2026-11-28 02:19:19.215534','psg.exorcist@gmail.com','2026-11-28 02:28:08.253634','VNPAY','PAY-9613B190','PAID',NULL,'2_A13',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','7159113',NULL,NULL),(44,'2026-11-28 17:09:50.790463','Lê Thị Thu Hà','Lâm Quốc Khánh','0914222333','A09','CHECKED_IN','SGU-09FAEF',420000.00,7,12,'ONLINE',NULL,NULL,'2026-11-28 17:09:57.920411','psg.exorcist@gmail.com','2026-11-28 17:19:50.790463','VNPAY','PAY-5EAE7292','PAID',NULL,'7_A09',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','60597839',NULL,NULL),(45,'2026-11-30 16:11:26.438567','Lê Thị Thu Hà','Lâm Quốc Khánh','0914222333','A07','CHECKED_IN','SGU-103E70',400000.00,2,12,'ONLINE',NULL,NULL,'2026-11-30 16:11:40.055730','psg.exorcist@gmail.com','2026-11-30 16:21:26.438567','VNPAY','PAY-02B0913A','PAID',NULL,'2_A07',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','29899969',NULL,NULL),(46,'2026-11-30 16:11:26.438567',NULL,'Lâm Quốc Khánh','0914222333','A08','BOOKED','SGU-05EF7E',400000.00,2,12,'ONLINE',NULL,NULL,'2026-11-30 16:11:40.055730','psg.exorcist@gmail.com','2026-11-30 16:21:26.438567','VNPAY','PAY-02B0913A','PAID',NULL,'2_A08',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','29899969',NULL,NULL),(47,'2026-12-01 14:42:57.525759',NULL,'Hoàng Gia Huy','0939888777','B01','BOOKED','SGU-A9DDFD',150000.00,4,10,'ONLINE',NULL,NULL,'2026-12-01 14:43:15.514202','sangpro55569@gmail.com','2026-12-01 14:52:57.525759','VNPAY','PAY-B57CF167','PAID',NULL,'4_B01',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','10995434',NULL,NULL),(48,'2026-12-01 15:03:54.465537','Nguyễn Hoàng Phúc','Hoàng Gia Huy','0939888777','B01','CHECKED_IN','SGU-508085',350000.00,3,10,'ONLINE',NULL,NULL,'2026-12-01 15:03:58.457890','sangpro55569@gmail.com','2026-12-01 15:13:54.465537','VNPAY','PAY-39B4FA26','PAID',NULL,'3_B01',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','12238375',NULL,NULL),(49,'2026-12-02 00:19:25.506293',NULL,'Nguyễn Văn Khách','0901000003','A01','CANCELLED','SGU-2FBB40',180000.00,17,8,'ONLINE','Test E2E huy ve khu hoi','2026-12-02 00:19:28.374046','2026-12-02 00:19:26.602238','nhap_email_cua_ban@gmail.com','2026-12-02 00:29:25.506293','VNPAY','PAY-534FC464','REFUND_PENDING',180000.00,NULL,'NGUYEN VAN KHACH','0123456789','Vietcombank',NULL,NULL,NULL,'NCB','45566528',NULL,NULL),(50,'2026-12-02 00:19:25.506293',NULL,'Nguyễn Văn Khách','0901000003','A01','CANCELLED','SGU-8848A1',200000.00,18,8,'ONLINE','Khách hàng chủ động hủy vé','2026-12-02 00:19:29.801614','2026-12-02 00:19:26.602238','nhap_email_cua_ban@gmail.com','2026-12-02 00:29:25.506293','VNPAY','PAY-534FC464','REFUNDED',200000.00,NULL,'NGUYEN VAN KHACH','0123456789','Vietcombank','FT-E2E-TEST','2026-12-02 00:19:33.082883','Trần Minh Điều Hành','NCB','45566528',NULL,NULL),(51,'2026-12-02 00:26:47.816794',NULL,'Nguyễn Văn Khách','0901000003','A01','BOOKED','SGU-65BC47',210000.00,16,8,'ONLINE',NULL,NULL,'2026-12-02 00:26:48.886550','nhap_email_cua_ban@gmail.com','2026-12-02 00:36:47.816794','VNPAY','PAY-C8A5C339','PAID',NULL,'16_A01',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','46008828','E2ESAVE20',50000.00),(52,'2026-12-02 00:26:49.293451',NULL,'Khach A','0901000003','A02','CANCELLED','SGU-8DE389',230000.00,16,8,'ONLINE','Hết thời gian giữ ghế (10 phút)','2026-12-02 07:06:29.368423',NULL,'customer@gmail.com','2026-12-02 00:36:49.293451','QR_BANK','PAY-DB76E969','EXPIRED',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'E2ELIMIT1',30000.00),(53,'2026-12-02 00:26:49.306846',NULL,'Khach B','0901000003','A03','CANCELLED','SGU-903CA8',230000.00,16,8,'ONLINE','Hết thời gian giữ ghế (10 phút)','2026-12-02 07:06:29.368423',NULL,'customer@gmail.com','2026-12-02 00:36:49.306846','QR_BANK','PAY-39127D1D','EXPIRED',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'E2ELIMIT1',30000.00),(54,'2026-12-02 00:28:29.151903',NULL,'Nguyễn Văn Khách','0901000003','A04','CANCELLED','SGU-095396',210000.00,16,8,'ONLINE','Khách hàng chủ động hủy vé','2026-12-02 00:28:33.647474','2026-12-02 00:28:29.977488','nhap_email_cua_ban@gmail.com','2026-12-02 00:38:29.151903','VNPAY','PAY-2A0258D6','REFUNDED',210000.00,NULL,'NGUYEN VAN KHACH','0123456789','Vietcombank','FT-HUG-REFUND','2026-12-02 00:28:40.626948','Trần Minh Điều Hành','NCB','46109933','E2ESAVE20',50000.00),(55,'2026-12-02 00:28:30.415270',NULL,'Khach A','0901000003','A05','BOOKED','SGU-355645',230000.00,16,8,'ONLINE',NULL,NULL,'2026-12-02 00:28:30.635921','customer@gmail.com','2026-12-02 00:38:30.415270','VNPAY','PAY-352F043B','PAID',NULL,'16_A05',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','46110591','E2ELIMIT1',30000.00),(56,'2026-12-02 00:28:30.427568',NULL,'Khach B','0901000003','A06','CANCELLED','SGU-5BD009',230000.00,16,8,'ONLINE','Khách hủy giao dịch trước khi thanh toán','2026-12-02 00:28:31.814174',NULL,'customer@gmail.com','2026-12-02 00:38:30.427568','QR_BANK','PAY-1E7D63A3','EXPIRED',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'E2ELIMIT1',30000.00),(57,'2026-12-02 07:21:13.016332',NULL,'Nguyễn Văn Khách','0901000003','A01','CANCELLED','SGU-0955F1',160000.00,24,8,'ONLINE','Hết thời gian giữ ghế (10 phút)','2026-12-02 07:31:29.364982',NULL,'nhap_email_cua_ban@gmail.com','2026-12-02 07:31:13.016332','QR_BANK','PAY-C949D7C7','EXPIRED',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'MERGE4647',40000.00),(58,'2026-12-02 07:21:13.016332',NULL,'Nguyễn Văn Khách','0901000003','B01','CANCELLED','SGU-9CBD0F',240000.00,25,8,'ONLINE','Hết thời gian giữ ghế (10 phút)','2026-12-02 07:31:29.364982',NULL,'nhap_email_cua_ban@gmail.com','2026-12-02 07:31:13.016332','QR_BANK','PAY-C949D7C7','EXPIRED',0.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'MERGE4647',60000.00),(59,'2026-12-02 07:23:09.204495',NULL,'Nguyễn Văn Khách','0901000003','A01','BOOKED','SGU-808559',160000.00,26,8,'ONLINE',NULL,NULL,'2026-12-02 07:23:10.218029','nhap_email_cua_ban@gmail.com','2026-12-02 07:33:09.204495','VNPAY','PAY-45BB1AF3','PAID',NULL,'26_A01',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','70990157','MERGE4550',40000.00),(60,'2026-12-02 07:23:09.204495',NULL,'Nguyễn Văn Khách','0901000003','B01','BOOKED','SGU-5CCA02',240000.00,27,8,'ONLINE',NULL,NULL,'2026-12-02 07:23:10.218029','nhap_email_cua_ban@gmail.com','2026-12-02 07:33:09.204495','VNPAY','PAY-45BB1AF3','PAID',NULL,'27_B01',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','70990157','MERGE4550',60000.00),(61,'2026-12-02 07:24:49.076192',NULL,'Nguyễn Văn Khách','0901000003','A01','BOOKED','SGU-EFA5A6',160000.00,28,8,'ONLINE',NULL,NULL,'2026-12-02 07:24:49.920568','nhap_email_cua_ban@gmail.com','2026-12-02 07:34:49.076192','VNPAY','PAY-727BE77F','PAID',NULL,'28_A01',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','71089863','MERGE4421',40000.00),(62,'2026-12-02 07:24:49.076192',NULL,'Nguyễn Văn Khách','0901000003','B01','BOOKED','SGU-2983A9',240000.00,29,8,'ONLINE',NULL,NULL,'2026-12-02 07:24:49.920568','nhap_email_cua_ban@gmail.com','2026-12-02 07:34:49.076192','VNPAY','PAY-727BE77F','PAID',NULL,'29_B01',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','71089863','MERGE4421',60000.00),(63,'2026-12-02 07:26:20.107562',NULL,'Nguyễn Văn Khách','0901000003','A01','CANCELLED','SGU-48BDFC',160000.00,30,8,'ONLINE','Đổi lịch chiều đi E2E','2026-12-02 07:26:25.207549','2026-12-02 07:26:21.048120','nhap_email_cua_ban@gmail.com','2026-12-02 07:36:20.107562','VNPAY','PAY-C8594C06','REFUNDED',160000.00,NULL,'NGUYEN VAN KHACH','0123456789','Vietcombank','FT-E2E-MERGE-160K','2026-12-02 07:26:28.984846','Trần Minh Điều Hành','NCB','71180929','MERGE5056',40000.00),(64,'2026-12-02 07:26:20.107562','Trần Minh Điều Hành','Nguyễn Văn Khách','0901000003','B01','CHECKED_IN','SGU-50872C',240000.00,31,8,'ONLINE',NULL,NULL,'2026-12-02 07:26:21.048120','nhap_email_cua_ban@gmail.com','2026-12-02 07:36:20.107562','VNPAY','PAY-C8594C06','PAID',NULL,'31_B01',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','71180929','MERGE5056',60000.00),(65,'2026-12-02 07:35:32.755515',NULL,'Nguyễn Văn Khách','0901000003','A01','CANCELLED','SGU-B36CD1',160000.00,32,8,'ONLINE','Đổi lịch chiều đi E2E','2026-12-02 07:35:36.901047','2026-12-02 07:35:33.511248','nhap_email_cua_ban@gmail.com','2026-12-02 07:45:32.755515','VNPAY','PAY-1D9AF8AC','REFUNDED',160000.00,NULL,'NGUYEN VAN KHACH','0123456789','Vietcombank','FT-E2E-MERGE-160K','2026-12-02 07:35:41.857486','Trần Minh Điều Hành','NCB','71733460','MERGE8177',40000.00),(66,'2026-12-02 07:35:32.755515','Trần Minh Điều Hành','Nguyễn Văn Khách','0901000003','B01','CHECKED_IN','SGU-856B9F',240000.00,33,8,'ONLINE',NULL,NULL,'2026-12-02 07:35:33.511248','nhap_email_cua_ban@gmail.com','2026-12-02 07:45:32.755515','VNPAY','PAY-1D9AF8AC','PAID',NULL,'33_B01',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','71733460','MERGE8177',60000.00),(67,'2026-12-02 09:51:20.403265',NULL,'Võ Ngọc Bích','0977555444','B02','BOOKED','SGU-9049B0',165000.00,373,11,'ONLINE',NULL,NULL,'2026-12-02 09:51:29.315241','nguyenvankhach702+khachhang4@gmail.com','2026-12-02 10:01:20.403265','VNPAY','PAY-88261783','PAID',NULL,'373_B02',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','79889173',NULL,0.00),(68,'2026-12-02 09:54:21.188022',NULL,'Lâm Quốc Khánh','0914222333','B04','BOOKED','SGU-BB64DE',148500.00,373,12,'ONLINE',NULL,NULL,'2026-12-02 09:54:37.807429','psg.exorcist@gmail.com','2026-12-02 10:04:21.188022','VNPAY','PAY-AAF75128','PAID',NULL,'373_B04',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','80077669','WELCOME10',16500.00),(69,'2026-12-02 09:54:21.188022',NULL,'Lâm Quốc Khánh','0914222333','B06','BOOKED','SGU-4FEE73',148500.00,373,12,'ONLINE',NULL,NULL,'2026-12-02 09:54:37.807429','psg.exorcist@gmail.com','2026-12-02 10:04:21.188022','VNPAY','PAY-AAF75128','PAID',NULL,'373_B06',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','80077669','WELCOME10',16500.00),(70,'2026-12-02 09:56:05.055486',NULL,'Lâm Quốc Khánh','0914222333','B04','BOOKED','SGU-8044A1',260000.00,16,12,'ONLINE',NULL,NULL,'2026-12-02 09:56:10.959290','sangpro55569@gmail.com','2026-12-02 10:06:05.055486','VNPAY','PAY-A2FEE442','PAID',NULL,'16_B04',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','80170822',NULL,0.00),(71,'2026-12-02 11:11:32.135888',NULL,'Lâm Quốc Khánh','0914222333','B12','BOOKED','SGU-6061B5',165000.00,382,12,'ONLINE',NULL,NULL,'2026-12-02 11:11:48.540336','sangpro55569@gmail.com','2026-12-02 11:21:32.135888','VNPAY','PAY-8190E82E','PAID',NULL,'382_B12',NULL,NULL,NULL,NULL,NULL,NULL,'NCB','84708397',NULL,0.00),(72,'2026-12-02 11:13:42.492229',NULL,'Nguyễn Văn Khách','0901000003','B04','BOOKED','SGU-703668',260000.00,352,8,'ONLINE',NULL,NULL,'2026-12-02 11:13:48.438251','nguyenvankhach702@gmail.com','2026-12-02 11:23:42.492229','VNPAY','PAY-BD7DF1FA','PAID',NULL,'352_B04',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','84828325',NULL,0.00),(73,'2026-12-04 16:14:27.399497',NULL,'Lâm Quốc Khánh','0914222333','B13','BOOKED','SGU-AB6C96',165000.00,470,12,'ONLINE',NULL,NULL,'2026-12-04 16:14:39.752051','sangpro55569@gmail.com','2026-12-04 16:24:27.399497','VNPAY','PAY-8F4F600D','PAID',NULL,'470_B13',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','75679678',NULL,0.00),(74,'2026-12-04 16:14:27.399497',NULL,'Lâm Quốc Khánh','0914222333','B14','BOOKED','SGU-CB9802',165000.00,470,12,'ONLINE',NULL,NULL,'2026-12-04 16:14:39.752051','sangpro55569@gmail.com','2026-12-04 16:24:27.399497','VNPAY','PAY-8F4F600D','PAID',NULL,'470_B14',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','75679678',NULL,0.00),(75,'2026-12-04 16:14:27.399497',NULL,'Lâm Quốc Khánh','0914222333','B13','BOOKED','SGU-20D3F1',165000.00,537,12,'ONLINE',NULL,NULL,'2026-12-04 16:14:39.752051','sangpro55569@gmail.com','2026-12-04 16:24:27.399497','VNPAY','PAY-8F4F600D','PAID',NULL,'537_B13',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','75679678',NULL,0.00),(76,'2026-12-04 16:14:27.399497',NULL,'Lâm Quốc Khánh','0914222333','B14','BOOKED','SGU-8690CB',165000.00,537,12,'ONLINE',NULL,NULL,'2026-12-04 16:14:39.752051','sangpro55569@gmail.com','2026-12-04 16:24:27.399497','VNPAY','PAY-8F4F600D','PAID',NULL,'537_B14',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','75679678',NULL,0.00),(77,'2026-12-05 22:05:56.854059',NULL,'Lâm Quốc Khánh','0914222333','B12','BOOKED','SGU-887A8E',280000.00,435,12,'ONLINE',NULL,NULL,'2026-12-05 22:06:03.538548','sangpro55569@gmail.com','2026-12-05 22:15:56.854059','VNPAY','PAY-DB85C702','PAID',NULL,'435_B12',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','83163458',NULL,0.00),(78,'2026-12-05 22:05:56.854059',NULL,'Lâm Quốc Khánh','0914222333','B11','BOOKED','SGU-4FAFF1',280000.00,435,12,'ONLINE',NULL,NULL,'2026-12-05 22:06:03.538548','sangpro55569@gmail.com','2026-12-05 22:15:56.854059','VNPAY','PAY-DB85C702','PAID',NULL,'435_B11',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','83163458',NULL,0.00),(79,'2026-12-05 22:10:00.576254',NULL,'Nguyễn Văn Khách','0901000003','B06','BOOKED','SGU-CECBF5',180000.00,442,8,'ONLINE',NULL,NULL,'2026-12-05 22:10:06.877612','nguyenvankhach702@gmail.com','2026-12-05 22:20:00.576254','VNPAY','PAY-1CC5F955','PAID',NULL,'442_B06',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','83406800',NULL,0.00),(80,'2026-12-05 22:10:00.576254',NULL,'Nguyễn Văn Khách','0901000003','B05','BOOKED','SGU-91AB75',180000.00,442,8,'ONLINE',NULL,NULL,'2026-12-05 22:10:06.877612','nguyenvankhach702@gmail.com','2026-12-05 22:20:00.576254','VNPAY','PAY-1CC5F955','PAID',NULL,'442_B05',NULL,NULL,NULL,NULL,NULL,NULL,'VNPAYQR','83406800',NULL,0.00),(87,'2026-12-09 09:47:42.867206',NULL,'Nguyễn Văn Khách','0901000003','B01','PENDING_PAYMENT','SGU-5DF10D',165000.00,515,8,'ONLINE',NULL,NULL,NULL,'nguyenvankhach702@gmail.com','2026-12-09 09:57:42.867206','QR_BANK','PAY-875AB341','PENDING',NULL,'515_B01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,0.00);
+/*!40000 ALTER TABLE `tickets` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `trip_reviews`
+--
+
 DROP TABLE IF EXISTS `trip_reviews`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -89,65 +228,94 @@ CREATE TABLE `trip_reviews` (
   CONSTRAINT `FK4omlwyju4e3xwmlyi4mq75i7b` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`),
   CONSTRAINT `FKgvv40u51yfuxi3w5sedyef67v` FOREIGN KEY (`trip_id`) REFERENCES `trips` (`id`),
   CONSTRAINT `FKlhes1vpw3qqmvqedk1t4gjhvl` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `trip_reviews`
+--
 
 LOCK TABLES `trip_reviews` WRITE;
 /*!40000 ALTER TABLE `trip_reviews` DISABLE KEYS */;
+INSERT INTO `trip_reviews` VALUES (1,'tuyệt vời','2026-11-30 16:21:59.719889',5,45,2,12);
 /*!40000 ALTER TABLE `trip_reviews` ENABLE KEYS */;
 UNLOCK TABLES;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+--
+-- Table structure for table `trips`
+--
 
+DROP TABLE IF EXISTS `trips`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `trips` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `arrival_time` datetime(6) DEFAULT NULL,
+  `departure_time` datetime(6) DEFAULT NULL,
+  `price` decimal(12,2) DEFAULT NULL,
+  `bus_id` bigint NOT NULL,
+  `route_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `FK2vg7b2xayoq4ogt2kbsot4juq` (`bus_id`),
+  KEY `FKm7ci3blm9wj2k0d94chu18y7s` (`route_id`),
+  CONSTRAINT `FK2vg7b2xayoq4ogt2kbsot4juq` FOREIGN KEY (`bus_id`) REFERENCES `buses` (`id`),
+  CONSTRAINT `FKm7ci3blm9wj2k0d94chu18y7s` FOREIGN KEY (`route_id`) REFERENCES `routes` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=569 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8mb4 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+--
+-- Dumping data for table `trips`
+--
+
+LOCK TABLES `trips` WRITE;
+/*!40000 ALTER TABLE `trips` DISABLE KEYS */;
+INSERT INTO `trips` VALUES (1,'2026-11-15 16:00:00.000000','2026-11-15 08:00:00.000000',250000.00,2,1),(2,'2026-11-17 07:00:00.000000','2026-11-16 22:00:00.000000',400000.00,3,2),(3,'2026-11-18 13:30:00.000000','2026-11-18 07:30:00.000000',350000.00,4,3),(4,'2026-11-20 16:30:00.000000','2026-11-20 14:00:00.000000',150000.00,5,4),(5,'2026-11-25 08:00:00.000000','2026-11-25 05:30:00.000000',180000.00,8,6),(6,'2026-11-26 05:30:00.000000','2026-11-25 21:30:00.000000',280000.00,1,1),(7,'2026-11-26 07:00:00.000000','2026-11-25 22:00:00.000000',420000.00,3,2),(8,'2026-11-27 15:30:00.000000','2026-11-27 08:00:00.000000',290000.00,2,1),(9,'2026-11-28 06:00:00.000000','2026-11-27 22:30:00.000000',360000.00,7,1),(10,'2026-11-28 10:30:00.000000','2026-11-28 07:00:00.000000',165000.00,6,5),(11,'2026-11-28 11:30:00.000000','2026-11-28 09:00:00.000000',190000.00,8,6),(12,'2026-11-29 12:30:00.000000','2026-11-29 08:30:00.000000',220000.00,9,7),(13,'2026-12-01 06:00:00.000000','2026-11-30 21:00:00.000000',410000.00,3,2),(14,'2026-12-01 13:00:00.000000','2026-12-01 07:00:00.000000',450000.00,10,3),(16,'2026-12-03 14:00:00.000000','2026-12-03 08:00:00.000000',260000.00,9,8),(17,'2026-12-10 10:30:00.000000','2026-12-10 08:00:00.000000',180000.00,1,4),(18,'2026-12-12 16:30:00.000000','2026-12-12 14:00:00.000000',200000.00,2,9),(24,'2026-12-26 14:30:00.000000','2026-12-26 08:00:00.000000',200000.00,1,4),(25,'2026-12-28 20:30:00.000000','2026-12-28 14:00:00.000000',300000.00,2,9),(26,'2026-12-29 14:30:00.000000','2026-12-29 08:00:00.000000',200000.00,1,4),(27,'2026-12-31 20:30:00.000000','2026-12-31 14:00:00.000000',300000.00,2,9),(28,'2027-01-01 14:30:00.000000','2027-01-01 08:00:00.000000',200000.00,1,4),(29,'2027-01-03 20:30:00.000000','2027-01-03 14:00:00.000000',300000.00,2,9),(30,'2027-01-04 14:30:00.000000','2027-01-04 08:00:00.000000',200000.00,1,4),(31,'2027-01-06 20:30:00.000000','2027-01-06 14:00:00.000000',300000.00,2,9),(32,'2027-01-07 14:30:00.000000','2027-01-07 08:00:00.000000',200000.00,1,4),(33,'2027-01-09 20:30:00.000000','2027-01-09 14:00:00.000000',300000.00,2,9),(352,'2026-12-04 14:00:00.000000','2026-12-04 08:00:00.000000',260000.00,9,16),(373,'2026-12-03 10:30:00.000000','2026-12-03 07:00:00.000000',165000.00,6,13),(382,'2026-12-05 10:30:00.000000','2026-12-05 07:00:00.000000',165000.00,6,13),(388,'2026-12-04 07:45:00.000000','2026-12-04 01:15:00.000000',280000.00,2,1),(389,'2026-12-04 07:45:00.000000','2026-12-04 01:15:00.000000',280000.00,7,10),(390,'2026-12-04 03:45:00.000000','2026-12-04 01:15:00.000000',180000.00,5,4),(391,'2026-12-04 06:45:00.000000','2026-12-04 04:15:00.000000',180000.00,5,9),(392,'2026-12-04 16:00:00.000000','2026-12-04 09:30:00.000000',280000.00,7,1),(393,'2026-12-04 16:00:00.000000','2026-12-04 09:30:00.000000',280000.00,2,10),(394,'2026-12-05 04:00:00.000000','2026-12-04 21:30:00.000000',280000.00,2,1),(395,'2026-12-05 04:00:00.000000','2026-12-04 21:30:00.000000',280000.00,7,10),(396,'2026-12-04 16:00:00.000000','2026-12-04 08:00:00.000000',400000.00,3,2),(397,'2026-12-04 16:00:00.000000','2026-12-04 08:00:00.000000',400000.00,4,11),(398,'2026-12-05 05:30:00.000000','2026-12-04 21:30:00.000000',400000.00,4,2),(399,'2026-12-05 05:30:00.000000','2026-12-04 21:30:00.000000',400000.00,3,11),(400,'2026-12-04 10:15:00.000000','2026-12-04 07:45:00.000000',180000.00,5,4),(401,'2026-12-04 13:45:00.000000','2026-12-04 11:15:00.000000',180000.00,5,9),(402,'2026-12-04 17:30:00.000000','2026-12-04 15:00:00.000000',180000.00,5,4),(403,'2026-12-04 21:00:00.000000','2026-12-04 18:30:00.000000',180000.00,5,9),(404,'2026-12-04 13:30:00.000000','2026-12-04 07:30:00.000000',380000.00,10,3),(405,'2026-12-05 04:00:00.000000','2026-12-04 22:00:00.000000',380000.00,10,12),(406,'2026-12-04 10:30:00.000000','2026-12-04 07:00:00.000000',165000.00,6,13),(407,'2026-12-04 18:00:00.000000','2026-12-04 14:30:00.000000',165000.00,6,5),(408,'2026-12-04 10:00:00.000000','2026-12-04 07:30:00.000000',180000.00,8,6),(409,'2026-12-04 19:00:00.000000','2026-12-04 16:30:00.000000',180000.00,8,14),(410,'2026-12-04 11:30:00.000000','2026-12-04 07:30:00.000000',220000.00,1,7),(411,'2026-12-04 20:00:00.000000','2026-12-04 16:00:00.000000',220000.00,1,15),(412,'2026-12-04 22:00:00.000000','2026-12-04 16:00:00.000000',260000.00,9,8),(413,'2026-12-05 14:30:00.000000','2026-12-05 08:00:00.000000',280000.00,7,1),(414,'2026-12-05 14:30:00.000000','2026-12-05 08:00:00.000000',280000.00,2,10),(415,'2026-12-06 04:00:00.000000','2026-12-05 21:30:00.000000',280000.00,2,1),(416,'2026-12-06 04:00:00.000000','2026-12-05 21:30:00.000000',280000.00,7,10),(417,'2026-12-05 16:00:00.000000','2026-12-05 08:00:00.000000',400000.00,3,2),(418,'2026-12-05 16:00:00.000000','2026-12-05 08:00:00.000000',400000.00,4,11),(419,'2026-12-06 05:30:00.000000','2026-12-05 21:30:00.000000',400000.00,4,2),(420,'2026-12-06 05:30:00.000000','2026-12-05 21:30:00.000000',400000.00,3,11),(421,'2026-12-05 10:15:00.000000','2026-12-05 07:45:00.000000',180000.00,5,4),(422,'2026-12-05 13:45:00.000000','2026-12-05 11:15:00.000000',180000.00,5,9),(423,'2026-12-05 17:30:00.000000','2026-12-05 15:00:00.000000',180000.00,5,4),(424,'2026-12-05 21:00:00.000000','2026-12-05 18:30:00.000000',180000.00,5,9),(425,'2026-12-05 13:30:00.000000','2026-12-05 07:30:00.000000',380000.00,10,3),(426,'2026-12-06 04:00:00.000000','2026-12-05 22:00:00.000000',380000.00,10,12),(427,'2026-12-05 18:00:00.000000','2026-12-05 14:30:00.000000',165000.00,6,5),(428,'2026-12-05 10:00:00.000000','2026-12-05 07:30:00.000000',180000.00,8,6),(429,'2026-12-05 19:00:00.000000','2026-12-05 16:30:00.000000',180000.00,8,14),(430,'2026-12-05 11:30:00.000000','2026-12-05 07:30:00.000000',220000.00,1,7),(431,'2026-12-05 20:00:00.000000','2026-12-05 16:00:00.000000',220000.00,1,15),(432,'2026-12-05 14:00:00.000000','2026-12-05 08:00:00.000000',260000.00,9,16),(433,'2026-12-05 22:00:00.000000','2026-12-05 16:00:00.000000',260000.00,9,8),(434,'2026-12-06 14:30:00.000000','2026-12-06 08:00:00.000000',280000.00,7,1),(435,'2026-12-06 14:30:00.000000','2026-12-06 08:00:00.000000',280000.00,2,10),(436,'2026-12-07 04:00:00.000000','2026-12-06 21:30:00.000000',280000.00,2,1),(437,'2026-12-07 04:00:00.000000','2026-12-06 21:30:00.000000',280000.00,7,10),(438,'2026-12-06 16:00:00.000000','2026-12-06 08:00:00.000000',400000.00,3,2),(439,'2026-12-06 16:00:00.000000','2026-12-06 08:00:00.000000',400000.00,4,11),(440,'2026-12-07 05:30:00.000000','2026-12-06 21:30:00.000000',400000.00,4,2),(441,'2026-12-07 05:30:00.000000','2026-12-06 21:30:00.000000',400000.00,3,11),(442,'2026-12-06 10:15:00.000000','2026-12-06 07:45:00.000000',180000.00,5,4),(443,'2026-12-06 13:45:00.000000','2026-12-06 11:15:00.000000',180000.00,5,9),(444,'2026-12-06 17:30:00.000000','2026-12-06 15:00:00.000000',180000.00,5,4),(445,'2026-12-06 21:00:00.000000','2026-12-06 18:30:00.000000',180000.00,5,9),(446,'2026-12-06 13:30:00.000000','2026-12-06 07:30:00.000000',380000.00,10,3),(447,'2026-12-07 04:00:00.000000','2026-12-06 22:00:00.000000',380000.00,10,12),(448,'2026-12-06 10:30:00.000000','2026-12-06 07:00:00.000000',165000.00,6,13),(449,'2026-12-06 18:00:00.000000','2026-12-06 14:30:00.000000',165000.00,6,5),(450,'2026-12-06 10:00:00.000000','2026-12-06 07:30:00.000000',180000.00,8,6),(451,'2026-12-06 19:00:00.000000','2026-12-06 16:30:00.000000',180000.00,8,14),(452,'2026-12-06 11:30:00.000000','2026-12-06 07:30:00.000000',220000.00,1,7),(453,'2026-12-06 20:00:00.000000','2026-12-06 16:00:00.000000',220000.00,1,15),(454,'2026-12-06 14:00:00.000000','2026-12-06 08:00:00.000000',260000.00,9,16),(455,'2026-12-06 22:00:00.000000','2026-12-06 16:00:00.000000',260000.00,9,8),(456,'2026-12-07 14:30:00.000000','2026-12-07 08:00:00.000000',280000.00,7,1),(457,'2026-12-07 14:30:00.000000','2026-12-07 08:00:00.000000',280000.00,2,10),(458,'2026-12-08 04:00:00.000000','2026-12-07 21:30:00.000000',280000.00,2,1),(459,'2026-12-08 04:00:00.000000','2026-12-07 21:30:00.000000',280000.00,7,10),(460,'2026-12-07 16:00:00.000000','2026-12-07 08:00:00.000000',400000.00,3,2),(461,'2026-12-07 16:00:00.000000','2026-12-07 08:00:00.000000',400000.00,4,11),(462,'2026-12-08 05:30:00.000000','2026-12-07 21:30:00.000000',400000.00,4,2),(463,'2026-12-08 05:30:00.000000','2026-12-07 21:30:00.000000',400000.00,3,11),(464,'2026-12-07 10:15:00.000000','2026-12-07 07:45:00.000000',180000.00,5,4),(465,'2026-12-07 13:45:00.000000','2026-12-07 11:15:00.000000',180000.00,5,9),(466,'2026-12-07 17:30:00.000000','2026-12-07 15:00:00.000000',180000.00,5,4),(467,'2026-12-07 21:00:00.000000','2026-12-07 18:30:00.000000',180000.00,5,9),(468,'2026-12-07 13:30:00.000000','2026-12-07 07:30:00.000000',380000.00,10,3),(469,'2026-12-08 04:00:00.000000','2026-12-07 22:00:00.000000',380000.00,10,12),(470,'2026-12-07 10:30:00.000000','2026-12-07 07:00:00.000000',165000.00,6,13),(471,'2026-12-07 18:00:00.000000','2026-12-07 14:30:00.000000',165000.00,6,5),(472,'2026-12-07 10:00:00.000000','2026-12-07 07:30:00.000000',180000.00,8,6),(473,'2026-12-07 19:00:00.000000','2026-12-07 16:30:00.000000',180000.00,8,14),(474,'2026-12-07 11:30:00.000000','2026-12-07 07:30:00.000000',220000.00,1,7),(475,'2026-12-07 20:00:00.000000','2026-12-07 16:00:00.000000',220000.00,1,15),(476,'2026-12-07 14:00:00.000000','2026-12-07 08:00:00.000000',260000.00,9,16),(477,'2026-12-07 22:00:00.000000','2026-12-07 16:00:00.000000',260000.00,9,8),(478,'2026-12-08 14:30:00.000000','2026-12-08 08:00:00.000000',280000.00,7,1),(479,'2026-12-08 14:30:00.000000','2026-12-08 08:00:00.000000',280000.00,2,10),(480,'2026-12-09 04:00:00.000000','2026-12-08 21:30:00.000000',280000.00,2,1),(481,'2026-12-09 04:00:00.000000','2026-12-08 21:30:00.000000',280000.00,7,10),(482,'2026-12-08 16:00:00.000000','2026-12-08 08:00:00.000000',400000.00,3,2),(483,'2026-12-08 16:00:00.000000','2026-12-08 08:00:00.000000',400000.00,4,11),(484,'2026-12-09 05:30:00.000000','2026-12-08 21:30:00.000000',400000.00,4,2),(485,'2026-12-09 05:30:00.000000','2026-12-08 21:30:00.000000',400000.00,3,11),(486,'2026-12-08 10:15:00.000000','2026-12-08 07:45:00.000000',180000.00,5,4),(487,'2026-12-08 13:45:00.000000','2026-12-08 11:15:00.000000',180000.00,5,9),(488,'2026-12-08 17:30:00.000000','2026-12-08 15:00:00.000000',180000.00,5,4),(489,'2026-12-08 21:00:00.000000','2026-12-08 18:30:00.000000',180000.00,5,9),(490,'2026-12-08 13:30:00.000000','2026-12-08 07:30:00.000000',380000.00,10,3),(491,'2026-12-09 04:00:00.000000','2026-12-08 22:00:00.000000',380000.00,10,12),(492,'2026-12-08 10:30:00.000000','2026-12-08 07:00:00.000000',165000.00,6,13),(493,'2026-12-08 18:00:00.000000','2026-12-08 14:30:00.000000',165000.00,6,5),(494,'2026-12-08 10:00:00.000000','2026-12-08 07:30:00.000000',180000.00,8,6),(495,'2026-12-08 19:00:00.000000','2026-12-08 16:30:00.000000',180000.00,8,14),(496,'2026-12-08 11:30:00.000000','2026-12-08 07:30:00.000000',220000.00,1,7),(497,'2026-12-08 20:00:00.000000','2026-12-08 16:00:00.000000',220000.00,1,15),(498,'2026-12-08 14:00:00.000000','2026-12-08 08:00:00.000000',260000.00,9,16),(499,'2026-12-08 22:00:00.000000','2026-12-08 16:00:00.000000',260000.00,9,8),(500,'2026-12-09 14:30:00.000000','2026-12-09 08:00:00.000000',280000.00,7,1),(501,'2026-12-09 14:30:00.000000','2026-12-09 08:00:00.000000',280000.00,2,10),(502,'2026-12-10 04:00:00.000000','2026-12-09 21:30:00.000000',280000.00,2,1),(503,'2026-12-10 04:00:00.000000','2026-12-09 21:30:00.000000',280000.00,7,10),(504,'2026-12-09 16:00:00.000000','2026-12-09 08:00:00.000000',400000.00,3,2),(505,'2026-12-09 16:00:00.000000','2026-12-09 08:00:00.000000',400000.00,4,11),(506,'2026-12-10 05:30:00.000000','2026-12-09 21:30:00.000000',400000.00,4,2),(507,'2026-12-10 05:30:00.000000','2026-12-09 21:30:00.000000',400000.00,3,11),(508,'2026-12-09 10:15:00.000000','2026-12-09 07:45:00.000000',180000.00,5,4),(509,'2026-12-09 13:45:00.000000','2026-12-09 11:15:00.000000',180000.00,5,9),(510,'2026-12-09 17:30:00.000000','2026-12-09 15:00:00.000000',180000.00,5,4),(511,'2026-12-09 21:00:00.000000','2026-12-09 18:30:00.000000',180000.00,5,9),(512,'2026-12-09 13:30:00.000000','2026-12-09 07:30:00.000000',380000.00,10,3),(513,'2026-12-10 04:00:00.000000','2026-12-09 22:00:00.000000',380000.00,10,12),(514,'2026-12-09 10:30:00.000000','2026-12-09 07:00:00.000000',165000.00,6,13),(515,'2026-12-09 18:00:00.000000','2026-12-09 14:30:00.000000',165000.00,6,5),(516,'2026-12-09 10:00:00.000000','2026-12-09 07:30:00.000000',180000.00,8,6),(517,'2026-12-09 19:00:00.000000','2026-12-09 16:30:00.000000',180000.00,8,14),(518,'2026-12-09 11:30:00.000000','2026-12-09 07:30:00.000000',220000.00,1,7),(519,'2026-12-09 20:00:00.000000','2026-12-09 16:00:00.000000',220000.00,1,15),(520,'2026-12-09 14:00:00.000000','2026-12-09 08:00:00.000000',260000.00,9,16),(521,'2026-12-09 22:00:00.000000','2026-12-09 16:00:00.000000',260000.00,9,8),(522,'2026-12-10 14:30:00.000000','2026-12-10 08:00:00.000000',280000.00,7,1),(523,'2026-12-10 14:30:00.000000','2026-12-10 08:00:00.000000',280000.00,2,10),(524,'2026-12-11 04:00:00.000000','2026-12-10 21:30:00.000000',280000.00,2,1),(525,'2026-12-11 04:00:00.000000','2026-12-10 21:30:00.000000',280000.00,7,10),(526,'2026-12-10 16:00:00.000000','2026-12-10 08:00:00.000000',400000.00,3,2),(527,'2026-12-10 16:00:00.000000','2026-12-10 08:00:00.000000',400000.00,4,11),(528,'2026-12-11 05:30:00.000000','2026-12-10 21:30:00.000000',400000.00,4,2),(529,'2026-12-11 05:30:00.000000','2026-12-10 21:30:00.000000',400000.00,3,11),(530,'2026-12-10 10:15:00.000000','2026-12-10 07:45:00.000000',180000.00,5,4),(531,'2026-12-10 13:45:00.000000','2026-12-10 11:15:00.000000',180000.00,5,9),(532,'2026-12-10 17:30:00.000000','2026-12-10 15:00:00.000000',180000.00,5,4),(533,'2026-12-10 21:00:00.000000','2026-12-10 18:30:00.000000',180000.00,5,9),(534,'2026-12-10 13:30:00.000000','2026-12-10 07:30:00.000000',380000.00,10,3),(535,'2026-12-11 04:00:00.000000','2026-12-10 22:00:00.000000',380000.00,10,12),(536,'2026-12-10 10:30:00.000000','2026-12-10 07:00:00.000000',165000.00,6,13),(537,'2026-12-10 18:00:00.000000','2026-12-10 14:30:00.000000',165000.00,6,5),(538,'2026-12-10 10:00:00.000000','2026-12-10 07:30:00.000000',180000.00,8,6),(539,'2026-12-10 19:00:00.000000','2026-12-10 16:30:00.000000',180000.00,8,14),(540,'2026-12-10 15:30:00.000000','2026-12-10 11:30:00.000000',220000.00,1,7),(541,'2026-12-10 21:00:00.000000','2026-12-10 17:00:00.000000',220000.00,1,15),(542,'2026-12-10 14:00:00.000000','2026-12-10 08:00:00.000000',260000.00,9,16),(543,'2026-12-10 22:00:00.000000','2026-12-10 16:00:00.000000',260000.00,9,8),(544,'2026-12-11 14:30:00.000000','2026-12-11 08:00:00.000000',280000.00,7,1),(545,'2026-12-11 14:30:00.000000','2026-12-11 08:00:00.000000',280000.00,2,10),(546,'2026-12-12 04:00:00.000000','2026-12-11 21:30:00.000000',280000.00,2,1),(547,'2026-12-12 04:00:00.000000','2026-12-11 21:30:00.000000',280000.00,7,10),(548,'2026-12-11 16:00:00.000000','2026-12-11 08:00:00.000000',400000.00,3,2),(549,'2026-12-11 16:00:00.000000','2026-12-11 08:00:00.000000',400000.00,4,11),(550,'2026-12-12 05:30:00.000000','2026-12-11 21:30:00.000000',400000.00,4,2),(551,'2026-12-12 05:30:00.000000','2026-12-11 21:30:00.000000',400000.00,3,11),(552,'2026-12-11 10:15:00.000000','2026-12-11 07:45:00.000000',180000.00,5,4),(553,'2026-12-11 13:45:00.000000','2026-12-11 11:15:00.000000',180000.00,5,9),(554,'2026-12-11 17:30:00.000000','2026-12-11 15:00:00.000000',180000.00,5,4),(555,'2026-12-11 21:00:00.000000','2026-12-11 18:30:00.000000',180000.00,5,9),(556,'2026-12-11 13:30:00.000000','2026-12-11 07:30:00.000000',380000.00,10,3),(557,'2026-12-12 04:00:00.000000','2026-12-11 22:00:00.000000',380000.00,10,12),(558,'2026-12-11 10:30:00.000000','2026-12-11 07:00:00.000000',165000.00,6,13),(559,'2026-12-11 18:00:00.000000','2026-12-11 14:30:00.000000',165000.00,6,5),(560,'2026-12-11 10:00:00.000000','2026-12-11 07:30:00.000000',180000.00,8,6),(561,'2026-12-11 19:00:00.000000','2026-12-11 16:30:00.000000',180000.00,8,14),(562,'2026-12-11 11:30:00.000000','2026-12-11 07:30:00.000000',220000.00,1,7),(563,'2026-12-11 20:00:00.000000','2026-12-11 16:00:00.000000',220000.00,1,15),(564,'2026-12-11 14:00:00.000000','2026-12-11 08:00:00.000000',260000.00,9,16),(565,'2026-12-11 22:00:00.000000','2026-12-11 16:00:00.000000',260000.00,9,8);
+/*!40000 ALTER TABLE `trips` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `users`
+--
+
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users` (
   `id` bigint NOT NULL AUTO_INCREMENT,
+  `email` varchar(100) DEFAULT NULL,
+  `full_name` varchar(100) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  `phone` varchar(15) DEFAULT NULL,
+  `role` varchar(20) NOT NULL,
+  `username` varchar(50) NOT NULL,
   `address` varchar(255) DEFAULT NULL,
   `cccd` varchar(20) DEFAULT NULL,
   `date_of_birth` date DEFAULT NULL,
   `department` varchar(100) DEFAULT NULL,
-  `email` varchar(100) DEFAULT NULL,
   `employee_code` varchar(30) DEFAULT NULL,
-  `full_name` varchar(100) NOT NULL,
   `gender` varchar(10) DEFAULT NULL,
-  `password` varchar(255) NOT NULL,
-  `phone` varchar(15) DEFAULT NULL,
-  `role` varchar(20) NOT NULL,
   `status` varchar(20) DEFAULT NULL,
-  `username` varchar(50) NOT NULL,
   `working_station` varchar(150) DEFAULT NULL,
   `google_id` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `UKr43af9ap4edm43mmtq01oddj6` (`username`),
   UNIQUE KEY `UKovh8xmu9ac27t18m56gri58i1` (`google_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `users`
+--
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'273 An Dương Vương, Q.5, TP.HCM','079090000001','1990-01-01','Ban Quản Trị','admin@sgu.edu.vn','QL-001','Quản Trị Viên SGU','Nam','$2a$10$/6rPulR4WRW4VePMUv315.sfNvQgz9JfmU8Ph8Q8K0l4JvNIJk7.i','0901000001','ADMIN','ACTIVE','admin','Trụ sở chính SGU',NULL),(2,'Quận Bình Thạnh, TP.HCM','079096001234','1996-05-15','Điều hành & Soát vé','staff@sgu.edu.vn','NV-001','Trần Minh Điều Hành','Nam','$2a$10$GxLO2jYE78gTRtSqXy51W.Hf4K9KkIQ2wAAlbYfmjDE/9h6bdHHzm','0901000002','EMPLOYEE','ACTIVE','nhanvien','Bến xe Miền Đông',NULL),(3,'Quận 5, TP. Hồ Chí Minh',NULL,'2002-08-20',NULL,'customer@gmail.com',NULL,'Nguyễn Văn Khách','Nam','$2a$10$ccvrRUZBec7BvObtKLMev.G3T9aJW9v0DOD1RdaPghwMvXDzXgxwe','0901000003','CUSTOMER','ACTIVE','khachhang',NULL,NULL);
+INSERT INTO `users` VALUES (1,'admin@sgu.edu.vn','Quản Trị Viên SGU','$2a$10$EyudRI5tZ5V1gGgSWZp76u9kfdw7OPphasyELRSV1Img8Bt3Uh.ru','0901000001','ADMIN','admin','273 An Dương Vương, Quận 5, TP.HCM','079090000001','1990-01-01','Ban Quản Trị','QL-001','Nam','ACTIVE','Trụ sở chính SGU',NULL),(2,'staff1@sgu.edu.vn','Trần Minh Điều Hành','$2a$10$tXFhH0EtCizxqRt.gZvisuYW7HmbUDb4KoVbOsQDzk/oh79zrwoVy','0901000002','EMPLOYEE','nhanvien','Quận Bình Thạnh, TP.HCM','079096001234','1996-05-15','Điều hành & Soát vé','NV-001','Nam','ACTIVE','Bến xe Miền Đông Mới',NULL),(3,'ha.lt@sgu.edu.vn','Lê Thị Thu Hà','$2a$10$ctJvSJrtDjbXSChpzrRFz.FHdyLNvXVM3UvZgiNhzMTz0mFjY.1.K','0902111222','EMPLOYEE','nhanvien2','Quận 10, TP.HCM','079198004567','1998-03-12','Bán vé tại quầy POS','NV-002','Nữ','ACTIVE','Bến xe Miền Tây',NULL),(4,'bao.pq@sgu.edu.vn','Phạm Quốc Bảo','$2a$10$SrYRC7v9QhnoxN7VD5o2FuMcRxktde5Arc5Eu8FZvMbkgJ9s5HL5a','0903222333','EMPLOYEE','nhanvien3','TP. Đà Lạt, Lâm Đồng','068095007890','1995-11-04','Điều hành bến','NV-003','Nam','ACTIVE','Văn phòng Đà Lạt',NULL),(5,'phuc.nh@sgu.edu.vn','Nguyễn Hoàng Phúc','$2a$10$wbEzB4pKzThpEOBVeSrc6u4zrz2zB.x6IzIG9LkqA2XEf6I2A.oom','0904333444','EMPLOYEE','nhanvien4','Quận Hải Châu, Đà Nẵng','048097002211','1997-07-19','Soát vé cổng','NV-004','Nam','ACTIVE','Bến xe Trung Tâm Đà Nẵng',NULL),(6,'tram.dn@sgu.edu.vn','Đỗ Ngọc Trâm','8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92','0905444555','EMPLOYEE','nhanvien5','Quận Ninh Kiều, Cần Thơ','092199006655','1999-02-28','CSKH & Hoàn vé','NV-005','Nữ','ACTIVE','Bến xe Cần Thơ',NULL),(7,'manh.vd@sgu.edu.vn','Vũ Đức Mạnh','8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92','0906555666','EMPLOYEE','nhanvien6','Quận Hoàng Mai, Hà Nội','001094008899','1994-10-10','Điều hành & Soát vé','NV-006','Nam','ACTIVE','Bến xe Giáp Bát',NULL),(8,'nguyenvankhach702@gmail.com','Nguyễn Văn Khách','$2a$10$g6hPgEsFiLsBMf4/0S4iqePmx8/T7KVZ8onyz24hRWzvljh.xnepW','0901000003','CUSTOMER','khachhang','Quận 5, TP. Hồ Chí Minh',NULL,'2002-08-20',NULL,NULL,'Nam','ACTIVE',NULL,NULL),(9,NULL,'Trần Minh Anh','$2a$10$zOS07Eenvj3oYYcOjBRAaeykwoxRxE.Ncrp4Pk406uTogszKdirDO','0918456789','CUSTOMER','khachhang2','Quận 3, TP. Hồ Chí Minh',NULL,'2001-09-14',NULL,NULL,'Nữ','ACTIVE',NULL,NULL),(10,'','Hoàng Gia Huy','$2a$10$m7uRCJ2oE11tdsOHOvXg9.JzohSFR2snw7JZszSyCO0rOaQiXjTTm','0939888777','CUSTOMER','khachhang3','TP. Thủ Đức, TP.HCM',NULL,'1999-12-25',NULL,NULL,'Nam','ACTIVE',NULL,NULL),(11,NULL,'Võ Ngọc Bích','$2a$10$/IBQFwRl9OJLIJVYjEIzreXACzOMDepc8CGuCouQ6yULU3p0n6tWa','0977555444','CUSTOMER','khachhang4','Quận Tân Bình, TP.HCM',NULL,'2003-04-02',NULL,NULL,'Nữ','ACTIVE',NULL,NULL),(12,'sangpro55569@gmail.com','Lâm Quốc Khánh','$2a$10$CUmQMNOfdDuNU7eYFk.kEu3tbN6LS40bCA2WyZ.dyBi4B5v4dzdeC','0914222333','CUSTOMER','khachhang5','Quận 7, TP. Hồ Chí Minh',NULL,'2000-06-11',NULL,NULL,'Nam','ACTIVE',NULL,NULL),(13,NULL,'Phan Thảo Vy','8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92','0933666999','CUSTOMER','khachhang6','TP. Biên Hòa, Đồng Nai',NULL,'2002-11-30',NULL,NULL,'Nữ','ACTIVE',NULL,NULL),(14,NULL,'Bùi Đức Thịnh','8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92','0982111444','CUSTOMER','khachhang7','TP. Nha Trang, Khánh Hòa',NULL,'1997-01-18',NULL,NULL,'Nam','ACTIVE',NULL,NULL),(15,NULL,'Đinh Mỹ Duyên','8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92','0948777111','CUSTOMER','khachhang8','TP. Cần Thơ',NULL,'2001-05-05',NULL,NULL,'Nữ','ACTIVE',NULL,NULL),(16,NULL,'Huỳnh Tấn Phát','8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92','0965333888','CUSTOMER','khachhang9','Quận Gò Vấp, TP.HCM',NULL,'1998-08-08',NULL,NULL,'Nam','ACTIVE',NULL,NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Dumping routines for database 'bus_ticket_db'
+--
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -158,112 +326,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8mb4 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-DROP TABLE IF EXISTS `tickets`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `tickets` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `booking_channel` varchar(20) DEFAULT NULL,
-  `booking_time` datetime(6) DEFAULT NULL,
-  `cancel_reason` varchar(255) DEFAULT NULL,
-  `cancelled_at` datetime(6) DEFAULT NULL,
-  `checked_in_by` varchar(100) DEFAULT NULL,
-  `paid_at` datetime(6) DEFAULT NULL,
-  `passenger_email` varchar(120) DEFAULT NULL,
-  `passenger_name` varchar(100) NOT NULL,
-  `passenger_phone` varchar(15) NOT NULL,
-  `payment_expires_at` datetime(6) DEFAULT NULL,
-  `payment_method` varchar(20) DEFAULT NULL,
-  `payment_ref` varchar(50) DEFAULT NULL,
-  `payment_status` varchar(25) DEFAULT NULL,
-  `refund_amount` decimal(12,2) DEFAULT NULL,
-  `seat_lock_key` varchar(50) DEFAULT NULL,
-  `seat_number` varchar(10) NOT NULL,
-  `status` varchar(25) NOT NULL,
-  `ticket_code` varchar(30) NOT NULL,
-  `total_price` decimal(12,2) NOT NULL,
-  `trip_id` bigint NOT NULL,
-  `user_id` bigint DEFAULT NULL,
-  `refund_bank_name` varchar(100) DEFAULT NULL,
-  `refund_account_number` varchar(30) DEFAULT NULL,
-  `refund_account_holder` varchar(100) DEFAULT NULL,
-  `refunded_at` datetime(6) DEFAULT NULL,
-  `refunded_by` varchar(100) DEFAULT NULL,
-  `refund_note` varchar(255) DEFAULT NULL,
-  `gateway_transaction_no` varchar(64) DEFAULT NULL,
-  `gateway_bank_code` varchar(30) DEFAULT NULL,
-  `coupon_code` varchar(30) DEFAULT NULL,
-  `discount_amount` decimal(12,2) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `UKcvl4jbu5fln08ltem9rrmtp8w` (`ticket_code`),
-  UNIQUE KEY `UK3oqeqw7wla2qh8o0bl0d1a5rk` (`seat_lock_key`),
-  KEY `FKbcjlnu2low7r5vfimxextqab9` (`trip_id`),
-  KEY `FK4eqsebpimnjen0q46ja6fl2hl` (`user_id`),
-  CONSTRAINT `FK4eqsebpimnjen0q46ja6fl2hl` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `FKbcjlnu2low7r5vfimxextqab9` FOREIGN KEY (`trip_id`) REFERENCES `trips` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-LOCK TABLES `tickets` WRITE;
-/*!40000 ALTER TABLE `tickets` DISABLE KEYS */;
-INSERT INTO `tickets` VALUES (1,'ONLINE','2026-11-25 21:49:04.241489',NULL,NULL,NULL,'2026-11-25 21:49:25.690672','customer@gmail.com','Nguyễn Văn Khách','0901000003','2026-11-25 21:59:04.241489','VNPAY','PAY-CAF5C9A8','REFUND_PENDING',250000.00,NULL,'B15','CANCELLED','SGU-0F6D69',250000.00,1,3,'Vietcombank','0123456789','NGUYEN VAN KHACH',NULL,NULL,NULL,'14582901','NCB',NULL,NULL),(2,'ONLINE','2026-11-25 23:00:43.436357','Khách hàng chủ động hủy vé','2026-11-25 23:01:00.388460',NULL,'2026-11-25 23:00:49.279642','customer@gmail.com','Nguyễn Văn Khách','0901000003','2026-11-25 23:10:43.436357','VNPAY','PAY-3F229F76','REFUND_PENDING',250000.00,NULL,'A14','CANCELLED','SGU-E0BA16',250000.00,1,3,'MB Bank','0987654321','NGUYEN VAN KHACH',NULL,NULL,NULL,'14583015','VNPAYQR',NULL,NULL),(3,'OFFLINE','2026-11-25 23:06:05.108699',NULL,NULL,'Trần Minh Điều Hành','2026-11-25 23:06:05.108699','','a','0901000003',NULL,'QR_BANK','POS-5BA263DC','PAID',NULL,'1_B16','B16','CHECKED_IN','SGU-70B420',250000.00,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
-/*!40000 ALTER TABLE `tickets` ENABLE KEYS */;
-UNLOCK TABLES;
-
-CREATE TABLE `promotions` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `code` varchar(30) NOT NULL,
-  `name` varchar(120) NOT NULL,
-  `description` varchar(500) DEFAULT NULL,
-  `discount_type` varchar(10) NOT NULL,
-  `discount_value` decimal(12,2) NOT NULL,
-  `min_order_amount` decimal(12,2) NOT NULL,
-  `max_discount_amount` decimal(12,2) DEFAULT NULL,
-  `starts_at` datetime(6) DEFAULT NULL,
-  `ends_at` datetime(6) DEFAULT NULL,
-  `usage_limit` int DEFAULT NULL,
-  `used_count` int NOT NULL DEFAULT 0,
-  `active` bit(1) NOT NULL,
-  `created_at` datetime(6) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_promotion_code` (`code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `promotions` (`code`,`name`,`description`,`discount_type`,`discount_value`,`min_order_amount`,`max_discount_amount`,`starts_at`,`ends_at`,`usage_limit`,`used_count`,`active`,`created_at`)
-VALUES ('WELCOME10','Khuyến mãi khách mới','Giảm 10% cho đơn từ 200.000đ','PERCENT',10.00,200000.00,100000.00,NULL,NULL,NULL,0,b'1',NOW());
-
-CREATE TABLE `notifications` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `user_id` bigint NOT NULL,
-  `type` varchar(30) NOT NULL,
-  `title` varchar(160) NOT NULL,
-  `message` varchar(1000) NOT NULL,
-  `link` varchar(255) DEFAULT NULL,
-  `dedup_key` varchar(150) NOT NULL,
-  `is_read` bit(1) NOT NULL,
-  `created_at` datetime(6) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_notification_dedup` (`dedup_key`),
-  KEY `idx_notification_user` (`user_id`),
-  CONSTRAINT `fk_notification_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
-
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
-
+-- Dump completed on 2026-12-09  9:51:48
