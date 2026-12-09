@@ -10,108 +10,363 @@
     <link rel="stylesheet" href="/css/theme.css">
     <style>
         @keyframes heroRise {
-            from { opacity: 0; transform: translateY(14px); }
+            from { opacity: 0; transform: translateY(12px); }
             to { opacity: 1; transform: translateY(0); }
         }
+
+        /* Hero Modern Light Mode: sáng thoáng, có chiều sâu & nổi thẻ tìm kiếm ở mép dưới */
         .hero-section {
-            background: linear-gradient(180deg, rgba(2, 6, 23, 0.92) 0%, rgba(15, 23, 42, 0.88) 60%, rgba(15, 23, 42, 0.94) 100%),
-            url('/images/banners/hero-banner.jpg') center/cover no-repeat;
-            color: white;
-            padding: 48px 0 40px 0;
+            position: relative;
+            padding: 44px 0 28px 0;
+            margin-bottom: 1.5rem;
+        }
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: calc(100% - 68px);
+            background:
+                radial-gradient(circle at 14% 22%, rgba(29, 78, 216, 0.14) 0%, transparent 46%),
+                radial-gradient(circle at 86% 18%, rgba(234, 88, 12, 0.11) 0%, transparent 42%),
+                linear-gradient(180deg, #e6effe 0%, #eff5ff 62%, #f6f8fc 100%);
+            border-bottom: 1px solid var(--border-subtle);
+            z-index: 0;
+        }
+        .hero-section > .container {
+            position: relative;
+            z-index: 1;
         }
         .hero-badge {
-            display: inline-flex; align-items: center; gap: .4rem;
-            background: rgba(16, 185, 129, 0.15); color: #6ee7b7;
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            border-radius: 9999px; padding: .3rem .9rem; font-size: .75rem; font-weight: 700;
-            letter-spacing: .02em; margin-bottom: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: #ffffff;
+            color: var(--brand);
+            border: 1px solid var(--brand-border);
+            box-shadow: var(--shadow-xs);
+            border-radius: 9999px;
+            padding: 0.35rem 1rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.015em;
+            margin-bottom: 1rem;
         }
-        .hero-section .hero-copy { margin-bottom: 1.5rem !important; animation: heroRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        .hero-section .hero-copy h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); font-weight: 800; letter-spacing: -0.02em; }
-        .hero-section .hero-copy p { color: var(--ink-300); }
-        .hero-section .hero-search { animation: heroRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
-        .hero-search.card { border-radius: 20px; }
-        .hero-search .btn-check:checked + .btn-trip-tab { background: var(--brand); color: #fff; border-color: var(--brand); }
-        .btn-trip-tab { border-radius: 9999px !important; border-color: var(--ink-200) !important; color: var(--ink-600); }
-        .form-label-sm { font-size: .72rem; font-weight: 700; color: var(--ink-500); text-transform: none; }
+        .hero-section .hero-copy {
+            margin-bottom: 1.75rem !important;
+            animation: heroRise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .hero-section .hero-copy h1 {
+            font-size: clamp(1.8rem, 3.3vw, 2.65rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--ink-900);
+        }
+        .hero-section .hero-copy h1 .hero-highlight {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 65%, #ea580c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-section .hero-copy p {
+            color: var(--ink-600);
+            font-size: 1.04rem;
+            max-width: 640px;
+            margin-inline: auto;
+        }
 
-        .trip-card, .admin-card, .dest-card { transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease; }
-        .trip-card:hover, .admin-card:hover, .dest-card:hover { transform: translateY(-5px); box-shadow: 0 .65rem 1.4rem rgba(13, 30, 80, .14) !important; }
-        .trip-thumb-wrap { height: 190px; overflow: hidden; position: relative; background: linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 100%); }
-        .trip-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
-        .trip-card:hover .trip-thumb-wrap img { transform: scale(1.06); }
+        /* Floating Search Card */
+        .hero-search.card {
+            background: #ffffff !important;
+            border: 1px solid var(--border-subtle) !important;
+            border-radius: 20px !important;
+            box-shadow: var(--shadow-elevated) !important;
+            animation: heroRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+        }
+        .trip-type-segment {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-surface-muted);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9999px;
+            padding: 4px;
+            gap: 4px;
+        }
+        .btn-trip-tab {
+            border-radius: 9999px !important;
+            border: 1px solid transparent !important;
+            color: var(--ink-600);
+            padding: 0.36rem 1.05rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .btn-trip-tab:hover {
+            color: var(--brand);
+        }
+        .hero-search .btn-check:checked + .btn-trip-tab {
+            background: #ffffff;
+            color: var(--brand);
+            font-weight: 700;
+            border-color: var(--brand-border) !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+        .form-label-sm {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--ink-600);
+            letter-spacing: 0.01em;
+        }
+
+        /* Trip Cards — VeXeRe / Traveloka style */
+        .trip-card {
+            display: flex;
+            flex-direction: column;
+            border-radius: 16px !important;
+        }
+        .trip-thumb-wrap {
+            height: 158px;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .trip-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+        .trip-card:hover .trip-thumb-wrap img {
+            transform: scale(1.05);
+        }
         .trip-thumb-wrap::after {
-            content: ''; position: absolute; inset: 0;
-            background: linear-gradient(to top, rgba(2,6,23,.85) 0%, rgba(15,23,42,.15) 45%, rgba(15,23,42,0) 70%);
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.58) 0%, rgba(15, 23, 42, 0.08) 45%, rgba(15, 23, 42, 0) 100%);
         }
-        .trip-thumb-wrap .badge-op { position: absolute; top: 10px; left: 10px; z-index: 2;
-            background: rgba(15,23,42,.55); backdrop-filter: blur(6px); font-weight: 600; }
-        .trip-thumb-wrap .badge-seats { position: absolute; top: 10px; right: 10px; z-index: 2; font-weight: 700; }
-        .trip-thumb-wrap .route-overlay { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 2; color: #fff; }
-        .trip-thumb-wrap .route-overlay .fw-extrabold { font-weight: 800; font-size: 1.05rem; }
+        .trip-thumb-wrap .badge-op {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--ink-900);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            backdrop-filter: blur(8px);
+            font-weight: 700;
+            font-size: 0.74rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .trip-thumb-wrap .badge-seats {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 2;
+            box-shadow: var(--shadow-xs);
+        }
+        .trip-thumb-wrap .trip-type-tag {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            z-index: 2;
+            background: rgba(29, 78, 216, 0.92);
+            color: #ffffff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border-radius: 9999px;
+            padding: 0.22rem 0.65rem;
+        }
 
-        .dest-card { height: 175px; overflow: hidden; position: relative; cursor: pointer; background: linear-gradient(135deg, #0f766e 0%, #2563eb 100%); border-radius: 16px; }
-        .dest-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
-        .dest-card:hover img { transform: scale(1.08); }
-        .dest-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(2,6,23,.85) 0%, rgba(15,23,42,.2) 50%, rgba(15,23,42,0) 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: .75rem; color: #fff; }
-        .dest-overlay .badge-km { align-self: flex-start; background: rgba(37,99,235,.9); backdrop-filter: blur(6px); font-size: .68rem; font-weight: 700; margin-bottom: .4rem; }
-        .dest-overlay .route-label { font-weight: 800; font-size: .95rem; line-height: 1.25; }
+        /* Trục thời gian lộ trình (Timeline Axis) */
+        .trip-timeline {
+            background: var(--bg-surface-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 0.75rem 0.85rem;
+        }
+        .trip-time-node .time-val {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--ink-900);
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+        .trip-time-node .place-val {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--ink-700);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 112px;
+        }
+        .trip-time-node .date-val {
+            font-size: 0.7rem;
+            color: var(--ink-500);
+            font-variant-numeric: tabular-nums;
+        }
+        .trip-timeline-track {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 68px;
+            padding: 0 0.35rem;
+        }
+        .trip-duration-pill {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--brand);
+            background: var(--brand-subtle);
+            border: 1px solid var(--brand-border);
+            border-radius: 9999px;
+            padding: 0.1rem 0.5rem;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .trip-dotted-line {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .trip-dotted-line::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            border: 2px solid var(--brand);
+            background: #ffffff;
+            flex-shrink: 0;
+        }
+        .trip-dotted-line > span {
+            flex-grow: 1;
+            border-top: 2px dotted var(--ink-300);
+        }
+        .trip-dotted-line::after {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--cta);
+            flex-shrink: 0;
+        }
 
-        .site-footer { background: var(--ink-900); color: var(--ink-400); }
-        .site-footer h4 { color: #fff; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
-        .site-footer a { color: var(--ink-400); text-decoration: none; }
-        .site-footer a:hover { color: #fff; }
-        .site-footer ul { list-style: none; padding: 0; margin: 0; }
-        .site-footer ul li { font-size: .8rem; margin-bottom: .5rem; }
+        .trip-price-tag {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--cta);
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Tuyến đường phổ biến */
+        .dest-card {
+            height: 178px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-radius: 16px !important;
+        }
+        .dest-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+        .dest-card:hover img {
+            transform: scale(1.07);
+        }
+        .dest-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.18) 55%, rgba(15, 23, 42, 0) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 0.9rem;
+            color: #ffffff;
+        }
+        .dest-overlay .badge-km {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--brand);
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .dest-overlay .route-label {
+            font-weight: 800;
+            font-size: 0.96rem;
+            line-height: 1.25;
+            color: #ffffff;
+        }
+
+        @media (max-width: 575.98px) {
+            .hero-section {
+                padding: 28px 0 18px 0;
+            }
+            .trip-time-node .place-val {
+                max-width: 90px;
+            }
+        }
     </style>
 </head>
 <body class="bg-light">
 
 <div id="navbar"></div>
 
-<div class="hero-section">
+<section class="hero-section">
     <div class="container">
         <div class="text-center hero-copy">
-            <span class="hero-badge"><i class="bi bi-patch-check-fill"></i>Hệ thống xe tuyến cao cấp &amp; uy tín</span>
-            <h1 class="mb-2">Đặt Vé Xe Đường Dài Trực Tuyến</h1>
-            <p class="lead mb-0">Hành trình an toàn — Chọn ghế trực quan — Thanh toán nhanh chóng</p>
+            <span class="hero-badge"><i class="bi bi-patch-check-fill text-primary"></i>Hệ thống đặt vé xe khách trực tuyến chuẩn thương mại</span>
+            <h1 class="mb-2">Đặt Vé Xe Đường Dài <span class="hero-highlight">Nhanh &amp; Trực Quan</span></h1>
+            <p class="mb-0">Lịch trình minh bạch — Sơ đồ ghế thời gian thực — Thanh toán VNPay &amp; vé QR tức thì</p>
         </div>
 
-        <div class="card border-0 shadow-lg mx-auto hero-search" style="max-width: 1020px;">
-            <div class="card-body p-3 p-md-4 text-dark">
-                <div class="btn-group mb-3" role="group" id="tripTypeToggleWrap">
-                    <input type="radio" class="btn-check" name="tripTypeRadio" id="tripTypeOneway" autocomplete="off" checked>
-                    <label class="btn btn-trip-tab btn-sm fw-semibold" for="tripTypeOneway">Một chiều</label>
-                    <input type="radio" class="btn-check" name="tripTypeRadio" id="tripTypeRoundtrip" autocomplete="off">
-                    <label class="btn btn-trip-tab btn-sm fw-semibold ms-1" for="tripTypeRoundtrip">Khứ hồi</label>
+        <div class="card mx-auto hero-search" style="max-width: 1060px;">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="trip-type-segment" role="group" aria-label="Loại hành trình" id="tripTypeToggleWrap">
+                        <input type="radio" class="btn-check" name="tripTypeRadio" id="tripTypeOneway" autocomplete="off" checked>
+                        <label class="btn btn-trip-tab btn-sm" for="tripTypeOneway"><i class="bi bi-arrow-right me-1"></i>Một chiều</label>
+                        <input type="radio" class="btn-check" name="tripTypeRadio" id="tripTypeRoundtrip" autocomplete="off">
+                        <label class="btn btn-trip-tab btn-sm" for="tripTypeRoundtrip"><i class="bi bi-arrow-left-right me-1"></i>Khứ hồi</label>
+                    </div>
+                    <span class="small text-muted d-none d-sm-inline"><i class="bi bi-shield-check text-success me-1"></i>Giữ ghế tự động 10 phút · Đổi trả linh hoạt</span>
                 </div>
 
-                <form id="tripSearchForm" class="row g-2 align-items-end">
-                    <div class="col-md-3">
-                        <label class="form-label form-label-sm mb-1" for="departureInput"><i class="bi bi-geo-alt text-primary me-1"></i>Điểm khởi hành</label>
-                        <input type="text" id="departureInput" class="form-control" placeholder="VD: TP.HCM, sg, hn...">
+                <form id="tripSearchForm" class="row g-2 g-md-3 align-items-end">
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <label class="form-label form-label-sm mb-1" for="departureInput"><i class="bi bi-record-circle text-primary me-1"></i>Điểm khởi hành</label>
+                        <input type="text" id="departureInput" class="form-control" placeholder="VD: TP.HCM, Đà Nẵng...">
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-12 col-sm-6 col-lg-3">
                         <label class="form-label form-label-sm mb-1" for="destinationInput"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Điểm đến</label>
-                        <input type="text" id="destinationInput" class="form-control" placeholder="VD: Đà Lạt, dl, nt...">
+                        <input type="text" id="destinationInput" class="form-control" placeholder="VD: Đà Lạt, Nha Trang...">
                     </div>
-                    <div class="col-md-2">
-                        <label class="form-label form-label-sm mb-1" for="departureDateInput"><i class="bi bi-calendar3 text-success me-1"></i>Ngày đi</label>
-                        <input type="date" id="departureDateInput" class="form-control">
+                    <div class="col-6 col-lg-2">
+                        <label class="form-label form-label-sm mb-1" for="departureDateInput"><i class="bi bi-calendar3 text-primary me-1"></i>Ngày đi</label>
+                        <input type="date" id="departureDateInput" class="form-control tabular-nums">
                     </div>
-                    <div class="col-md-2 d-none" id="returnDateWrap">
-                        <label class="form-label form-label-sm mb-1" for="returnDateInput"><i class="bi bi-calendar3 text-danger me-1"></i>Ngày về</label>
-                        <input type="date" id="returnDateInput" class="form-control">
+                    <div class="col-6 col-lg-2 d-none" id="returnDateWrap">
+                        <label class="form-label form-label-sm mb-1" for="returnDateInput"><i class="bi bi-calendar-check text-danger me-1"></i>Ngày về</label>
+                        <input type="date" id="returnDateInput" class="form-control tabular-nums">
                     </div>
-                    <div class="col-md-2">
-                        <label class="form-label form-label-sm mb-1" for="sortBySelect">Sắp xếp</label>
+                    <div class="col-6 col-lg-2">
+                        <label class="form-label form-label-sm mb-1" for="sortBySelect"><i class="bi bi-sort-down text-secondary me-1"></i>Sắp xếp</label>
                         <select id="sortBySelect" class="form-select">
                             <option value="time_asc">Giờ sớm nhất</option>
                             <option value="price_asc">Giá thấp ➔ cao</option>
                             <option value="price_desc">Giá cao ➔ thấp</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-6 col-md-3">
                         <label class="form-label form-label-sm mb-1" for="busTypeSelect"><i class="bi bi-bus-front text-primary me-1"></i>Loại xe</label>
                         <select id="busTypeSelect" class="form-select">
                             <option value="ALL">Tất cả loại xe</option>
@@ -121,8 +376,8 @@
                             <option value="SEATER">Ghế ngồi</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label form-label-sm mb-1" for="timeSlotSelect"><i class="bi bi-clock-history text-success me-1"></i>Giờ khởi hành</label>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label form-label-sm mb-1" for="timeSlotSelect"><i class="bi bi-clock-history text-primary me-1"></i>Khung giờ chạy</label>
                         <select id="timeSlotSelect" class="form-select">
                             <option value="ALL">Tất cả khung giờ</option>
                             <option value="EARLY_MORNING">Sáng sớm (00:00 - 06:00)</option>
@@ -131,71 +386,90 @@
                             <option value="EVENING">Buổi tối (18:00 - 24:00)</option>
                         </select>
                     </div>
-                    <div class="col-md-6 d-flex gap-1">
-                        <button type="submit" class="btn btn-primary fw-bold flex-grow-1"><i class="bi bi-search me-1"></i>Tìm Chuyến Xe</button>
-                        <button type="button" id="btnResetSearch" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="bi bi-arrow-clockwise"></i></button>
+                    <div class="col-12 col-md-6 d-flex gap-2">
+                        <button type="submit" class="btn btn-cta flex-grow-1 py-2">
+                            <i class="bi bi-search me-1"></i>Tìm Chuyến Xe
+                        </button>
+                        <button type="button" id="btnResetSearch" class="btn btn-outline-secondary px-3" title="Xóa bộ lọc" aria-label="Xóa bộ lọc">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<div class="container mb-5">
+<main class="container mb-5">
     <div id="flash"></div>
 
-    <!-- Hiện khi khách đang ở bước chọn chuyến VỀ cho vé khứ hồi (sau khi đã chọn ghế chiều đi) -->
-    <div id="pickReturnBanner" class="alert alert-info border-0 shadow-sm rounded-4 d-none d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <!-- Hiện khi khách đang ở bước chọn chuyến VỀ cho vé khứ hồi -->
+    <div id="pickReturnBanner" class="alert alert-info d-none d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <div class="fw-semibold"><i class="bi bi-arrow-repeat me-2"></i>Chiều đi đã chọn ghế xong — giờ chọn chuyến <strong>chiều về</strong> bên dưới.</div>
         <a href="index.html" class="btn btn-sm btn-outline-secondary">Hủy, quay lại trang chủ</a>
     </div>
 
     <!-- Bảng điều hành nhanh cho Admin -->
     <div id="adminPanel" class="mb-5 d-none">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>Khu Vực Quản Trị Hệ Thống</h2>
-            <a href="admin-dashboard.html" class="btn btn-sm btn-primary fw-semibold">Xem Thống Kê Doanh Thu ➔</a>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="fs-5 fw-bold text-dark mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>Tổng Quan Quản Trị Hệ Thống</h2>
+            <a href="admin-dashboard.html" class="btn btn-sm btn-primary fw-semibold">Báo Cáo Doanh Thu Thực <i class="bi bi-arrow-right ms-1"></i></a>
         </div>
-        <div class="row g-4">
+        <div class="row g-3">
             <div class="col-md-4">
-                <div class="card admin-card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
-                    <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-bus-front"></i></div>
-                    <div><p class="text-muted fw-semibold mb-1 small">Đội xe hoạt động</p>
-                        <h3 class="fs-2 fw-bold text-dark mb-2" id="statBuses">0 xe</h3>
-                        <a href="buses.html" class="btn btn-sm btn-outline-primary fw-semibold">Quản lý Xe ➔</a></div>
-                </div></div>
+                <div class="card admin-card kpi-card h-100">
+                    <div class="card-body p-4 d-flex gap-3 align-items-start">
+                        <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-bus-front"></i></div>
+                        <div>
+                            <p class="text-muted fw-semibold mb-1 small">Đội xe hoạt động</p>
+                            <h3 class="fs-3 fw-bold text-dark mb-2 tabular-nums" id="statBuses">0 xe</h3>
+                            <a href="buses.html" class="btn btn-sm btn-outline-primary fw-semibold">Quản lý Xe <i class="bi bi-arrow-right ms-1"></i></a>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="col-md-4">
-                <div class="card admin-card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
-                    <div class="stat-chip bg-success-subtle text-success"><i class="bi bi-signpost-split"></i></div>
-                    <div><p class="text-muted fw-semibold mb-1 small">Tuyến đường khai thác</p>
-                        <h3 class="fs-2 fw-bold text-dark mb-2" id="statRoutes">0 tuyến</h3>
-                        <a href="routes.html" class="btn btn-sm btn-outline-success fw-semibold">Quản lý Tuyến ➔</a></div>
-                </div></div>
+                <div class="card admin-card kpi-card kpi-emerald h-100">
+                    <div class="card-body p-4 d-flex gap-3 align-items-start">
+                        <div class="stat-chip bg-success-subtle text-success"><i class="bi bi-signpost-split"></i></div>
+                        <div>
+                            <p class="text-muted fw-semibold mb-1 small">Tuyến đường khai thác</p>
+                            <h3 class="fs-3 fw-bold text-dark mb-2 tabular-nums" id="statRoutes">0 tuyến</h3>
+                            <a href="routes.html" class="btn btn-sm btn-outline-primary fw-semibold">Quản lý Tuyến <i class="bi bi-arrow-right ms-1"></i></a>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="col-md-4">
-                <div class="card admin-card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
-                    <div class="stat-chip bg-danger-subtle text-danger"><i class="bi bi-calendar2-check"></i></div>
-                    <div><p class="text-muted fw-semibold mb-1 small">Lịch chuyến đang mở</p>
-                        <h3 class="fs-2 fw-bold text-dark mb-2" id="statTrips">0 chuyến</h3>
-                        <a href="trips.html" class="btn btn-sm btn-outline-danger fw-semibold">Quản lý Chuyến ➔</a></div>
-                </div></div>
+                <div class="card admin-card kpi-card kpi-coral h-100">
+                    <div class="card-body p-4 d-flex gap-3 align-items-start">
+                        <div class="stat-chip bg-warning-subtle text-warning-emphasis"><i class="bi bi-calendar2-check"></i></div>
+                        <div>
+                            <p class="text-muted fw-semibold mb-1 small">Lịch chuyến đang mở</p>
+                            <h3 class="fs-3 fw-bold text-dark mb-2 tabular-nums" id="statTrips">0 chuyến</h3>
+                            <a href="trips.html" class="btn btn-sm btn-outline-primary fw-semibold">Quản lý Chuyến <i class="bi bi-arrow-right ms-1"></i></a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Bàn làm việc nhân viên -->
     <div id="employeePanel" class="mb-5 d-none">
-        <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                <div>
-                    <h2 class="fs-4 fw-bold mb-1"><i class="bi bi-person-badge text-warning me-2"></i>Bàn Làm Việc Nhân Viên Điều Hành</h2>
-                    <p class="text-muted mb-0">Theo dõi lịch xuất bến, bán vé trực tiếp tại quầy và soát vé check-in hành khách.</p>
+        <div class="card">
+            <div class="card-body p-4 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-person-workspace"></i></div>
+                    <div>
+                        <h2 class="fs-5 fw-bold mb-1">Bàn Làm Việc Nhân Viên Điều Hành</h2>
+                        <p class="text-muted small mb-0">Theo dõi lịch xuất bến, bán vé trực tiếp tại quầy POS và quét QR check-in hành khách.</p>
+                    </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="employee-trips.html" class="btn btn-primary fw-bold"><i class="bi bi-calendar-week me-1"></i>Chuyến phụ trách</a>
-                    <a href="employee-pos.html" class="btn btn-success fw-bold"><i class="bi bi-shop me-1"></i>Bán vé tại quầy</a>
-                    <a href="employee-tickets.html" class="btn btn-warning fw-bold"><i class="bi bi-qr-code-scan me-1"></i>Soát vé khách</a>
+                    <a href="employee-trips.html" class="btn btn-outline-primary fw-semibold"><i class="bi bi-calendar-week me-1"></i>Chuyến phụ trách</a>
+                    <a href="employee-pos.html" class="btn btn-primary fw-semibold"><i class="bi bi-shop me-1"></i>Bán vé tại quầy</a>
+                    <a href="employee-tickets.html" class="btn btn-cta"><i class="bi bi-qr-code-scan me-1"></i>Soát vé QR</a>
                 </div>
             </div>
         </div>
@@ -203,68 +477,73 @@
 
     <!-- Danh sách chuyến -->
     <div id="danh-sach-chuyen" class="mb-5">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-ticket-perforated-fill text-primary me-2"></i><span id="outboundTitle">Các Chuyến Xe Đang Mở Bán</span></h2>
-            <span id="tripCountText" class="text-muted small fw-semibold"></span>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-ticket-perforated-fill text-primary me-2"></i><span id="outboundTitle">Các Chuyến Xe Đang Mở Bán</span></h2>
+            </div>
+            <span id="tripCountText" class="badge status-badge status-badge-info tabular-nums"></span>
         </div>
         <div id="tripsGrid" class="row g-4">
-            <div class="col-12 text-center py-5 text-muted"><div class="spinner-border text-primary"></div></div>
+            <div class="col-12 text-center py-5 text-muted"><div class="spinner-border text-primary" role="status"></div></div>
         </div>
         <div id="tripsPagination" class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-4"></div>
     </div>
 
     <!-- Tuyến đường phổ biến -->
     <div class="mb-4" id="popularSection">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-compass-fill text-success me-2"></i>Tuyến Đường Phổ Biến</h2>
-            <span class="text-muted small">Nhấn vào điểm đến để lọc nhanh chuyến xe</span>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-compass-fill text-primary me-2"></i>Tuyến Đường Phổ Biến</h2>
+            <span class="text-muted small"><i class="bi bi-hand-index-thumb me-1"></i>Chọn tuyến để lọc chuyến nhanh</span>
         </div>
         <div id="routesGrid" class="row g-3"></div>
     </div>
 
     <div id="chatWidget"></div>
-</div>
+</main>
 
 <footer class="site-footer py-5 mt-5">
     <div class="container">
-        <div class="row g-4 pb-4 border-bottom border-secondary-subtle" style="border-color: rgba(255,255,255,.1) !important;">
-            <div class="col-lg-3 col-md-6">
+        <div class="row g-4 pb-4 border-bottom">
+            <div class="col-lg-4 col-md-6">
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <i class="bi bi-bus-front-fill text-white fs-5"></i>
-                    <span class="fw-bold text-white fs-6">SGU BUS TICKET</span>
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white" style="width:34px;height:34px;">
+                        <i class="bi bi-bus-front-fill"></i>
+                    </span>
+                    <span class="fw-extrabold text-dark fs-6" style="font-weight:800;">SGU <span class="text-primary">BUS TICKET</span></span>
                 </div>
-                <p class="small mb-0">Hệ thống nền tảng kết nối &amp; đặt vé xe khách đường dài liên tỉnh hàng đầu. Trải nghiệm dịch vụ an toàn, chu đáo và chính xác tuyệt đối.</p>
+                <p class="small text-muted mb-0">Nền tảng đặt vé xe khách đường dài trực tuyến thế hệ mới. Trải nghiệm chọn ghế trực quan, thanh toán VNPay chuẩn mực và soát vé QR nhanh chóng.</p>
             </div>
             <div class="col-lg-3 col-md-6">
                 <h4>Tuyến trọng điểm</h4>
                 <ul>
-                    <li>Xe Sài Gòn đi Đà Lạt</li>
-                    <li>Xe Sài Gòn đi Nha Trang</li>
-                    <li>Xe Hà Nội đi Sapa</li>
-                    <li>Xe Đà Nẵng đi Huế</li>
+                    <li>TP. Hồ Chí Minh ➔ Đà Lạt</li>
+                    <li>TP. Hồ Chí Minh ➔ Nha Trang</li>
+                    <li>Hà Nội ➔ Sapa</li>
+                    <li>Đà Nẵng ➔ Huế</li>
                 </ul>
             </div>
-            <div class="col-lg-3 col-md-6">
-                <h4>Hỗ trợ &amp; điều khoản</h4>
+            <div class="col-lg-2 col-md-6">
+                <h4>Hỗ trợ khách hàng</h4>
                 <ul>
-                    <li>Hướng dẫn đặt vé trực tuyến</li>
-                    <li>Chính sách hủy &amp; hoàn tiền</li>
-                    <li>Quy định hành lý &amp; an toàn</li>
-                    <li>Hỗ trợ khách hàng 24/7</li>
+                    <li>Hướng dẫn đặt vé</li>
+                    <li>Chính sách hoàn hủy</li>
+                    <li>Quy định hành lý</li>
+                    <li>Câu hỏi thường gặp</li>
                 </ul>
             </div>
             <div class="col-lg-3 col-md-6">
                 <h4>Tổng đài hỗ trợ 24/7</h4>
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <i class="bi bi-telephone-fill text-white"></i>
-                    <span class="fw-bold text-white fs-5">1900 6868</span>
+                    <i class="bi bi-telephone-fill text-primary"></i>
+                    <span class="fw-bold text-primary fs-5 tabular-nums">1900 6868</span>
                 </div>
-                <p class="small mb-1">Email: hotro@sgubus.vn</p>
-                <p class="small mb-0">Văn phòng: 273 An Dương Vương, Q.5, TP.HCM</p>
+                <p class="small text-muted mb-1"><i class="bi bi-envelope me-1"></i>hotro@sgubus.vn</p>
+                <p class="small text-muted mb-0"><i class="bi bi-geo-alt me-1"></i>273 An Dương Vương, Q.5, TP.HCM</p>
             </div>
         </div>
-        <div class="text-center small pt-4 mb-0">
-            <span class="text-white fw-bold">SGU BUS TICKET</span> — Hệ thống đặt vé xe đường dài trực tuyến &copy; 2026. All rights reserved.
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small pt-4 text-muted">
+            <div><strong class="text-dark">SGU BUS TICKET</strong> &copy; 2026. All rights reserved.</div>
+            <div>Thanh toán bảo mật bởi <strong class="text-primary">VNPay</strong></div>
         </div>
     </div>
 </footer>

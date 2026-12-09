@@ -15,29 +15,29 @@
 <div class="container my-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
-            <div class="stat-chip bg-danger-subtle text-danger"><i class="bi bi-calendar2-check"></i></div>
+            <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-calendar2-check"></i></div>
             <div>
                 <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Chuyến Xe</h1>
-                <p class="text-muted small mb-0">Lịch chạy, xe phụ trách và giá vé của từng chuyến</p>
+                <p class="text-muted small mb-0">Điều phối lịch chạy, phương tiện phụ trách và đơn giá từng chuyến</p>
             </div>
         </div>
-        <a href="trip-form.html" class="btn btn-danger fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>Thêm chuyến xe mới</a>
+        <a href="trip-form.html" class="btn btn-primary fw-bold"><i class="bi bi-plus-lg me-1"></i>Thêm chuyến xe mới</a>
     </div>
 
     <div id="flash"></div>
 
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
-            <span class="fw-bold text-dark"><i class="bi bi-list-ul me-2 text-danger"></i>Danh sách chuyến xe</span>
-            <span class="badge bg-danger-subtle text-danger border" id="countBadge">0 chuyến</span>
+    <div class="card overflow-hidden">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="bi bi-list-ul me-2 text-primary"></i>Danh sách chuyến xe</span>
+            <span class="badge status-badge status-badge-info tabular-nums" id="countBadge">0 chuyến</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light text-muted text-uppercase small">
-                    <tr><th class="ps-4">ID</th><th>Tuyến đường</th><th>Xe phụ trách</th><th>Khởi hành</th><th>Đến nơi</th><th>Giá vé</th><th class="text-end pe-4">Thao tác</th></tr>
+                    <thead>
+                    <tr><th class="ps-4">ID</th><th>Tuyến đường</th><th>Xe phụ trách</th><th>Khởi hành</th><th>Đến dự kiến</th><th>Giá vé</th><th class="text-end pe-4">Thao tác</th></tr>
                     </thead>
-                    <tbody id="tripsBody"><tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-danger"></div></td></tr></tbody>
+                    <tbody id="tripsBody"><tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -65,15 +65,15 @@
             $('countBadge').textContent = `${trips.length} chuyến`;
             $('tripsBody').innerHTML = trips.length ? trips.map((t) => `
                 <tr>
-                    <td class="ps-4"><span class="badge bg-secondary">#${t.id}</span></td>
-                    <td class="fw-bold text-primary">${t.route ? `${escapeHtml(t.route.departure)} ➔ ${escapeHtml(t.route.destination)}` : '<span class="text-muted">N/A</span>'}</td>
-                    <td>${t.bus ? `<span class="badge bg-light text-dark border"><i class="bi bi-bus-front me-1 text-info"></i>${escapeHtml(t.bus.busName)} (${escapeHtml(t.bus.licensePlate)})</span>` : '<span class="text-muted">Chưa phân công</span>'}</td>
-                    <td class="small">${formatDateTime(t.departureTime)}</td>
-                    <td class="small">${formatDateTime(t.arrivalTime)}</td>
-                    <td class="fw-bold text-success">${formatMoney(t.price)}</td>
+                    <td class="ps-4"><span class="badge status-badge status-badge-neutral tabular-nums">#${t.id}</span></td>
+                    <td class="fw-bold text-dark">${t.route ? `${escapeHtml(t.route.departure)} ➔ ${escapeHtml(t.route.destination)}` : '<span class="text-muted">N/A</span>'}</td>
+                    <td>${t.bus ? `<div class="small fw-semibold text-dark">${escapeHtml(t.bus.busName)}</div><span class="plate-pill mt-1">${escapeHtml(t.bus.licensePlate)}</span>` : '<span class="text-muted">Chưa phân công</span>'}</td>
+                    <td class="small tabular-nums">${formatDateTime(t.departureTime)}</td>
+                    <td class="small tabular-nums">${formatDateTime(t.arrivalTime)}</td>
+                    <td class="fw-bold text-primary tabular-nums">${formatMoney(t.price)}</td>
                     <td class="text-end pe-4">
-                        <a href="trip-form.html?id=${t.id}" class="btn btn-sm btn-outline-warning me-1"><i class="bi bi-pencil-square me-1"></i>Sửa</a>
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-delete="${t.id}"><i class="bi bi-trash-fill me-1"></i>Xóa</button>
+                        <a href="trip-form.html?id=${t.id}" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil-square me-1"></i>Sửa</a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-delete="${t.id}"><i class="bi bi-trash me-1"></i>Xóa</button>
                     </td>
                 </tr>`).join('') : `<tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-calendar2-x fs-1 d-block mb-2 opacity-25"></i>Chưa có thông tin chuyến xe nào.</td></tr>`;
         } catch (error) {

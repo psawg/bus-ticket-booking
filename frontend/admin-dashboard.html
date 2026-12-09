@@ -15,125 +15,159 @@
 
 <div class="container my-4">
     <div id="flash"></div>
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-        <div>
-            <h1 class="fs-3 fw-bold text-dark mb-1"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Báo Cáo Thống Kê & Doanh Thu Thực</h1>
-            <p class="text-muted small mb-0">Doanh thu thực = Tổng tiền vé đã thanh toán − Tổng số tiền hoàn trả</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-bar-chart-line-fill"></i></div>
+            <div>
+                <h1 class="fs-3 fw-bold text-dark mb-0">Báo Cáo Thống Kê &amp; Doanh Thu Thực</h1>
+                <p class="text-muted small mb-0">Doanh thu thực = Tổng tiền vé đã thanh toán − Tổng số tiền hoàn trả</p>
+            </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="refunds.html" class="btn btn-warning fw-semibold"><i class="bi bi-cash-coin me-1"></i>Duyệt hoàn tiền</a>
+            <a href="refunds.html" class="btn btn-cta"><i class="bi bi-cash-coin me-1"></i>Duyệt hoàn tiền</a>
             <a href="admin-users.html" class="btn btn-outline-primary fw-semibold"><i class="bi bi-people me-1"></i>Quản lý Tài khoản</a>
-            <a href="admin-tickets.html" class="btn btn-outline-dark fw-semibold"><i class="bi bi-ticket-detailed me-1"></i>Quản lý Vé</a>
+            <a href="admin-tickets.html" class="btn btn-outline-secondary fw-semibold"><i class="bi bi-ticket-detailed me-1"></i>Quản lý Vé</a>
         </div>
     </div>
 
+    <!-- 4 Thẻ KPI chính kiểu SaaS -->
     <div class="row g-3 mb-3">
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
-                <div class="stat-chip bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></div>
-                <div>
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Doanh Thu Thực</div>
-                    <div class="fs-3 fw-bold text-success mb-1" id="kpiRevenue">—</div>
-                    <div class="small text-muted" id="kpiRevenueFormula">Đang tải...</div>
+            <div class="card kpi-card kpi-emerald h-100">
+                <div class="card-body p-4 d-flex gap-3 align-items-start">
+                    <div class="stat-chip bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></div>
+                    <div class="min-w-0">
+                        <div class="text-muted small fw-bold text-uppercase mb-1" style="font-size:0.72rem;letter-spacing:0.04em;">Doanh Thu Thực</div>
+                        <div class="fs-4 fw-extrabold text-dark mb-1 tabular-nums" style="font-weight:800;" id="kpiRevenue">—</div>
+                        <div class="small text-muted tabular-nums" id="kpiRevenueFormula">Đang tải...</div>
+                    </div>
                 </div>
-            </div></div>
+            </div>
         </div>
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
-                <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-ticket-perforated"></i></div>
-                <div>
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Tình Trạng Vé</div>
-                    <div class="fs-3 fw-bold text-dark mb-1" id="kpiValid2">—</div>
-                    <div class="small text-muted" id="kpiTicketBreakdown"></div>
+            <div class="card kpi-card h-100">
+                <div class="card-body p-4 d-flex gap-3 align-items-start">
+                    <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-ticket-perforated"></i></div>
+                    <div class="min-w-0">
+                        <div class="text-muted small fw-bold text-uppercase mb-1" style="font-size:0.72rem;letter-spacing:0.04em;">Tình Trạng Vé</div>
+                        <div class="fs-4 fw-extrabold text-dark mb-1 tabular-nums" style="font-weight:800;" id="kpiValid2">—</div>
+                        <div class="small text-muted tabular-nums" id="kpiTicketBreakdown"></div>
+                    </div>
                 </div>
-            </div></div>
+            </div>
         </div>
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
-                <div class="stat-chip bg-warning-subtle text-warning-emphasis"><i class="bi bi-bus-front"></i></div>
-                <div>
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Hạ Tầng Khai Thác</div>
-                    <div class="fs-3 fw-bold text-dark mb-1" id="kpiTrips">—</div>
-                    <div class="small text-muted" id="kpiInfra"></div>
+            <div class="card kpi-card kpi-amber h-100">
+                <div class="card-body p-4 d-flex gap-3 align-items-start">
+                    <div class="stat-chip bg-warning-subtle text-warning-emphasis"><i class="bi bi-bus-front"></i></div>
+                    <div class="min-w-0">
+                        <div class="text-muted small fw-bold text-uppercase mb-1" style="font-size:0.72rem;letter-spacing:0.04em;">Hạ Tầng Khai Thác</div>
+                        <div class="fs-4 fw-extrabold text-dark mb-1 tabular-nums" style="font-weight:800;" id="kpiTrips">—</div>
+                        <div class="small text-muted tabular-nums" id="kpiInfra"></div>
+                    </div>
                 </div>
-            </div></div>
+            </div>
         </div>
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4 d-flex gap-3 align-items-start">
-                <div class="stat-chip bg-info-subtle text-info-emphasis"><i class="bi bi-people"></i></div>
-                <div>
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Người Dùng Hệ Thống</div>
-                    <div class="fs-3 fw-bold text-dark mb-1" id="kpiUsers">—</div>
-                    <div class="small text-muted" id="kpiUserBreakdown"></div>
+            <div class="card kpi-card kpi-coral h-100">
+                <div class="card-body p-4 d-flex gap-3 align-items-start">
+                    <div class="stat-chip bg-info-subtle text-primary"><i class="bi bi-people"></i></div>
+                    <div class="min-w-0">
+                        <div class="text-muted small fw-bold text-uppercase mb-1" style="font-size:0.72rem;letter-spacing:0.04em;">Người Dùng Hệ Thống</div>
+                        <div class="fs-4 fw-extrabold text-dark mb-1 tabular-nums" style="font-weight:800;" id="kpiUsers">—</div>
+                        <div class="small text-muted tabular-nums" id="kpiUserBreakdown"></div>
+                    </div>
                 </div>
-            </div></div>
+            </div>
         </div>
     </div>
 
     <!-- Hàng chỉ số đối soát tài chính -->
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
-                <div class="small text-muted fw-semibold">Tổng tiền vé đã thanh toán</div>
-                <div class="fs-5 fw-bold text-dark" id="kpiGrossPaid">—</div>
+            <div class="card h-100"><div class="card-body p-3">
+                <div class="small text-muted fw-semibold mb-1">Tổng tiền vé đã thanh toán</div>
+                <div class="fs-5 fw-bold text-dark tabular-nums" id="kpiGrossPaid">—</div>
             </div></div>
         </div>
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
-                <div class="small text-muted fw-semibold">Tổng số tiền hoàn trả</div>
-                <div class="fs-5 fw-bold text-danger" id="kpiTotalRefund">—</div>
+            <div class="card h-100"><div class="card-body p-3">
+                <div class="small text-muted fw-semibold mb-1">Tổng số tiền hoàn trả</div>
+                <div class="fs-5 fw-bold text-danger tabular-nums" id="kpiTotalRefund">—</div>
             </div></div>
         </div>
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3 d-flex justify-content-between align-items-center">
+            <div class="card h-100"><div class="card-body p-3 d-flex justify-content-between align-items-center gap-2">
                 <div>
-                    <div class="small text-muted fw-semibold">Đang chờ hoàn (<span id="kpiPendingRefundCount">0</span> vé)</div>
-                    <div class="fs-5 fw-bold text-warning-emphasis" id="kpiPendingRefund">—</div>
+                    <div class="small text-muted fw-semibold mb-1">Đang chờ hoàn (<span class="tabular-nums" id="kpiPendingRefundCount">0</span> vé)</div>
+                    <div class="fs-5 fw-bold tabular-nums" style="color: var(--status-warning-fg);" id="kpiPendingRefund">—</div>
                 </div>
                 <a href="refunds.html" class="btn btn-sm btn-outline-warning fw-semibold">Duyệt</a>
             </div></div>
         </div>
         <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
-                <div class="small text-muted fw-semibold">Đã hoàn trả</div>
-                <div class="fs-5 fw-bold text-primary" id="kpiCompletedRefund">—</div>
+            <div class="card h-100"><div class="card-body p-3">
+                <div class="small text-muted fw-semibold mb-1">Đã hoàn trả thành công</div>
+                <div class="fs-5 fw-bold text-primary tabular-nums" id="kpiCompletedRefund">—</div>
             </div></div>
         </div>
     </div>
 
+    <!-- Biểu đồ doanh thu -->
     <div class="row g-4 mb-4">
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-primary mb-0"><i class="bi bi-graph-up me-2"></i>Doanh Thu Thực 14 Ngày Gần Nhất</h2></div>
-                <div class="card-body p-3"><canvas id="dailyRevenueChart" height="110"></canvas></div>
+            <div class="card h-100">
+                <div class="card-header py-3 d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-primary-subtle text-primary" style="width:34px;height:34px;border-radius:9px;font-size:0.95rem;">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </span>
+                    <h2 class="fs-6 fw-bold text-dark mb-0">Doanh Thu Thực 14 Ngày Gần Nhất</h2>
+                </div>
+                <div class="card-body p-3 p-md-4"><canvas id="dailyRevenueChart" height="115"></canvas></div>
             </div>
         </div>
         <div class="col-lg-5">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-success mb-0"><i class="bi bi-bar-chart-fill me-2"></i>Doanh Thu Thực 12 Tháng Gần Nhất</h2></div>
-                <div class="card-body p-3"><canvas id="monthlyRevenueChart" height="110"></canvas></div>
+            <div class="card h-100">
+                <div class="card-header py-3 d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-success-subtle text-success" style="width:34px;height:34px;border-radius:9px;font-size:0.95rem;">
+                        <i class="bi bi-bar-chart-fill"></i>
+                    </span>
+                    <h2 class="fs-6 fw-bold text-dark mb-0">Doanh Thu Thực 12 Tháng Gần Nhất</h2>
+                </div>
+                <div class="card-body p-3 p-md-4"><canvas id="monthlyRevenueChart" height="115"></canvas></div>
             </div>
         </div>
     </div>
 
+    <!-- Bảng thống kê chi tiết -->
     <div class="row g-4">
         <div class="col-lg-5">
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
-                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-success mb-0"><i class="bi bi-signpost-split me-2"></i>Doanh Thu Thực Theo Tuyến Đường</h2></div>
+            <div class="card overflow-hidden h-100">
+                <div class="card-header py-3 d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-success-subtle text-success" style="width:34px;height:34px;border-radius:9px;font-size:0.95rem;">
+                        <i class="bi bi-signpost-split"></i>
+                    </span>
+                    <h2 class="fs-6 fw-bold text-dark mb-0">Doanh Thu Thực Theo Tuyến Đường</h2>
+                </div>
                 <div class="card-body p-0"><div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light"><tr><th class="ps-3">Tuyến đường</th><th class="text-center">Vé bán</th><th class="text-end pe-3">Doanh thu thực</th></tr></thead>
+                        <thead><tr><th class="ps-4">Tuyến đường</th><th class="text-center">Vé bán</th><th class="text-end pe-4">Doanh thu thực</th></tr></thead>
                         <tbody id="routeStatsBody"></tbody>
                     </table>
                 </div></div>
             </div>
         </div>
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
-                <div class="card-header bg-white py-3 border-0"><h2 class="fs-5 fw-bold text-primary mb-0"><i class="bi bi-speedometer2 me-2"></i>Hiệu Suất Lấp Đầy & Doanh Thu Thực Chuyến Xe</h2></div>
+            <div class="card overflow-hidden h-100">
+                <div class="card-header py-3 d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-primary-subtle text-primary" style="width:34px;height:34px;border-radius:9px;font-size:0.95rem;">
+                        <i class="bi bi-speedometer2"></i>
+                    </span>
+                    <h2 class="fs-6 fw-bold text-dark mb-0">Hiệu Suất Lấp Đầy &amp; Doanh Thu Thực Chuyến Xe</h2>
+                </div>
                 <div class="card-body p-0"><div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light"><tr><th class="ps-3">Chuyến xe</th><th>Tỷ lệ đặt ghế</th><th class="text-end pe-3">Doanh thu thực</th></tr></thead>
+                        <thead><tr><th class="ps-4">Chuyến xe</th><th>Tỷ lệ đặt ghế</th><th class="text-end pe-4">Doanh thu thực</th></tr></thead>
                         <tbody id="tripStatsBody"></tbody>
                     </table>
                 </div></div>
@@ -156,18 +190,97 @@
     const flashBox = $('flash');
     renderFlash(flashBox);
 
-    const yAxis = { y: { beginAtZero: true, ticks: { callback: (v) => Number(v).toLocaleString('vi-VN') } } };
+    // Cấu hình màu chữ trục, legend & đường lưới chuẩn Light Mode SaaS (#334155 / #E2E8F0)
+    if (typeof Chart !== 'undefined') {
+        Chart.defaults.color = '#334155';
+        Chart.defaults.borderColor = '#e2e8f0';
+        Chart.defaults.font.family = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    }
+
+    const lightChartOptions = {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top',
+                align: 'end',
+                labels: {
+                    color: '#334155',
+                    usePointStyle: true,
+                    pointStyle: 'circle',
+                    boxWidth: 8,
+                    font: { size: 12, weight: '600' },
+                },
+            },
+            tooltip: {
+                backgroundColor: '#ffffff',
+                titleColor: '#0f172a',
+                bodyColor: '#334155',
+                borderColor: '#e2e8f0',
+                borderWidth: 1,
+                padding: 10,
+                cornerRadius: 10,
+                callbacks: {
+                    label: (ctx) => `${ctx.dataset.label}: ${Number(ctx.parsed.y ?? 0).toLocaleString('en-US')} đ`,
+                },
+            },
+        },
+        scales: {
+            x: {
+                ticks: { color: '#334155', font: { size: 11, weight: '500' } },
+                grid: { color: '#f1f5f9', drawTicks: false },
+                border: { color: '#e2e8f0' },
+            },
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    color: '#334155',
+                    font: { size: 11, weight: '500' },
+                    callback: (v) => Number(v).toLocaleString('vi-VN'),
+                },
+                grid: { color: '#e2e8f0' },
+                border: { color: '#e2e8f0', dash: [4, 4] },
+            },
+        },
+    };
 
     function drawCharts(daily, monthly) {
         new Chart($('dailyRevenueChart'), {
             type: 'line',
-            data: { labels: daily.map((p) => p.label), datasets: [{ label: 'Doanh thu thực (đ)', data: daily.map((p) => p.value), borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.15)', tension: 0.3, fill: true, pointRadius: 3 }] },
-            options: { plugins: { legend: { display: false } }, scales: yAxis },
+            data: {
+                labels: daily.map((p) => p.label),
+                datasets: [{
+                    label: 'Doanh thu thực',
+                    data: daily.map((p) => p.value),
+                    borderColor: '#1d4ed8',
+                    backgroundColor: 'rgba(29, 78, 216, 0.10)',
+                    borderWidth: 2.5,
+                    tension: 0.32,
+                    fill: true,
+                    pointRadius: 3.5,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#1d4ed8',
+                    pointBorderWidth: 2,
+                }],
+            },
+            options: lightChartOptions,
         });
         new Chart($('monthlyRevenueChart'), {
             type: 'bar',
-            data: { labels: monthly.map((p) => p.label), datasets: [{ label: 'Doanh thu thực (đ)', data: monthly.map((p) => p.value), backgroundColor: '#198754' }] },
-            options: { plugins: { legend: { display: false } }, scales: yAxis },
+            data: {
+                labels: monthly.map((p) => p.label),
+                datasets: [{
+                    label: 'Doanh thu tháng',
+                    data: monthly.map((p) => p.value),
+                    backgroundColor: '#2563eb',
+                    hoverBackgroundColor: '#1d4ed8',
+                    borderRadius: 6,
+                    maxBarThickness: 28,
+                }],
+            },
+            options: lightChartOptions,
         });
     }
 
@@ -182,7 +295,7 @@
                 dailyRevenue { label value } monthlyRevenue { label value }
             } }`);
             $('kpiRevenue').textContent = formatMoney(d.totalRevenue);
-            $('kpiRevenueFormula').innerHTML = `Thu: <strong>${formatMoney(d.grossPaidRevenue)}</strong> − Hoàn: <strong class="text-danger">${formatMoney(d.totalRefundAmount)}</strong>`;
+            $('kpiRevenueFormula').innerHTML = `Thu: <strong class="text-dark">${formatMoney(d.grossPaidRevenue)}</strong> − Hoàn: <strong class="text-danger">${formatMoney(d.totalRefundAmount)}</strong>`;
             $('kpiGrossPaid').textContent = formatMoney(d.grossPaidRevenue);
             $('kpiTotalRefund').textContent = formatMoney(d.totalRefundAmount);
             $('kpiPendingRefund').textContent = formatMoney(d.pendingRefundAmount);
@@ -190,30 +303,30 @@
             $('kpiCompletedRefund').textContent = formatMoney(d.completedRefundAmount);
 
             $('kpiValid2').textContent = `${d.validTicketCount} vé`;
-            $('kpiTicketBreakdown').innerHTML = `<span class="text-success fw-semibold">${d.checkedInCount} đã đi</span> • <span class="text-warning-emphasis fw-semibold">${d.bookedCount} chờ</span> • <span class="text-secondary">${d.cancelledCount} hủy</span>`;
+            $('kpiTicketBreakdown').innerHTML = `<span class="text-success fw-semibold">${d.checkedInCount} đã đi</span> · <span class="fw-semibold" style="color:var(--status-warning-fg);">${d.bookedCount} chờ</span> · <span class="text-muted">${d.cancelledCount} hủy</span>`;
             $('kpiTrips').textContent = `${d.totalTrips} chuyến`;
-            $('kpiInfra').innerHTML = `<strong>${d.totalBuses}</strong> xe khách • <strong>${d.totalRoutes}</strong> tuyến đường`;
+            $('kpiInfra').innerHTML = `<strong class="text-dark">${d.totalBuses}</strong> xe khách · <strong class="text-dark">${d.totalRoutes}</strong> tuyến đường`;
             $('kpiUsers').textContent = `${d.customerCount + d.employeeCount + 1} tài khoản`;
-            $('kpiUserBreakdown').innerHTML = `<strong>${d.customerCount}</strong> khách hàng • <strong>${d.employeeCount}</strong> nhân viên`;
+            $('kpiUserBreakdown').innerHTML = `<strong class="text-dark">${d.customerCount}</strong> khách hàng · <strong class="text-dark">${d.employeeCount}</strong> nhân viên`;
 
             $('routeStatsBody').innerHTML = d.routeStats.length ? d.routeStats.map((rs) => `
                 <tr>
-                    <td class="ps-3"><div class="fw-bold text-dark">${escapeHtml(rs.routeName)}</div><div class="small text-muted">${rs.distance ?? 0} km</div></td>
-                    <td class="text-center"><span class="badge bg-primary-subtle text-primary border">${rs.ticketsSold} vé</span></td>
-                    <td class="text-end pe-3 fw-bold text-success">${formatMoney(rs.revenue)}</td>
+                    <td class="ps-4"><div class="fw-bold text-dark">${escapeHtml(rs.routeName)}</div><div class="small text-muted tabular-nums">${rs.distance ?? 0} km</div></td>
+                    <td class="text-center"><span class="badge status-badge status-badge-info tabular-nums">${rs.ticketsSold} vé</span></td>
+                    <td class="text-end pe-4 fw-bold text-success tabular-nums">${formatMoney(rs.revenue)}</td>
                 </tr>`).join('') : '<tr><td colspan="3" class="text-center py-4 text-muted">Chưa có dữ liệu.</td></tr>';
 
             $('tripStatsBody').innerHTML = d.tripStats.length ? d.tripStats.map((ts) => `
                 <tr>
-                    <td class="ps-3">
+                    <td class="ps-4">
                         <div class="fw-bold text-dark">${ts.trip.route ? `${escapeHtml(ts.trip.route.departure)} ➔ ${escapeHtml(ts.trip.route.destination)}` : ''}</div>
-                        <div class="small text-muted">${formatDateTime(ts.trip.departureTime)}</div>
+                        <div class="small text-muted tabular-nums">${formatDateTime(ts.trip.departureTime)}</div>
                     </td>
                     <td style="min-width: 170px;">
-                        <div class="d-flex justify-content-between small mb-1"><span>${ts.sold}/${ts.capacity} ghế</span><strong>${ts.fillRate}%</strong></div>
-                        <div class="progress" style="height: 8px;"><div class="progress-bar bg-primary" role="progressbar" style="width: ${ts.fillRate}%"></div></div>
+                        <div class="d-flex justify-content-between small mb-1 tabular-nums"><span>${ts.sold}/${ts.capacity} ghế</span><strong class="text-dark">${ts.fillRate}%</strong></div>
+                        <div class="progress" style="height: 7px; background-color: var(--ink-200);"><div class="progress-bar bg-primary" role="progressbar" style="width: ${ts.fillRate}%"></div></div>
                     </td>
-                    <td class="text-end pe-3 fw-bold text-danger">${formatMoney(ts.revenue)}</td>
+                    <td class="text-end pe-4 fw-bold text-primary tabular-nums">${formatMoney(ts.revenue)}</td>
                 </tr>`).join('') : '<tr><td colspan="3" class="text-center py-4 text-muted">Chưa có dữ liệu.</td></tr>';
 
             drawCharts(d.dailyRevenue, d.monthlyRevenue);

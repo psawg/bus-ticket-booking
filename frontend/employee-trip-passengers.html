@@ -13,34 +13,45 @@
 <div id="navbar"></div>
 
 <div class="container my-4">
-    <div class="mb-3"><a href="employee-trips.html" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại danh sách chuyến</a></div>
+    <div class="mb-3">
+        <a href="employee-trips.html" class="btn btn-outline-secondary btn-sm fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại danh sách chuyến</a>
+    </div>
     <div id="flash"></div>
 
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card mb-4">
         <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
-                <span class="badge bg-primary mb-2" id="tripBadge"></span>
-                <h1 class="fs-4 fw-bold mb-1" id="tripRoute"></h1>
-                <p class="text-muted small mb-0" id="tripInfo"></p>
+                <span class="badge status-badge status-badge-info mb-2 tabular-nums" id="tripBadge"></span>
+                <h1 class="fs-4 fw-bold text-dark mb-1" id="tripRoute"></h1>
+                <p class="text-muted small mb-0 tabular-nums" id="tripInfo"></p>
             </div>
             <div class="d-flex gap-3 text-center">
-                <div class="bg-warning-subtle border border-warning rounded-3 px-3 py-2"><div class="small text-muted">Chờ lên xe</div><div class="fs-5 fw-bold text-warning-emphasis" id="bookedCount">0</div></div>
-                <div class="bg-success-subtle border border-success rounded-3 px-3 py-2"><div class="small text-muted">Đã lên xe</div><div class="fs-5 fw-bold text-success" id="checkedInCount">0</div></div>
+                <div class="px-4 py-2 rounded-3" style="background: var(--status-warning-bg); border: 1px solid var(--status-warning-border);">
+                    <div class="small fw-semibold" style="color: var(--status-warning-fg);">Chờ lên xe</div>
+                    <div class="fs-4 fw-bold tabular-nums" style="color: var(--status-warning-fg);" id="bookedCount">0</div>
+                </div>
+                <div class="px-4 py-2 rounded-3" style="background: var(--status-success-bg); border: 1px solid var(--status-success-border);">
+                    <div class="small fw-semibold" style="color: var(--status-success-fg);">Đã lên xe</div>
+                    <div class="fs-4 fw-bold tabular-nums" style="color: var(--status-success-fg);" id="checkedInCount">0</div>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="card-header bg-white py-3 border-0">
-            <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Danh Sách Hành Khách Trên Chuyến</h2>
+    <div class="card overflow-hidden">
+        <div class="card-header py-3 d-flex align-items-center gap-2">
+            <span class="stat-chip bg-primary-subtle text-primary" style="width:36px;height:36px;border-radius:10px;font-size:1rem;">
+                <i class="bi bi-person-lines-fill"></i>
+            </span>
+            <h2 class="fs-5 fw-bold text-dark mb-0">Danh Sách Hành Khách Trên Chuyến</h2>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+                    <thead>
                     <tr><th class="ps-4">Ghế</th><th>Mã vé</th><th>Họ tên hành khách</th><th>Số điện thoại</th><th>Trạng thái</th><th class="text-end pe-4">Xác nhận</th></tr>
                     </thead>
-                    <tbody id="passengersBody"><tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                    <tbody id="passengersBody"><tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -64,10 +75,10 @@
 
     function actionCell(tk) {
         if (tk.status === 'BOOKED') {
-            return `<button type="button" class="btn btn-sm btn-success fw-bold" data-checkin="${tk.id}"><i class="bi bi-check2-square me-1"></i>Xác nhận lên xe</button>`;
+            return `<button type="button" class="btn btn-sm btn-success fw-semibold" data-checkin="${tk.id}"><i class="bi bi-check2-square me-1"></i>Xác nhận lên xe</button>`;
         }
-        if (tk.status === 'CHECKED_IN') return `<span class="text-muted small">Bởi: ${escapeHtml(tk.checkedInBy)}</span>`;
-        return '';
+        if (tk.status === 'CHECKED_IN') return `<span class="text-muted small"><i class="bi bi-person-check text-success me-1"></i>Bởi: ${escapeHtml(tk.checkedInBy)}</span>`;
+        return '<span class="text-muted small">—</span>';
     }
 
     async function load() {
@@ -80,16 +91,16 @@
             if (!trip) { window.location.href = 'employee-trips.html'; return; }
             $('tripBadge').textContent = `Chuyến #${trip.id}`;
             $('tripRoute').textContent = trip.route ? `${trip.route.departure} ➔ ${trip.route.destination}` : '';
-            $('tripInfo').innerHTML = `${trip.bus ? `${escapeHtml(trip.bus.busName)} (${escapeHtml(trip.bus.licensePlate)}) | ` : ''}Khởi hành: <strong>${formatDateTime(trip.departureTime)}</strong>`;
+            $('tripInfo').innerHTML = `${trip.bus ? `${escapeHtml(trip.bus.busName)} (${escapeHtml(trip.bus.licensePlate)}) · ` : ''}Khởi hành: <strong class="text-dark">${formatDateTime(trip.departureTime)}</strong>`;
             const tickets = trip.tickets ?? [];
             $('bookedCount').textContent = tickets.filter((t) => t.status === 'BOOKED').length;
             $('checkedInCount').textContent = tickets.filter((t) => t.status === 'CHECKED_IN').length;
             $('passengersBody').innerHTML = tickets.length ? tickets.map((tk) => `
                 <tr>
-                    <td class="ps-4"><span class="badge bg-dark fs-6">${escapeHtml(tk.seatNumber)}</span></td>
-                    <td class="font-monospace fw-bold text-primary">${escapeHtml(tk.ticketCode)}</td>
-                    <td class="fw-semibold">${escapeHtml(tk.passengerName)}</td>
-                    <td>${escapeHtml(tk.passengerPhone)}</td>
+                    <td class="ps-4"><span class="seat-pill">${escapeHtml(tk.seatNumber)}</span></td>
+                    <td class="font-monospace fw-bold text-primary tabular-nums">${escapeHtml(tk.ticketCode)}</td>
+                    <td class="fw-semibold text-dark">${escapeHtml(tk.passengerName)}</td>
+                    <td class="tabular-nums">${escapeHtml(tk.passengerPhone)}</td>
                     <td>${ticketStatusBadge(tk)}</td>
                     <td class="text-end pe-4">${actionCell(tk)}</td>
                 </tr>`).join('') : '<tr><td colspan="6" class="text-center py-4 text-muted">Chuyến xe này chưa có hành khách nào đặt vé.</td></tr>';

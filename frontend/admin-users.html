@@ -14,109 +14,117 @@
 
 <div class="container my-4">
     <div class="d-flex align-items-center gap-3 mb-4">
-        <div class="stat-chip bg-info-subtle text-info-emphasis"><i class="bi bi-people-fill"></i></div>
+        <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div>
         <div>
-            <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Người Dùng & Nhân Viên</h1>
-            <p class="text-muted small mb-0">Cấp tài khoản, phân quyền và quản lý trạng thái hoạt động</p>
+            <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Người Dùng &amp; Nhân Viên</h1>
+            <p class="text-muted small mb-0">Cấp tài khoản nội bộ, phân quyền vai trò và kiểm soát trạng thái hoạt động</p>
         </div>
     </div>
 
     <div id="flash"></div>
 
-    <div class="row g-4">
+    <div class="row g-4 align-items-start">
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="card-header bg-primary text-white py-3">
-                    <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-person-plus-fill me-2"></i>Cấp Tài Khoản Mới</h2>
+            <div class="card overflow-hidden">
+                <div class="card-header py-3 d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-primary-subtle text-primary" style="width:36px;height:36px;border-radius:10px;font-size:1rem;">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </span>
+                    <h2 class="fs-6 fw-bold text-dark mb-0">Cấp Tài Khoản Mới</h2>
                 </div>
                 <div class="card-body p-4">
                     <form id="createUserForm">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small" for="cRole">Vai trò hệ thống</label>
-                            <select id="cRole" class="form-select fw-bold border-primary">
+                            <label class="form-label small" for="cRole">Vai trò hệ thống</label>
+                            <select id="cRole" class="form-select fw-semibold">
                                 <option value="EMPLOYEE">EMPLOYEE (Nhân viên điều hành)</option>
                                 <option value="ADMIN">ADMIN (Quản trị viên)</option>
                                 <option value="CUSTOMER">CUSTOMER (Khách hàng)</option>
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small" for="cFullName">Họ và tên <span class="text-danger">*</span></label>
+                            <label class="form-label small" for="cFullName">Họ và tên <span class="text-danger">*</span></label>
                             <input type="text" id="cFullName" class="form-control" placeholder="Ví dụ: Lê Minh Nhân Viên" required>
                         </div>
-                        <div class="row">
-                            <div class="col-6 mb-3">
-                                <label class="form-label fw-semibold small" for="cUsername">Tên đăng nhập <span class="text-danger">*</span></label>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small" for="cUsername">Tên đăng nhập <span class="text-danger">*</span></label>
                                 <input type="text" id="cUsername" class="form-control" placeholder="nhanvien2" required>
                             </div>
-                            <div class="col-6 mb-3">
-                                <label class="form-label fw-semibold small" for="cPassword">Mật khẩu <span class="text-danger">*</span></label>
-                                <input type="password" id="cPassword" class="form-control" placeholder="123456" required>
+                            <div class="col-6">
+                                <label class="form-label small" for="cPassword">Mật khẩu <span class="text-danger">*</span></label>
+                                <input type="password" id="cPassword" class="form-control" placeholder="Tối thiểu 6 ký tự" required>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-6 mb-3">
-                                <label class="form-label fw-semibold small" for="cPhone">Số điện thoại</label>
-                                <input type="text" id="cPhone" class="form-control" placeholder="090xxxxxxx">
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small" for="cPhone">Số điện thoại</label>
+                                <input type="text" id="cPhone" class="form-control tabular-nums" placeholder="090xxxxxxx">
                             </div>
-                            <div class="col-6 mb-3">
-                                <label class="form-label fw-semibold small" for="cEmail">Email</label>
+                            <div class="col-6">
+                                <label class="form-label small" for="cEmail">Email</label>
                                 <input type="email" id="cEmail" class="form-control" placeholder="nv@sgu.edu.vn">
                             </div>
                         </div>
-                        <div id="staffFieldsSection" class="bg-warning-subtle border border-warning rounded-3 p-3 mb-3">
-                            <div class="fw-bold small text-dark mb-2"><i class="bi bi-briefcase me-1"></i>Hồ sơ Nhân sự nội bộ</div>
+                        <div id="staffFieldsSection" class="surface-subtle p-3 mb-3">
+                            <div class="fw-bold small text-primary mb-2"><i class="bi bi-briefcase me-1"></i>Hồ sơ Nhân sự nội bộ</div>
                             <div class="row g-2 mb-2">
                                 <div class="col-6"><label class="form-label small mb-1" for="cEmployeeCode">Mã nhân viên</label><input type="text" id="cEmployeeCode" class="form-control form-control-sm" placeholder="NV-002"></div>
-                                <div class="col-6"><label class="form-label small mb-1" for="cCccd">Số CCCD</label><input type="text" id="cCccd" class="form-control form-control-sm" placeholder="079200xxxxxx"></div>
+                                <div class="col-6"><label class="form-label small mb-1" for="cCccd">Số CCCD</label><input type="text" id="cCccd" class="form-control form-control-sm tabular-nums" placeholder="079200xxxxxx"></div>
                             </div>
                             <div class="mb-2"><label class="form-label small mb-1" for="cDepartment">Bộ phận công tác</label><input type="text" id="cDepartment" class="form-control form-control-sm" placeholder="Điều hành bến / Soát vé"></div>
                             <div><label class="form-label small mb-1" for="cWorkingStation">Bến xe / Chi nhánh trực thuộc</label><input type="text" id="cWorkingStation" class="form-control form-control-sm" placeholder="Bến xe Miền Đông"></div>
                         </div>
-                        <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm"><i class="bi bi-check-circle me-1"></i>Tạo Tài Khoản</button>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="bi bi-check-circle me-1"></i>Tạo Tài Khoản</button>
                     </form>
                 </div>
             </div>
         </div>
 
         <div class="col-lg-8">
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-0">
-                    <h2 class="fs-5 fw-bold text-dark mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Danh Sách Tài Khoản</h2>
-                    <div class="btn-group btn-group-sm" id="roleFilter">
-                        <button type="button" class="btn" data-role="ALL">Tất cả</button>
-                        <button type="button" class="btn" data-role="EMPLOYEE">Nhân viên</button>
-                        <button type="button" class="btn" data-role="CUSTOMER">Khách hàng</button>
-                        <button type="button" class="btn" data-role="ADMIN">Admin</button>
+            <div class="card overflow-hidden">
+                <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Danh Sách Tài Khoản Hệ Thống</h2>
+                    <div class="d-flex flex-wrap gap-1" id="roleFilter">
+                        <button type="button" class="btn btn-sm" data-role="ALL">Tất cả</button>
+                        <button type="button" class="btn btn-sm" data-role="EMPLOYEE">Nhân viên</button>
+                        <button type="button" class="btn btn-sm" data-role="CUSTOMER">Khách hàng</button>
+                        <button type="button" class="btn btn-sm" data-role="ADMIN">Admin</button>
                     </div>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                            <tr><th class="ps-3">Tài khoản</th><th>Hồ sơ chi tiết</th><th>Vai trò</th><th>Trạng thái</th><th class="text-end pe-3">Thao tác</th></tr>
+                            <thead>
+                            <tr><th class="ps-4">Tài khoản</th><th>Hồ sơ chi tiết</th><th>Vai trò</th><th>Trạng thái</th><th class="text-end pe-4">Thao tác</th></tr>
                             </thead>
-                            <tbody id="usersBody"><tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                            <tbody id="usersBody"><tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr></tbody>
                         </table>
                     </div>
-                    <div class="d-flex justify-content-center gap-2 py-3" id="pager"></div>
+                    <div class="d-flex flex-wrap justify-content-center gap-2 py-3 border-top" id="pager"></div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modal phân quyền & hồ sơ nhân sự (dùng chung) -->
-<div class="modal fade" id="editRoleModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content rounded-4 border-0 shadow">
+<!-- Modal phân quyền & hồ sơ nhân sự -->
+<div class="modal fade" id="editRoleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
             <form id="editRoleForm">
-                <div class="modal-header bg-primary text-white">
-                    <h2 class="fs-5 modal-title fw-bold">Phân Quyền & Hồ Sơ: <span id="eUsername"></span></h2>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <div class="modal-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="stat-chip bg-primary-subtle text-primary" style="width:36px;height:36px;border-radius:10px;font-size:1rem;">
+                            <i class="bi bi-person-gear"></i>
+                        </span>
+                        <h2 class="fs-5 modal-title">Phân Quyền &amp; Hồ Sơ: <span class="text-primary font-monospace" id="eUsername"></span></h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label fw-bold small" for="eRole">Vai trò hệ thống</label>
+                        <label class="form-label small" for="eRole">Vai trò hệ thống</label>
                         <select id="eRole" class="form-select fw-semibold">
                             <option value="CUSTOMER">CUSTOMER (Khách hàng)</option>
                             <option value="EMPLOYEE">EMPLOYEE (Nhân viên)</option>
@@ -127,13 +135,13 @@
                     <div class="fw-bold small text-primary mb-2">Thông tin nhân sự (Điền nếu là Nhân viên / Admin)</div>
                     <div class="row g-2 mb-2">
                         <div class="col-6"><label class="form-label small" for="eEmployeeCode">Mã nhân viên</label><input type="text" id="eEmployeeCode" class="form-control" placeholder="NV-002"></div>
-                        <div class="col-6"><label class="form-label small" for="eCccd">Số CCCD</label><input type="text" id="eCccd" class="form-control"></div>
+                        <div class="col-6"><label class="form-label small" for="eCccd">Số CCCD</label><input type="text" id="eCccd" class="form-control tabular-nums"></div>
                     </div>
                     <div class="mb-2"><label class="form-label small" for="eDepartment">Bộ phận công tác</label><input type="text" id="eDepartment" class="form-control" placeholder="Điều hành bến"></div>
                     <div><label class="form-label small" for="eWorkingStation">Bến xe / Chi nhánh trực thuộc</label><input type="text" id="eWorkingStation" class="form-control" placeholder="Bến xe Miền Đông"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
                     <button type="submit" class="btn btn-primary fw-bold">Lưu Phân Quyền</button>
                 </div>
             </form>
@@ -157,8 +165,11 @@
     const roleModal = new bootstrap.Modal($('editRoleModal'));
     const STAFF_FIELDS = ['employeeCode', 'cccd', 'department', 'workingStation'];
     const USER_FIELDS = 'id username fullName phone email role status address employeeCode cccd department workingStation';
-    const ROLE_ACTIVE = { ALL: 'btn-primary', EMPLOYEE: 'btn-warning fw-bold', CUSTOMER: 'btn-info fw-bold', ADMIN: 'btn-danger fw-bold' };
-    const ROLE_BADGE = { ADMIN: '<span class="badge bg-danger">ADMIN</span>', EMPLOYEE: '<span class="badge bg-warning text-dark">EMPLOYEE</span>', CUSTOMER: '<span class="badge bg-info text-dark">CUSTOMER</span>' };
+    const ROLE_BADGE = {
+        ADMIN: '<span class="badge status-badge status-badge-danger">ADMIN</span>',
+        EMPLOYEE: '<span class="badge status-badge status-badge-warning">EMPLOYEE</span>',
+        CUSTOMER: '<span class="badge status-badge status-badge-info">CUSTOMER</span>',
+    };
 
     const params = new URLSearchParams(location.search);
     let role = params.get('role') || 'ALL';
@@ -171,27 +182,27 @@
     function renderFilter() {
         for (const btn of $('roleFilter').querySelectorAll('button')) {
             const r = btn.dataset.role;
-            btn.className = `btn ${r === role ? ROLE_ACTIVE[r] : (r === 'ALL' ? 'btn-outline-primary' : 'btn-outline-secondary')}`;
+            btn.className = `btn btn-sm ${r === role ? 'btn-primary fw-bold' : 'btn-outline-secondary'}`;
         }
     }
 
     function userRow(u) {
         const locked = u.status === 'LOCKED';
-        const contact = [u.phone, u.email].filter(Boolean).map(escapeHtml).join(' • ');
+        const contact = [u.phone, u.email].filter(Boolean).map(escapeHtml).join(' · ');
         return `<tr>
-            <td class="ps-3">
+            <td class="ps-4">
                 <div class="fw-bold font-monospace text-primary">${escapeHtml(u.username)}</div>
-                ${u.employeeCode ? `<span class="badge bg-warning-subtle text-dark border">${escapeHtml(u.employeeCode)}</span>` : ''}
+                ${u.employeeCode ? `<span class="plate-pill mt-1">${escapeHtml(u.employeeCode)}</span>` : ''}
             </td>
             <td>
-                <div class="fw-semibold">${escapeHtml(u.fullName)}</div>
-                <div class="small text-muted">${contact}</div>
-                ${u.workingStation ? `<div class="small text-success"><i class="bi bi-geo-alt-fill me-1"></i>${escapeHtml(u.department ?? '')} - ${escapeHtml(u.workingStation)}</div>` : ''}
+                <div class="fw-semibold text-dark">${escapeHtml(u.fullName)}</div>
+                <div class="small text-muted tabular-nums">${contact}</div>
+                ${u.workingStation ? `<div class="small text-success fw-medium"><i class="bi bi-geo-alt-fill me-1"></i>${escapeHtml(u.department ?? '')} - ${escapeHtml(u.workingStation)}</div>` : ''}
                 ${u.role === 'CUSTOMER' && u.address ? `<div class="small text-muted"><i class="bi bi-house me-1"></i>${escapeHtml(u.address)}</div>` : ''}
             </td>
             <td>${ROLE_BADGE[u.role] ?? ''}</td>
-            <td>${locked ? '<span class="badge bg-secondary">Đã khóa</span>' : '<span class="badge bg-success">Hoạt động</span>'}</td>
-            <td class="text-end pe-3">
+            <td>${locked ? '<span class="badge status-badge status-badge-danger"><i class="bi bi-lock-fill"></i>Đã khóa</span>' : '<span class="badge status-badge status-badge-success"><i class="bi bi-check-circle-fill"></i>Hoạt động</span>'}</td>
+            <td class="text-end pe-4">
                 <div class="d-inline-flex gap-1">
                     <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit" data-id="${u.id}" title="Phân quyền & Hồ sơ" aria-label="Phân quyền"><i class="bi bi-pencil-square"></i></button>
                     <button type="button" class="btn btn-sm ${locked ? 'btn-outline-success' : 'btn-outline-warning'}" data-action="toggle" data-id="${u.id}" title="${locked ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}" aria-label="${locked ? 'Mở khóa' : 'Khóa'}"><i class="bi ${locked ? 'bi-unlock-fill' : 'bi-lock-fill'}"></i></button>
@@ -212,7 +223,7 @@
             $('usersBody').innerHTML = result.items.length ? result.items.map(userRow).join('')
                 : '<tr><td colspan="5" class="text-center py-4 text-muted">Không có tài khoản nào.</td></tr>';
             $('pager').innerHTML = result.totalPages > 1 ? Array.from({ length: result.totalPages }, (_, i) => i + 1)
-                .map((p) => `<button type="button" class="btn btn-sm ${p === page ? 'btn-primary' : 'btn-outline-secondary'}" data-page="${p}">${p}</button>`).join('') : '';
+                .map((p) => `<button type="button" class="btn btn-sm tabular-nums ${p === page ? 'btn-primary' : 'btn-outline-secondary'}" data-page="${p}">${p}</button>`).join('') : '';
         } catch (error) {
             showAlert(flashBox, 'danger', error.message);
         }

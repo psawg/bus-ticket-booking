@@ -12,38 +12,44 @@
 <body class="bg-light">
 <div id="navbar"></div>
 
-<div class="container my-4" style="max-width: 650px;">
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="card-header bg-primary text-white py-3">
-            <h1 class="fs-5 card-title fw-bold mb-0"><i class="bi bi-bus-front me-2"></i><span id="formTitle">Thêm Xe Khách Mới</span></h1>
+<div class="container my-4" style="max-width: 640px;">
+    <div class="card overflow-hidden">
+        <div class="card-header py-3 d-flex align-items-center gap-2">
+            <span class="stat-chip bg-primary-subtle text-primary" style="width:38px;height:38px;border-radius:10px;font-size:1.05rem;">
+                <i class="bi bi-bus-front"></i>
+            </span>
+            <div>
+                <h1 class="fs-5 fw-bold text-dark mb-0"><span id="formTitle">Thêm Xe Khách Mới</span></h1>
+                <div class="small text-muted">Khai báo biển số, dòng xe và cấu hình tổng số ghế</div>
+            </div>
         </div>
         <div class="card-body p-4">
             <div id="flash"></div>
             <form id="busForm">
                 <div class="mb-3">
-                    <label class="form-label fw-bold text-secondary" for="licensePlate">Biển số xe</label>
+                    <label class="form-label small" for="licensePlate">Biển số đăng ký <span class="text-danger">*</span></label>
                     <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-card-heading"></i></span>
-                        <input type="text" class="form-control" id="licensePlate" placeholder="Ví dụ: 51B-123.45" required>
+                        <span class="input-group-text"><i class="bi bi-card-heading"></i></span>
+                        <input type="text" class="form-control font-monospace" id="licensePlate" placeholder="Ví dụ: 51B-123.45" required>
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold text-secondary" for="busName">Tên nhà xe / Dòng xe</label>
+                    <label class="form-label small" for="busName">Tên nhà xe / Dòng xe <span class="text-danger">*</span></label>
                     <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-info-circle"></i></span>
+                        <span class="input-group-text"><i class="bi bi-bus-front"></i></span>
                         <input type="text" class="form-control" id="busName" placeholder="Ví dụ: Phương Trang - Giường nằm" required>
                     </div>
                 </div>
                 <div class="mb-4">
-                    <label class="form-label fw-bold text-secondary" for="seatCount">Số lượng ghế</label>
+                    <label class="form-label small" for="seatCount">Số lượng ghế khai thác <span class="text-danger">*</span></label>
                     <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-person-badge"></i></span>
-                        <input type="number" class="form-control" id="seatCount" min="1" max="100" placeholder="Ví dụ: 40" required>
+                        <span class="input-group-text"><i class="bi bi-grid-3x3-gap"></i></span>
+                        <input type="number" class="form-control tabular-nums" id="seatCount" min="1" max="100" placeholder="Ví dụ: 40" required>
                     </div>
                 </div>
-                <div class="d-flex justify-content-between pt-2">
+                <div class="d-flex justify-content-between pt-3 border-top">
                     <a href="buses.html" class="btn btn-outline-secondary fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại danh sách</a>
-                    <button type="submit" class="btn btn-primary fw-bold shadow-sm px-4"><i class="bi bi-check-circle me-1"></i>Lưu thông tin</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4"><i class="bi bi-check2-circle me-1"></i>Lưu thông tin</button>
                 </div>
             </form>
         </div>

@@ -13,10 +13,22 @@ let promotions = [];
 
 function renderRows() {
     $('promotionRows').innerHTML = promotions.length ? promotions.map((p) => `
-        <tr><td><span class="badge bg-danger-subtle text-danger border">${escapeHtml(p.code)}</span></td><td><div class="fw-semibold">${escapeHtml(p.name)}${p.active ? '' : ' <span class="badge bg-secondary ms-1">Tạm tắt</span>'}</div><small class="text-muted">${escapeHtml(p.description || '')}</small></td>
-        <td>${p.discountType === 'PERCENT' ? `${p.discountValue}%` : formatMoney(p.discountValue)}${p.maxDiscountAmount ? `<small class="d-block text-muted">tối đa ${formatMoney(p.maxDiscountAmount)}</small>` : ''}</td>
-        <td class="small">${p.startsAt ? escapeHtml(String(p.startsAt).slice(0, 16).replace('T', ' ')) : 'Ngay'}<br>${p.endsAt ? escapeHtml(String(p.endsAt).slice(0, 16).replace('T', ' ')) : 'Không hạn'}</td>
-        <td>${p.usedCount}/${p.usageLimit ?? '∞'}</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary edit" data-id="${p.id}" title="Chỉnh sửa"><i class="bi bi-pencil"></i></button> <button type="button" class="btn btn-sm btn-outline-danger delete" data-id="${p.id}" title="Xóa"><i class="bi bi-trash"></i></button></td></tr>`).join('') : '<tr><td colspan="6" class="text-center py-5 text-muted">Chưa có chương trình.</td></tr>';
+        <tr>
+            <td class="ps-4"><span class="badge status-badge status-badge-info font-monospace">${escapeHtml(p.code)}</span></td>
+            <td>
+                <div class="fw-bold text-dark">${escapeHtml(p.name)}${p.active
+                    ? ' <span class="badge status-badge status-badge-success ms-1">Đang mở</span>'
+                    : ' <span class="badge status-badge status-badge-neutral ms-1">Tạm tắt</span>'}</div>
+                <small class="text-muted">${escapeHtml(p.description || '')}</small>
+            </td>
+            <td class="fw-bold text-primary tabular-nums">${p.discountType === 'PERCENT' ? `${p.discountValue}%` : formatMoney(p.discountValue)}${p.maxDiscountAmount ? `<small class="d-block text-muted fw-normal">tối đa ${formatMoney(p.maxDiscountAmount)}</small>` : ''}</td>
+            <td class="small text-muted tabular-nums">${p.startsAt ? escapeHtml(String(p.startsAt).slice(0, 16).replace('T', ' ')) : 'Ngay'}<br>${p.endsAt ? escapeHtml(String(p.endsAt).slice(0, 16).replace('T', ' ')) : 'Không hạn'}</td>
+            <td class="fw-semibold tabular-nums">${p.usedCount} / ${p.usageLimit ?? '∞'}</td>
+            <td class="text-end pe-4">
+                <button type="button" class="btn btn-sm btn-outline-primary edit me-1" data-id="${p.id}" title="Chỉnh sửa" aria-label="Chỉnh sửa"><i class="bi bi-pencil"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger delete" data-id="${p.id}" title="Xóa" aria-label="Xóa"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>`).join('') : '<tr><td colspan="6" class="text-center py-5 text-muted">Chưa có chương trình khuyến mãi nào.</td></tr>';
 }
 
 async function load() {

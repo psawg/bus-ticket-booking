@@ -5,9 +5,9 @@ import { renderFlash, showAlert } from '../flash.js';
 
 const USER_FIELDS = 'id username fullName phone email role gender dateOfBirth address employeeCode cccd department workingStation';
 const ROLE_BADGES = {
-    ADMIN: '<span class="badge bg-danger px-3 py-2">QUẢN TRỊ VIÊN (ADMIN)</span>',
-    EMPLOYEE: '<span class="badge bg-warning text-dark px-3 py-2">NHÂN VIÊN ĐIỀU HÀNH</span>',
-    CUSTOMER: '<span class="badge bg-primary px-3 py-2">KHÁCH HÀNG THÀNH VIÊN</span>',
+    ADMIN: '<span class="badge status-badge status-badge-danger px-3 py-2">QUẢN TRỊ VIÊN (ADMIN)</span>',
+    EMPLOYEE: '<span class="badge status-badge status-badge-warning px-3 py-2">NHÂN VIÊN ĐIỀU HÀNH</span>',
+    CUSTOMER: '<span class="badge status-badge status-badge-info px-3 py-2">KHÁCH HÀNG THÀNH VIÊN</span>',
 };
 
 const user = requireRole();

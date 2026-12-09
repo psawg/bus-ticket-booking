@@ -55,7 +55,7 @@ function statusAndAuditCell(tk) {
 
 function actionCell(tk) {
     if (tk.paymentStatus === 'REFUND_PENDING') {
-        return `<button type="button" class="btn btn-sm btn-warning fw-semibold text-nowrap" data-action="open-confirm" data-id="${tk.id}">
+        return `<button type="button" class="btn btn-sm btn-cta text-nowrap" data-action="open-confirm" data-id="${tk.id}">
             <i class="bi bi-check2-circle me-1"></i>Xác nhận
         </button>`;
     }
@@ -77,12 +77,12 @@ function row(tk) {
             <div class="small text-muted">${escapeHtml(tk.passengerPhone)}</div>
         </td>
         <td>
-            <div class="fw-semibold">${route}</div>
-            <div class="small text-muted">${formatDateTime(tk.trip?.departureTime)} · Ghế <span class="badge bg-dark">${escapeHtml(tk.seatNumber)}</span></div>
+            <div class="fw-semibold text-dark">${route}</div>
+            <div class="small text-muted tabular-nums">${formatDateTime(tk.trip?.departureTime)} · Ghế <span class="seat-pill ms-1">${escapeHtml(tk.seatNumber)}</span></div>
         </td>
         <td>
-            <div class="fw-bold text-success">${formatMoney(tk.refundAmount ?? 0)}</div>
-            <div class="small text-muted">Gốc: ${formatMoney(tk.totalPrice)} (${calculateRefundPercentLabel(tk)})</div>
+            <div class="fw-bold text-success tabular-nums">${formatMoney(tk.refundAmount ?? 0)}</div>
+            <div class="small text-muted tabular-nums">Gốc: ${formatMoney(tk.totalPrice)} (${calculateRefundPercentLabel(tk)})</div>
         </td>
         <td class="small" style="max-width: 200px;">${escapeHtml(tk.cancelReason || '—')}</td>
         <td>${bankCell(tk)}</td>

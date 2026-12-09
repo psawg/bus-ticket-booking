@@ -35,9 +35,9 @@ function statusDetailsCell(tk) {
     const parts = [ticketStatusBadge(tk)];
     if (tk.status === 'CANCELLED') {
         if (tk.paymentStatus === 'REFUND_PENDING' || tk.paymentStatus === 'REFUNDED') {
-            parts.push(`<div class="small fw-semibold text-success mt-1">Hoàn: ${formatMoney(tk.refundAmount)} (${calculateRefundPercentLabel(tk)})</div>`);
+            parts.push(`<div class="small fw-semibold text-success mt-1 tabular-nums">Hoàn: ${formatMoney(tk.refundAmount)} (${calculateRefundPercentLabel(tk)})</div>`);
         } else {
-            parts.push(`<div class="small text-muted mt-1">Số tiền hoàn: ${formatMoney(tk.refundAmount ?? 0)}</div>`);
+            parts.push(`<div class="small text-muted mt-1 tabular-nums">Số tiền hoàn: ${formatMoney(tk.refundAmount ?? 0)}</div>`);
         }
         const bankSummary = formatRefundBankSummary(tk);
         if (bankSummary) {
@@ -47,7 +47,7 @@ function statusDetailsCell(tk) {
             parts.push(`<div class="small text-muted"><i class="bi bi-chat-left-text me-1"></i>${escapeHtml(tk.cancelReason)}</div>`);
         }
         if (tk.refundedAt) {
-            parts.push(`<div class="small text-info-emphasis"><i class="bi bi-check2-all me-1"></i>Đã hoàn lúc ${formatDateTime(tk.refundedAt)}</div>`);
+            parts.push(`<div class="small text-primary fw-medium tabular-nums"><i class="bi bi-check2-all me-1"></i>Đã hoàn lúc ${formatDateTime(tk.refundedAt)}</div>`);
         }
         if (tk.refundNote) {
             parts.push(`<div class="small text-muted"><i class="bi bi-receipt me-1"></i>Ghi chú hoàn: ${escapeHtml(tk.refundNote)}</div>`);
@@ -65,8 +65,8 @@ function isQrEligible(tk) {
 
 function actionCell(tk) {
     if (tk.status === 'PENDING_PAYMENT') {
-        return `<div class="d-inline-flex gap-1">
-            <a href="payment.html?ref=${encodeURIComponent(tk.paymentRef)}" class="btn btn-sm btn-primary fw-bold"><i class="bi bi-credit-card me-1"></i>Thanh toán tiếp</a>
+        return `<div class="d-inline-flex flex-wrap justify-content-end gap-1">
+            <a href="payment.html?ref=${encodeURIComponent(tk.paymentRef)}" class="btn btn-sm btn-cta"><i class="bi bi-credit-card me-1"></i>Thanh toán tiếp</a>
             <button type="button" class="btn btn-sm btn-outline-danger" data-action="cancel" data-id="${tk.id}">Hủy vé</button>
         </div>`;
     }
@@ -84,7 +84,7 @@ function actionCell(tk) {
             ? `<button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-action="qr" data-id="${tk.id}"><i class="bi bi-qr-code me-1"></i>Xem vé QR</button>`
             : '';
         const reviewPart = tk.review
-            ? `<span class="small text-accent fw-bold align-self-center">${'<i class="bi bi-star-fill"></i>'.repeat(tk.review.rating)} <span class="text-muted">Đã đánh giá</span></span>`
+            ? `<span class="small text-accent fw-bold align-self-center ms-1">${'<i class="bi bi-star-fill"></i>'.repeat(tk.review.rating)} <span class="text-muted">Đã đánh giá</span></span>`
             : `<button type="button" class="btn btn-sm btn-outline-warning fw-semibold" data-action="review" data-id="${tk.id}"><i class="bi bi-star me-1"></i>Đánh giá chuyến đi</button>`;
         return `<div class="d-inline-flex flex-wrap justify-content-end gap-1">${qrBtn}${reviewPart}</div>`;
     }
@@ -94,19 +94,19 @@ function actionCell(tk) {
 function row(tk) {
     const trip = tk.trip;
     const txLine = tk.gatewayTransactionNo
-        ? `<div class="small text-muted fw-normal">Mã GD: ${escapeHtml(tk.gatewayTransactionNo)}</div>`
+        ? `<div class="small text-muted fw-normal tabular-nums">Mã GD: ${escapeHtml(tk.gatewayTransactionNo)}</div>`
         : '';
     return `<tr>
-        <td class="ps-4 font-monospace fw-bold text-primary">${escapeHtml(tk.ticketCode)}${txLine}</td>
+        <td class="ps-4 font-monospace fw-bold text-primary tabular-nums">${escapeHtml(tk.ticketCode)}${txLine}</td>
         <td>
             <div class="fw-bold text-dark">${trip?.route ? `${escapeHtml(trip.route.departure)} ➔ ${escapeHtml(trip.route.destination)}` : ''}</div>
-            <div class="small text-muted">${formatDateTime(trip?.departureTime)}</div>
+            <div class="small text-muted tabular-nums"><i class="bi bi-clock me-1"></i>${formatDateTime(trip?.departureTime)}</div>
         </td>
-        <td>${trip?.bus ? `<span class="small fw-semibold">${escapeHtml(trip.bus.busName)}</span><br>
-            <span class="badge bg-light text-dark border font-monospace">${escapeHtml(trip.bus.licensePlate)}</span>` : ''}</td>
-        <td><span class="badge bg-dark fs-6">${escapeHtml(tk.seatNumber)}</span></td>
-        <td><div class="fw-semibold">${escapeHtml(tk.passengerName)}</div><div class="small text-muted">${escapeHtml(tk.passengerPhone)}</div></td>
-        <td class="fw-bold text-success">${formatMoney(tk.totalPrice)}</td>
+        <td>${trip?.bus ? `<div class="small fw-semibold text-dark">${escapeHtml(trip.bus.busName)}</div>
+            <span class="plate-pill mt-1">${escapeHtml(trip.bus.licensePlate)}</span>` : ''}</td>
+        <td><span class="seat-pill">${escapeHtml(tk.seatNumber)}</span></td>
+        <td><div class="fw-semibold text-dark">${escapeHtml(tk.passengerName)}</div><div class="small text-muted tabular-nums">${escapeHtml(tk.passengerPhone)}</div></td>
+        <td class="fw-bold text-dark tabular-nums">${formatMoney(tk.totalPrice)}</td>
         <td>${statusDetailsCell(tk)}</td>
         <td class="text-end pe-4">${actionCell(tk)}</td>
     </tr>`;
@@ -170,30 +170,34 @@ function renderCancelPreview(tk, preview) {
     const feeRow = preview.requiresRefundAccount
         ? `<div class="d-flex justify-content-between small text-muted">
                <span>Phí hủy (${preview.feePercentage}%)</span>
-               <span class="fw-semibold text-danger">− ${formatMoney(preview.feeAmount)}</span>
+               <span class="fw-semibold text-danger tabular-nums">− ${formatMoney(preview.feeAmount)}</span>
            </div>`
         : '';
+
+    const pctBadgeClass = preview.refundPercentage === 100
+        ? 'status-badge status-badge-success'
+        : (preview.refundPercentage === 70 ? 'status-badge status-badge-warning' : 'status-badge status-badge-neutral');
 
     $('cancelSummary').innerHTML = `
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
             <div>
                 <div class="fw-bold text-dark">${routeText}</div>
-                <div class="small text-muted">Mã vé <strong class="font-monospace">${escapeHtml(tk.ticketCode)}</strong> · Ghế <strong>${escapeHtml(tk.seatNumber)}</strong> · Khởi hành ${formatDateTime(tk.trip?.departureTime)}</div>
+                <div class="small text-muted">Mã vé <strong class="font-monospace text-primary">${escapeHtml(tk.ticketCode)}</strong> · Ghế <strong>${escapeHtml(tk.seatNumber)}</strong> · Khởi hành <span class="tabular-nums">${formatDateTime(tk.trip?.departureTime)}</span></div>
             </div>
-            <span class="badge ${preview.refundPercentage === 100 ? 'bg-success' : preview.refundPercentage === 70 ? 'bg-warning text-dark' : 'bg-secondary'}">
+            <span class="badge ${pctBadgeClass}">
                 ${preview.requiresRefundAccount ? `Hoàn ${preview.refundPercentage}%` : 'Chưa thanh toán'}
             </span>
         </div>
-        <div class="small text-primary mb-2"><i class="bi bi-clock-history me-1"></i>${escapeHtml(preview.policySummary)}</div>
+        <div class="small text-primary fw-medium mb-2"><i class="bi bi-clock-history me-1"></i>${escapeHtml(preview.policySummary)}</div>
         <hr class="my-2">
-        <div class="d-flex justify-content-between small text-muted">
+        <div class="d-flex justify-content-between small text-muted mb-1">
             <span>Giá vé gốc</span>
-            <span class="fw-semibold">${formatMoney(preview.originalPrice)}</span>
+            <span class="fw-semibold text-dark tabular-nums">${formatMoney(preview.originalPrice)}</span>
         </div>
         ${feeRow}
         <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
             <span class="fw-bold text-dark">Số tiền dự kiến hoàn</span>
-            <span class="fs-4 fw-bold text-success">${formatMoney(preview.refundAmount)}</span>
+            <span class="fs-4 fw-bold text-success tabular-nums">${formatMoney(preview.refundAmount)}</span>
         </div>`;
 
     $('refundBankSection').classList.toggle('d-none', !preview.requiresRefundAccount);
@@ -384,7 +388,6 @@ $('btnConfirmCancel').addEventListener('click', async () => {
         load();
     } catch (error) {
         showCancelModalError(error.message);
-        // Nếu bậc hoàn tiền thay đổi trong lúc khách mở hộp thoại (FR-008), tự làm mới preview để khách xác nhận lại
         if (String(error.message || '').includes('Mức hoàn tiền đã thay đổi')) {
             await openCancelModal(activeTicketId, true);
         } else {

@@ -22,22 +22,39 @@ export function trimHistory(history, maxTurns = MAX_HISTORY_TURNS) {
         : turn));
 }
 
-// Vẽ nút chat nổi + popup vào <div id="chatWidget">, theo đúng pattern renderNavbar() (navbar.js)
+// Vẽ nút chat nổi + popup sáng sủa vào <div id="chatWidget">
 export function renderChatWidget() {
     const container = document.getElementById('chatWidget');
     if (!container) return;
     container.innerHTML = `
-        <button id="chatToggleBtn" class="btn btn-primary rounded-circle shadow"
-                style="position:fixed;bottom:24px;right:24px;width:56px;height:56px;z-index:1050;">
+        <button id="chatToggleBtn" type="button" class="chat-fab" title="Trợ lý AI tư vấn chuyến đi" aria-label="Mở trợ lý tư vấn chuyến đi">
             <i class="bi bi-chat-dots-fill"></i>
         </button>
-        <div id="chatPopup" class="card shadow d-none"
-             style="position:fixed;bottom:90px;right:24px;width:340px;height:520px;min-width:280px;min-height:360px;max-width:90vw;max-height:85vh;z-index:1050;display:flex;flex-direction:column;resize:both;overflow:hidden;">
-            <div class="card-header fw-bold flex-shrink-0">Trợ lý tư vấn chuyến đi</div>
-            <div id="chatMessages" class="card-body" style="overflow-y:auto;flex:1 1 auto;min-height:0;"></div>
-            <form id="chatForm" class="card-footer d-flex gap-2 flex-shrink-0">
-                <input id="chatInput" type="text" class="form-control form-control-sm" placeholder="Hỏi về chuyến xe..." maxlength="${MAX_MESSAGE_LENGTH}">
-                <button type="submit" class="btn btn-sm btn-primary">Gửi</button>
+        <div id="chatPopup" class="chat-window d-none" role="dialog" aria-label="Trợ lý tư vấn chuyến đi">
+            <div class="chat-window-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-white bg-opacity-25" style="width:32px;height:32px;">
+                        <i class="bi bi-stars"></i>
+                    </span>
+                    <div>
+                        <div class="fw-bold small lh-sm">Trợ lý AI SGU Bus</div>
+                        <div style="font-size:0.72rem;opacity:0.88;">Tư vấn lịch trình & giá vé tức thì</div>
+                    </div>
+                </div>
+                <button type="button" id="chatCloseBtn" class="btn btn-sm text-white p-1 border-0" aria-label="Thu gọn khung chat">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div id="chatMessages" class="chat-window-body">
+                <div class="text-start mb-2">
+                    <span class="chat-bubble chat-bubble-ai">Xin chào! Tôi có thể giúp bạn tìm chuyến xe, tra giá vé hoặc tư vấn chính sách hoàn hủy.</span>
+                </div>
+            </div>
+            <form id="chatForm" class="chat-window-footer d-flex gap-2">
+                <input id="chatInput" type="text" class="form-control form-control-sm" placeholder="Hỏi về tuyến xe, giờ chạy..." maxlength="${MAX_MESSAGE_LENGTH}">
+                <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold" aria-label="Gửi tin nhắn">
+                    <i class="bi bi-send-fill me-1"></i>Gửi
+                </button>
             </form>
         </div>`;
     wireChatEvents(container);
@@ -46,22 +63,26 @@ export function renderChatWidget() {
 function appendMessage(list, role, text) {
     const bubble = document.createElement('div');
     bubble.className = role === 'user' ? 'text-end mb-2' : 'text-start mb-2';
-    const bg = role === 'user' ? 'bg-primary text-white' : 'bg-light border';
-    bubble.innerHTML = `<span class="d-inline-block rounded-3 px-2 py-1 ${bg}"
-        style="white-space:pre-wrap;word-break:break-word;max-width:100%;">${escapeHtml(text)}</span>`;
+    const bubbleClass = role === 'user' ? 'chat-bubble chat-bubble-user' : 'chat-bubble chat-bubble-ai';
+    bubble.innerHTML = `<span class="${bubbleClass}">${escapeHtml(text)}</span>`;
     list.appendChild(bubble);
     list.scrollTop = list.scrollHeight;
 }
 
 function wireChatEvents(container) {
     const toggleBtn = container.querySelector('#chatToggleBtn');
+    const closeBtn = container.querySelector('#chatCloseBtn');
     const popup = container.querySelector('#chatPopup');
     const form = container.querySelector('#chatForm');
     const input = container.querySelector('#chatInput');
     const messages = container.querySelector('#chatMessages');
-    let history = []; // {role, content} các lượt trước đó trong phiên chat hiện tại (mất khi tải lại trang)
+    let history = [];
 
-    toggleBtn.addEventListener('click', () => popup.classList.toggle('d-none'));
+    toggleBtn.addEventListener('click', () => {
+        popup.classList.toggle('d-none');
+        if (!popup.classList.contains('d-none')) input.focus();
+    });
+    closeBtn?.addEventListener('click', () => popup.classList.add('d-none'));
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();

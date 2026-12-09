@@ -52,8 +52,8 @@ function row(tk) {
         <td class="ps-4 font-monospace fw-bold text-primary">${escapeHtml(tk.ticketCode)}</td>
         <td><div class="fw-bold">${escapeHtml(tk.passengerName)}</div><div class="small text-muted">${escapeHtml(tk.passengerPhone)}</div></td>
         <td><div class="fw-semibold">${route}</div><div class="small text-muted">${formatDateTime(tk.trip?.departureTime)}</div></td>
-        <td><span class="badge bg-dark">${escapeHtml(tk.seatNumber)}</span></td>
-        <td class="fw-bold text-success">${formatMoney(tk.totalPrice)}</td>
+        <td><span class="seat-pill">${escapeHtml(tk.seatNumber)}</span></td>
+        <td class="fw-bold text-dark tabular-nums">${formatMoney(tk.totalPrice)}</td>
         <td class="status-cell">${ticketStatusBadge(tk)}</td>
         <td class="text-end pe-4 action-cell">${actionCell(tk)}</td>
     </tr>`;
@@ -112,8 +112,7 @@ function renderScanResult(result) {
     const tk = result?.ticket || null;
     activeScannedTicket = tk;
 
-    const card = $('qrScanResultCard');
-    card.className = `border border-2 rounded-4 p-4 text-start ${feedback.cardClass}`;
+    card.className = `rounded-4 p-4 text-start ${feedback.cardClass}`;
 
     let detailsHtml = '';
     if (tk) {
@@ -145,7 +144,7 @@ function renderScanResult(result) {
                     </div>
                     <div class="col-sm-4">
                         <div class="text-muted">Số ghế</div>
-                        <div><span class="badge bg-dark fs-6">${escapeHtml(tk.seatNumber || '—')}</span></div>
+                        <div><span class="seat-pill fs-6">${escapeHtml(tk.seatNumber || '—')}</span></div>
                     </div>
                     <div class="col-sm-4">
                         <div class="text-muted">Xe & Biển số</div>
@@ -153,7 +152,7 @@ function renderScanResult(result) {
                     </div>
                     <div class="col-sm-4">
                         <div class="text-muted">Giá vé</div>
-                        <div class="fw-bold text-success">${formatMoney(tk.totalPrice)}</div>
+                        <div class="fw-bold text-primary tabular-nums">${formatMoney(tk.totalPrice)}</div>
                     </div>
                 </div>
                 ${tk.checkedInBy ? `<div class="small text-success fw-semibold mt-2 pt-2 border-top"><i class="bi bi-person-check-fill me-1"></i>Người check-in: ${escapeHtml(tk.checkedInBy)}</div>` : ''}
@@ -206,10 +205,10 @@ function showCameraError(message) {
 function updateToggleButton() {
     const btn = $('btnToggleQrScanner');
     if (scannerRunning) {
-        btn.className = 'btn btn-danger fw-bold shadow-sm';
+        btn.className = 'btn btn-outline-danger fw-bold';
         btn.innerHTML = '<i class="bi bi-camera-video-off-fill me-1"></i>Đóng Camera';
     } else {
-        btn.className = 'btn btn-warning fw-bold shadow-sm';
+        btn.className = 'btn btn-cta';
         btn.innerHTML = '<i class="bi bi-camera-fill me-1"></i>Mở Camera Quét QR';
     }
 }

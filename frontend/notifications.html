@@ -11,11 +11,19 @@
 </head>
 <body class="bg-light">
 <div id="navbar"></div>
-<div class="container my-4">
+<div class="container my-4" style="max-width: 860px;">
     <div id="flash"></div>
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div><h1 class="fs-3 fw-bold mb-1"><i class="bi bi-bell-fill text-primary me-2"></i>Thông Báo</h1><p class="text-muted mb-0">Cập nhật đặt vé, hoàn tiền và lịch khởi hành.</p></div>
-        <button id="btnReadAll" class="btn btn-outline-primary fw-semibold"><i class="bi bi-check2-all me-1"></i>Đánh dấu đã đọc</button>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-bell-fill"></i></div>
+            <div>
+                <h1 class="fs-3 fw-bold text-dark mb-0">Trung Tâm Thông Báo</h1>
+                <p class="text-muted small mb-0">Cập nhật trạng thái đặt vé, hoàn tiền và nhắc lịch khởi hành</p>
+            </div>
+        </div>
+        <button id="btnReadAll" type="button" class="btn btn-outline-primary fw-semibold">
+            <i class="bi bi-check2-all me-1"></i>Đánh dấu tất cả đã đọc
+        </button>
     </div>
     <div id="notificationList" class="d-grid gap-3"></div>
 </div>

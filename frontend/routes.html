@@ -18,26 +18,26 @@
             <div class="stat-chip bg-success-subtle text-success"><i class="bi bi-signpost-split"></i></div>
             <div>
                 <h1 class="fs-3 fw-bold text-dark mb-0">Quản Lý Tuyến Đường</h1>
-                <p class="text-muted small mb-0">Các tuyến đường đang khai thác và khoảng cách thực tế</p>
+                <p class="text-muted small mb-0">Danh mục lộ trình liên tỉnh và cự ly vận hành thực tế</p>
             </div>
         </div>
-        <a href="route-form.html" class="btn btn-success fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>Thêm tuyến đường mới</a>
+        <a href="route-form.html" class="btn btn-primary fw-bold"><i class="bi bi-plus-lg me-1"></i>Thêm tuyến đường mới</a>
     </div>
 
     <div id="flash"></div>
 
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
-            <span class="fw-bold text-dark"><i class="bi bi-list-ul me-2 text-success"></i>Danh sách tuyến đường</span>
-            <span class="badge bg-success-subtle text-success border" id="countBadge">0 tuyến</span>
+    <div class="card overflow-hidden">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="bi bi-list-ul me-2 text-primary"></i>Danh sách tuyến đường</span>
+            <span class="badge status-badge status-badge-success tabular-nums" id="countBadge">0 tuyến</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light text-muted text-uppercase small">
-                    <tr><th class="ps-4">ID</th><th>Nơi đi</th><th>Nơi đến</th><th>Khoảng cách</th><th class="text-end pe-4">Thao tác</th></tr>
+                    <thead>
+                    <tr><th class="ps-4">ID</th><th>Điểm khởi hành</th><th>Điểm đến</th><th>Khoảng cách</th><th class="text-end pe-4">Thao tác</th></tr>
                     </thead>
-                    <tbody id="routesBody"><tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-success"></div></td></tr></tbody>
+                    <tbody id="routesBody"><tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -65,13 +65,13 @@
             $('countBadge').textContent = `${routes.length} tuyến`;
             $('routesBody').innerHTML = routes.length ? routes.map((r) => `
                 <tr>
-                    <td class="ps-4"><span class="badge bg-secondary">#${r.id}</span></td>
-                    <td class="fw-bold text-primary"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(r.departure)}</td>
-                    <td class="fw-bold text-danger"><i class="bi bi-geo-alt-fill me-1"></i>${escapeHtml(r.destination)}</td>
-                    <td><span class="badge bg-light text-dark border">${r.distanceKm ?? 0} km</span></td>
+                    <td class="ps-4"><span class="badge status-badge status-badge-neutral tabular-nums">#${r.id}</span></td>
+                    <td class="fw-bold text-dark"><i class="bi bi-record-circle text-primary me-2"></i>${escapeHtml(r.departure)}</td>
+                    <td class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-danger me-2"></i>${escapeHtml(r.destination)}</td>
+                    <td><span class="badge status-badge status-badge-info tabular-nums">${r.distanceKm ?? 0} km</span></td>
                     <td class="text-end pe-4">
-                        <a href="route-form.html?id=${r.id}" class="btn btn-sm btn-outline-warning me-1"><i class="bi bi-pencil-square me-1"></i>Sửa</a>
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-delete="${r.id}"><i class="bi bi-trash-fill me-1"></i>Xóa</button>
+                        <a href="route-form.html?id=${r.id}" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil-square me-1"></i>Sửa</a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-delete="${r.id}"><i class="bi bi-trash me-1"></i>Xóa</button>
                     </td>
                 </tr>`).join('') : `<tr><td colspan="5" class="text-center py-5 text-muted"><i class="bi bi-signpost-split fs-1 d-block mb-2 opacity-25"></i>Chưa có thông tin tuyến đường nào.</td></tr>`;
         } catch (error) {

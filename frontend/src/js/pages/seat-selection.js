@@ -4,9 +4,6 @@ import { renderNavbar } from '../navbar.js';
 import { renderFlash, setFlash, showAlert } from '../flash.js';
 import { busImage, escapeHtml, formatDateTime, formatMoney, queryParam, seatsLabel } from '../format.js';
 
-// Vé khứ hồi: chọn ghế chiều đi xong thì giữ tạm số ghế đã chọn ở đây để nối sang chọn chuyến về
-// ngay lập tức (chưa đặt vé thật ở bước này) — chọn ghế chiều về xong mới đặt vé CẢ 2 CHIỀU trong 1 giao dịch,
-// 1 mã thanh toán, 1 lần thanh toán VNPay duy nhất cho cả đi lẫn về.
 const OUTBOUND_BOOKING_KEY = 'sgu_outbound_booking';
 
 const user = requireRole();
@@ -16,13 +13,10 @@ const flashBox = $('flash');
 renderFlash(flashBox);
 
 const tripId = queryParam('tripId');
-// Đang ở bước chọn ghế CHIỀU ĐI của vé khứ hồi: chọn ghế xong sẽ sang trang chủ để chọn CHUYẾN VỀ
-// (tìm theo tiêu chí đảo chiều đi/đến + ngày về này), rồi mới tới chọn ghế chiều về
 const roundTrip = queryParam('roundTrip') === '1';
 const returnDep = queryParam('returnDep');
 const returnDest = queryParam('returnDest');
 const returnDate = queryParam('returnDate');
-// Đang ở bước chọn ghế CHIỀU VỀ của vé khứ hồi: chiều đi (id này) đã chọn ghế xong, lưu tạm trong sessionStorage
 const outboundTripId = queryParam('outboundTripId');
 const selected = new Set();
 let unitPrice = 0;
@@ -30,16 +24,25 @@ let outboundSubtotal = 0;
 let discountPreview = 0;
 
 function seatButton(code, booked) {
-    return `<button type="button" data-seat="${escapeHtml(code)}" class="btn seat-btn ${booked ? 'btn-secondary opacity-50' : 'btn-outline-primary bg-white available-seat'}" ${booked ? 'disabled' : ''}>${escapeHtml(code)}</button>`;
+    return `<button type="button" data-seat="${escapeHtml(code)}" class="btn seat-btn ${booked ? 'seat-booked' : 'available-seat'}" ${booked ? 'disabled' : ''}>${escapeHtml(code)}</button>`;
 }
 
 function currentOrderSubtotal() {
     return outboundSubtotal + selected.size * unitPrice;
 }
 
+function renderSelectedSeatPills(seats) {
+    if (!seats.length) {
+        return `<span class="text-muted small fw-normal">${escapeHtml(seatsLabel(seats))}</span>`;
+    }
+    const sorted = [...seats].sort();
+    const pills = sorted.map((s) => `<span class="seat-pill me-1 mb-1">${escapeHtml(s)}</span>`).join('');
+    return `<div class="d-inline-flex flex-wrap justify-content-end align-items-center">${pills}<span class="small text-muted fw-semibold ms-1 tabular-nums">(${sorted.length} ghế)</span></div>`;
+}
+
 function updateSummary() {
     const seats = [...selected];
-    $('selectedSeatsDisplay').textContent = seatsLabel(seats);
+    $('selectedSeatsDisplay').innerHTML = renderSelectedSeatPills(seats);
     $('discountDisplay').textContent = discountPreview ? `-${formatMoney(discountPreview)}` : '0 đ';
     const rawTotal = seats.length ? currentOrderSubtotal() : outboundSubtotal;
     $('totalPriceDisplay').textContent = formatMoney(Math.max(0, rawTotal - discountPreview));
@@ -55,12 +58,13 @@ function applySeatStatus(availableSeats, bookedSeats) {
         if (booked.has(code)) {
             if (selected.delete(code)) stolen.push(code);
             btn.disabled = true;
-            btn.classList.remove('btn-outline-primary', 'bg-white', 'available-seat', 'selected');
-            btn.classList.add('btn-secondary', 'opacity-50');
+            btn.classList.remove('available-seat', 'selected');
+            btn.classList.add('seat-booked');
         } else {
             btn.disabled = false;
-            btn.classList.remove('btn-secondary', 'opacity-50');
-            btn.classList.add('btn-outline-primary', 'bg-white', 'available-seat');
+            btn.classList.remove('seat-booked');
+            btn.classList.add('available-seat');
+            if (selected.has(code)) btn.classList.add('selected');
         }
     });
     if (stolen.length) {
@@ -203,12 +207,12 @@ $('btnApplyCoupon').addEventListener('click', async () => {
             amount: currentOrderSubtotal(),
         });
         discountPreview = Number(data.couponQuote.discountAmount || 0);
-        $('couponFeedback').className = 'small mt-1 text-success';
+        $('couponFeedback').className = 'small mt-1 text-success fw-medium';
         $('couponFeedback').textContent = data.couponQuote.message || 'Đã áp dụng mã.';
         updateSummary();
     } catch (error) {
         clearCouponPreview(error.message);
-        $('couponFeedback').className = 'small mt-1 text-danger';
+        $('couponFeedback').className = 'small mt-1 text-danger fw-medium';
     } finally {
         button.disabled = false;
     }
@@ -222,7 +226,6 @@ async function bookCurrentTrip(forTripId, seats, passenger, couponCode) {
     return data.bookSeats.paymentRef;
 }
 
-// Vé khứ hồi: đặt CẢ 2 chiều trong 1 giao dịch — 1 mã thanh toán, 1 mã khuyến mãi (nếu có), 1 lần thanh toán VNPay
 async function bookRoundTripSeats(outboundSeats, returnSeats, passenger, couponCode) {
     const data = await gql(`mutation($in: RoundTripBookingInput!) { bookRoundTripSeats(input: $in) { paymentRef } }`, {
         in: {
@@ -253,7 +256,6 @@ $('bookingForm').addEventListener('submit', async (event) => {
     };
     const couponCode = $('couponCode').value.trim().toUpperCase() || null;
 
-    // Bước chọn ghế CHIỀU ĐI của vé khứ hồi: chưa đặt vé thật, chỉ lưu tạm rồi chuyển sang chọn CHUYẾN VỀ
     if (roundTrip) {
         sessionStorage.setItem(OUTBOUND_BOOKING_KEY, JSON.stringify({ tripId, seats, passenger, unitPrice }));
         const query = new URLSearchParams({
@@ -268,8 +270,6 @@ $('bookingForm').addEventListener('submit', async (event) => {
 
     try {
         if (outboundTripId) {
-            // Bước chọn ghế CHIỀU VỀ: giờ mới đặt vé thật cho CẢ 2 chiều trong 1 giao dịch —
-            // nếu chiều về vừa hết ghế hoặc mã hết lượt, cả chiều đi cũng không bị giữ dở dang (rollback ở backend).
             const outboundBooking = readOutboundBooking();
             if (!outboundBooking || String(outboundBooking.tripId) !== String(outboundTripId)) {
                 setFlash('danger', 'Phiên đặt vé khứ hồi đã hết hạn, vui lòng chọn lại từ đầu.');

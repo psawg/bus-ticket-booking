@@ -6,14 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kết Quả Thanh Toán - SGU Bus Ticket</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/css/theme.css">
 </head>
-<body class="bg-light d-flex align-items-center min-vh-100">
+<body class="auth-page-bg d-flex align-items-center min-vh-100">
 <div class="container text-center" style="max-width: 480px;">
-    <div class="card border-0 shadow-sm rounded-4 p-5">
-        <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-        <h1 class="fs-5 fw-bold mb-1">Đang xác minh giao dịch VNPay...</h1>
-        <p class="text-muted small mb-0">Vui lòng không đóng trang này</p>
+    <div class="card p-5">
+        <div class="stat-chip bg-primary-subtle text-primary mx-auto mb-3" style="width:56px;height:56px;border-radius:16px;">
+            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+        </div>
+        <h1 class="fs-5 fw-bold text-dark mb-1">Đang xác minh giao dịch VNPay...</h1>
+        <p class="text-muted small mb-0">Hệ thống đang kiểm tra chữ ký bảo mật và kích hoạt vé điện tử QR. Vui lòng không đóng trang này.</p>
     </div>
 </div>
 <script type="module" src="/src/js/pages/payment-result.js"></script>

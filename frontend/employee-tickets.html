@@ -9,8 +9,54 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/css/theme.css">
     <style>
-        #qrReader { min-height: 260px; background: #111827; border-radius: 0.75rem; overflow: hidden; }
-        #qrReader video { width: 100% !important; border-radius: 0.75rem; }
+        .qr-viewport-frame {
+            position: relative;
+            padding: 12px;
+            background: var(--bg-surface-subtle);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 18px;
+        }
+        .qr-corner {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-color: var(--brand-vivid);
+            border-style: solid;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .qr-corner.tl { top: 8px; left: 8px; border-width: 3px 0 0 3px; border-top-left-radius: 10px; }
+        .qr-corner.tr { top: 8px; right: 8px; border-width: 3px 3px 0 0; border-top-right-radius: 10px; }
+        .qr-corner.bl { bottom: 8px; left: 8px; border-width: 0 0 3px 3px; border-bottom-left-radius: 10px; }
+        .qr-corner.br { bottom: 8px; right: 8px; border-width: 0 3px 3px 0; border-bottom-right-radius: 10px; }
+
+        #qrReader {
+            min-height: 256px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        #qrReader video {
+            width: 100% !important;
+            border-radius: 12px;
+        }
+
+        /* Phân màu banner kết quả quét QR cực rõ trên nền sáng */
+        .qr-result-success {
+            background-color: #ecfdf5 !important;
+            border: 2px solid #10b981 !important;
+            box-shadow: 0 6px 20px -6px rgba(16, 185, 129, 0.25);
+        }
+        .qr-result-valid {
+            background-color: #eff6ff !important;
+            border: 2px solid #2563eb !important;
+            box-shadow: 0 6px 20px -6px rgba(37, 99, 235, 0.22);
+        }
+        .qr-result-danger {
+            background-color: #fef2f2 !important;
+            border: 2px solid #ef4444 !important;
+            box-shadow: 0 6px 20px -6px rgba(239, 68, 68, 0.25);
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -19,41 +65,52 @@
 <div class="container my-4">
     <div id="flash"></div>
 
-    <!-- Khu vực Camera Quét QR (thu gọn mặc định, mở khi bấm "Mở Camera Quét QR") -->
-    <div id="qrScannerPanel" class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 d-none">
-        <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>
-                <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-camera-video-fill text-warning me-2"></i>Soát Vé Nhanh Bằng Camera QR</h2>
-                <div class="small text-white-50">Đưa mã QR trên điện thoại hoặc vé giấy vào khung hình — hỗ trợ cả định dạng vé điện tử và mã vé thuần</div>
+    <!-- Khu vực Camera Quét QR -->
+    <div id="qrScannerPanel" class="card overflow-hidden mb-4 d-none">
+        <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <span class="stat-chip bg-primary-subtle text-primary" style="width:40px;height:40px;border-radius:10px;font-size:1.1rem;">
+                    <i class="bi bi-camera-video-fill"></i>
+                </span>
+                <div>
+                    <h2 class="fs-5 fw-bold text-dark mb-0">Trạm Quét Mã QR Check-in</h2>
+                    <div class="small text-muted">Đưa mã QR trên vé điện tử hoặc vé giấy vào khung ngắm bên dưới</div>
+                </div>
             </div>
-            <button type="button" id="btnCloseQrPanel" class="btn btn-sm btn-outline-light fw-semibold">
-                <i class="bi bi-x-lg me-1"></i>Đóng Camera
+            <button type="button" id="btnCloseQrPanel" class="btn btn-sm btn-outline-secondary fw-semibold">
+                <i class="bi bi-x-lg me-1"></i>Thu gọn Camera
             </button>
         </div>
         <div class="card-body p-4">
             <div class="row g-4 align-items-start">
                 <div class="col-lg-5">
-                    <div id="qrReader" class="w-100"></div>
+                    <div class="qr-viewport-frame">
+                        <span class="qr-corner tl"></span>
+                        <span class="qr-corner tr"></span>
+                        <span class="qr-corner bl"></span>
+                        <span class="qr-corner br"></span>
+                        <div id="qrReader" class="w-100"></div>
+                    </div>
                     <div id="qrCameraError" class="alert alert-danger small mt-3 mb-0 d-none"></div>
                     <div class="small text-muted mt-2">
-                        <i class="bi bi-shield-check me-1"></i>Camera tự động giải phóng ngay khi đóng khung quét hoặc rời khỏi trang.
+                        <i class="bi bi-shield-check text-success me-1"></i>Camera tự động giải phóng ngay khi đóng khung quét hoặc rời khỏi trang.
                     </div>
                 </div>
                 <div class="col-lg-7">
-                    <div class="bg-light border rounded-4 p-3 mb-3">
+                    <div class="surface-subtle p-3 mb-3">
                         <div class="row g-3 align-items-center">
                             <div class="col-12">
-                                <label class="form-label fw-bold small mb-1" for="qrTripFilter">
-                                    <i class="bi bi-bus-front me-1 text-primary"></i>Chuyến đang soát <span class="text-muted fw-normal">(tùy chọn)</span>
+                                <label class="form-label small mb-1" for="qrTripFilter">
+                                    <i class="bi bi-bus-front me-1 text-primary"></i>Chuyến đang soát <span class="text-muted fw-normal">(tùy chọn kiểm tra đúng chuyến)</span>
                                 </label>
-                                <select id="qrTripFilter" class="form-select form-select-sm">
+                                <select id="qrTripFilter" class="form-select form-select-sm tabular-nums">
                                     <option value="">Tất cả các chuyến</option>
                                 </select>
                             </div>
                             <div class="col-sm-6">
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" role="switch" id="autoCheckInSwitch">
-                                    <label class="form-check-label fw-semibold small" for="autoCheckInSwitch">
+                                    <label class="form-check-label fw-semibold small text-dark" for="autoCheckInSwitch">
                                         Tự động soát vé (Auto Check-in)
                                     </label>
                                 </div>
@@ -62,34 +119,42 @@
                             <div class="col-sm-6">
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" role="switch" id="qrSoundSwitch" checked>
-                                    <label class="form-check-label fw-semibold small" for="qrSoundSwitch">
+                                    <label class="form-check-label fw-semibold small text-dark" for="qrSoundSwitch">
                                         Âm thanh báo hiệu
                                     </label>
                                 </div>
-                                <div class="small text-muted">Phát âm thanh phân biệt vé hợp lệ và cảnh báo lỗi</div>
+                                <div class="small text-muted">Phát tiếng bíp phân biệt hợp lệ &amp; cảnh báo lỗi</div>
                             </div>
                         </div>
                     </div>
 
                     <div id="qrScanResultCard" class="border rounded-4 p-4 bg-white text-center text-muted">
-                        <i class="bi bi-qr-code-scan fs-1 d-block mb-2 text-primary opacity-75"></i>
-                        <div class="fw-semibold text-dark">Đang chờ quét mã QR...</div>
-                        <div class="small">Thông tin hành khách, chuyến xe và trạng thái vé sẽ hiển thị tức thì tại đây.</div>
+                        <div class="stat-chip bg-primary-subtle text-primary mx-auto mb-2" style="width:52px;height:52px;border-radius:14px;">
+                            <i class="bi bi-qr-code-scan"></i>
+                        </div>
+                        <div class="fw-bold text-dark">Đang chờ quét mã QR...</div>
+                        <div class="small">Thông tin hành khách, số ghế và trạng thái vé sẽ hiển thị tức thì tại đây.</div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="card-header bg-white py-3 border-0">
+    <div class="card overflow-hidden">
+        <div class="card-header py-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                <h1 class="fs-4 fw-bold text-dark mb-0"><i class="bi bi-qr-code-scan text-warning me-2"></i>Soát Vé & Check-in Hành Khách</h1>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-qr-code-scan"></i></div>
+                    <div>
+                        <h1 class="fs-4 fw-bold text-dark mb-0">Soát Vé &amp; Check-in Hành Khách</h1>
+                        <p class="text-muted small mb-0">Quét mã QR lên xe hoặc tra cứu thủ công theo mã vé, SĐT</p>
+                    </div>
+                </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <button type="button" id="btnToggleQrScanner" class="btn btn-warning fw-bold shadow-sm">
+                    <button type="button" id="btnToggleQrScanner" class="btn btn-cta">
                         <i class="bi bi-camera-fill me-1"></i>Mở Camera Quét QR
                     </button>
-                    <span id="ticketCountBadge" class="badge bg-light text-dark border py-2 px-3"></span>
+                    <span id="ticketCountBadge" class="badge status-badge status-badge-neutral py-2 px-3 tabular-nums"></span>
                 </div>
             </div>
             <form id="ticketSearchForm" class="row g-2">
@@ -111,36 +176,41 @@
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-warning">
+                    <thead>
                     <tr><th class="ps-4">Mã vé</th><th>Hành khách</th><th>Chuyến xe</th><th>Ghế</th><th>Giá vé</th><th>Trạng thái</th><th class="text-end pe-4">Thao tác soát vé</th></tr>
                     </thead>
-                    <tbody id="ticketsTableBody"><tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                    <tbody id="ticketsTableBody"><tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr></tbody>
                 </table>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modal xác nhận hoàn tiền (dùng chung cho mọi dòng) -->
-<div class="modal fade" id="refundConfirmModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content rounded-4 border-0 shadow">
-            <div class="modal-header bg-warning">
-                <h2 class="fs-5 modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Xác Nhận Hoàn Tiền</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<!-- Modal xác nhận hoàn tiền -->
+<div class="modal fade" id="refundConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-warning-subtle text-warning-emphasis" style="width:36px;height:36px;border-radius:10px;font-size:1rem;">
+                        <i class="bi bi-cash-coin"></i>
+                    </span>
+                    <h2 class="fs-5 modal-title">Xác Nhận Hoàn Tiền</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body p-4">
-                <p class="mb-2">Xác nhận đã chuyển khoản hoàn tiền cho vé <strong id="refundModalTicketCode" class="font-monospace"></strong>.</p>
-                <div class="bg-light rounded-3 p-3 border mb-3 small" id="refundModalDetails"></div>
+                <p class="mb-2">Xác nhận đã chuyển khoản hoàn tiền cho vé <strong id="refundModalTicketCode" class="font-monospace text-primary"></strong>.</p>
+                <div class="surface-subtle p-3 mb-3 small" id="refundModalDetails"></div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold small" for="refundModalNote">Mã giao dịch / Ghi chú hoàn tiền <span class="text-muted fw-normal">(không bắt buộc, tối đa 255 ký tự)</span></label>
+                    <label class="form-label small" for="refundModalNote">Mã giao dịch / Ghi chú hoàn tiền <span class="text-muted fw-normal">(không bắt buộc, tối đa 255 ký tự)</span></label>
                     <input type="text" id="refundModalNote" class="form-control form-control-sm" maxlength="255" placeholder="VD: FT261128000123 - Đã chuyển khoản">
                 </div>
                 <div class="alert alert-secondary small mb-0"><i class="bi bi-info-circle me-1"></i>Chỉ bấm xác nhận sau khi đã thực sự chuyển khoản/trả tiền mặt cho khách ngoài hệ thống.</div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Chưa xong</button>
-                <button type="button" class="btn btn-warning fw-semibold" id="refundModalConfirmBtn"><i class="bi bi-check-circle me-1"></i>Đã hoàn tiền xong</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Chưa xong</button>
+                <button type="button" class="btn btn-primary fw-semibold" id="refundModalConfirmBtn"><i class="bi bi-check-circle me-1"></i>Đã hoàn tiền xong</button>
             </div>
         </div>
     </div>

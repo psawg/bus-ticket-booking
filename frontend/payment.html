@@ -10,14 +10,72 @@
     <link rel="stylesheet" href="/css/theme.css">
     <style>
         @keyframes countdownPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.45); }
-            50% { box-shadow: 0 0 0 6px rgba(220, 53, 69, 0); }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+            50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
         }
-        #countdownBadge.is-urgent { animation: countdownPulse 1.1s ease-out infinite; }
+        .hold-banner {
+            background-color: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid #f59e0b;
+            border-radius: 16px;
+            box-shadow: var(--shadow-card);
+            padding: 1rem 1.25rem;
+        }
+        .countdown-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background-color: #fffbeb;
+            border: 1.5px solid #f59e0b;
+            color: #b45309;
+            border-radius: 9999px;
+            padding: 0.42rem 1.05rem;
+            font-size: 1.05rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+        #countdownBadge.is-urgent {
+            background-color: #fef2f2;
+            border-color: #dc2626;
+            color: #b91c1c;
+            animation: countdownPulse 1.1s ease-out infinite;
+        }
         .vnpay-chip {
-            width: 52px; height: 52px; border-radius: 1rem; display: flex; align-items: center; justify-content: center;
-            font-weight: 800; letter-spacing: -0.02em; font-size: 0.78rem;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; flex-shrink: 0;
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            font-size: 0.76rem;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(29, 78, 216, 0.25);
+        }
+        .pay-method-card {
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 12px;
+            background-color: #ffffff;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        .pay-method-card:hover {
+            border-color: var(--brand-border);
+            background-color: var(--bg-surface-subtle);
+        }
+        .pay-method-card:has(input:checked) {
+            border-color: var(--brand-vivid);
+            background-color: var(--brand-subtle);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        @media (min-width: 992px) {
+            .order-summary-sticky {
+                position: sticky;
+                top: 92px;
+            }
         }
     </style>
 </head>
@@ -26,93 +84,156 @@
 <div id="navbar"></div>
 
 <div class="container my-4">
-    <div class="alert alert-warning border-0 shadow-sm rounded-4 d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div class="fw-semibold">
-            <i class="bi bi-hourglass-split me-2"></i>
-            Hệ thống đang giữ ghế <strong id="seatListTop">...</strong> cho bạn. Vui lòng hoàn tất thanh toán trước khi hết giờ!
+    <div class="hold-banner d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <span class="stat-chip bg-warning-subtle text-warning-emphasis" style="width:42px;height:42px;border-radius:12px;font-size:1.15rem;">
+                <i class="bi bi-hourglass-split"></i>
+            </span>
+            <div>
+                <div class="fw-bold text-dark">Đang giữ chỗ tạm thời cho ghế <span class="text-primary" id="seatListTop">...</span></div>
+                <div class="small text-muted">Vui lòng hoàn tất thanh toán trong thời gian quy định để xuất mã vé QR</div>
+            </div>
         </div>
-        <span class="badge bg-danger fs-6 px-3 py-2" id="countdownBadge">--:--</span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted fw-semibold d-none d-sm-inline">Thời gian còn lại:</span>
+            <span class="countdown-pill" id="countdownBadge">--:--</span>
+        </div>
     </div>
-    <div id="roundTripBanner" class="alert alert-info border-0 shadow-sm rounded-4 d-none">
+
+    <div id="roundTripBanner" class="alert alert-info d-none mb-4">
         <i class="bi bi-arrow-repeat me-2"></i>Vé khứ hồi: đây là thanh toán <strong>1 lần duy nhất cho cả chiều đi và chiều về</strong> (xem chi tiết từng chuyến bên dưới).
     </div>
     <div id="flash"></div>
 
-    <div class="row g-4">
+    <div class="row g-4 align-items-start">
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white py-3 border-0">
-                    <h1 class="fs-5 fw-bold text-primary mb-0"><i class="bi bi-wallet2 me-2"></i>Cổng Thanh Toán VNPay</h1>
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-primary-subtle text-primary" style="width:38px;height:38px;border-radius:10px;font-size:1.05rem;">
+                        <i class="bi bi-wallet2"></i>
+                    </span>
+                    <div>
+                        <h1 class="fs-5 fw-bold text-dark mb-0">Phương Thức Thanh Toán</h1>
+                        <div class="small text-muted">Kết nối cổng thanh toán trực tuyến VNPay an toàn</div>
+                    </div>
                 </div>
                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                     <div>
-                        <div class="d-flex align-items-center gap-3 p-3 bg-light border rounded-4 mb-3">
+                        <div class="d-flex align-items-center gap-3 p-3 surface-subtle mb-4">
                             <div class="vnpay-chip">VNPAY</div>
                             <div>
-                                <div class="fw-bold text-dark">Thanh toán trực tuyến chuẩn VNPay 2.1.0</div>
-                                <div class="small text-muted">Bảo mật chữ ký HMAC-SHA512 · Xác nhận tự động tức thì</div>
+                                <div class="fw-bold text-dark">Cổng thanh toán chuẩn VNPay 2.1.0</div>
+                                <div class="small text-muted">Xác thực chữ ký số HMAC-SHA512 · Cấp vé điện tử tự động ngay sau giao dịch</div>
                             </div>
                         </div>
 
                         <div class="mb-4">
-                            <div class="small fw-bold text-muted text-uppercase mb-2">Chọn phương thức thanh toán</div>
+                            <div class="small fw-bold text-muted text-uppercase mb-2" style="letter-spacing:0.04em;">Chọn kênh thanh toán</div>
                             <div class="d-grid gap-2">
-                                <label class="d-flex align-items-center gap-3 p-3 border rounded-3 bg-white" style="cursor: pointer;">
+                                <label class="pay-method-card d-flex align-items-center gap-3 p-3">
                                     <input class="form-check-input m-0" type="radio" name="vnpBankCode" value="VNBANK" checked>
-                                    <i class="bi bi-credit-card-2-front fs-4 text-primary"></i>
+                                    <span class="stat-chip bg-primary-subtle text-primary" style="width:40px;height:40px;border-radius:10px;font-size:1.15rem;">
+                                        <i class="bi bi-credit-card-2-front"></i>
+                                    </span>
                                     <div>
-                                        <div class="fw-semibold text-dark">Thẻ ATM / Tài khoản ngân hàng nội địa</div>
-                                        <div class="small text-muted">Hỗ trợ hơn 40 ngân hàng nội địa (kèm thẻ test NCB)</div>
+                                        <div class="fw-bold text-dark">Thẻ ATM / Tài khoản ngân hàng nội địa</div>
+                                        <div class="small text-muted">Hỗ trợ hơn 40 ngân hàng Việt Nam (kèm thẻ Sandbox NCB)</div>
                                     </div>
                                 </label>
-                                <label class="d-flex align-items-center gap-3 p-3 border rounded-3 bg-white" style="cursor: pointer;">
+                                <label class="pay-method-card d-flex align-items-center gap-3 p-3">
                                     <input class="form-check-input m-0" type="radio" name="vnpBankCode" value="VNPAYQR">
-                                    <i class="bi bi-qr-code-scan fs-4 text-success"></i>
+                                    <span class="stat-chip bg-success-subtle text-success" style="width:40px;height:40px;border-radius:10px;font-size:1.15rem;">
+                                        <i class="bi bi-qr-code-scan"></i>
+                                    </span>
                                     <div>
-                                        <div class="fw-semibold text-dark">Quét mã VNPAY-QR</div>
-                                        <div class="small text-muted">Thanh toán nhanh bằng ứng dụng ngân hàng hoặc ví điện tử</div>
+                                        <div class="fw-bold text-dark">Quét mã VNPAY-QR</div>
+                                        <div class="small text-muted">Thanh toán siêu tốc trên ứng dụng Mobile Banking hoặc ví điện tử</div>
                                     </div>
                                 </label>
-                                <label class="d-flex align-items-center gap-3 p-3 border rounded-3 bg-white" style="cursor: pointer;">
+                                <label class="pay-method-card d-flex align-items-center gap-3 p-3">
                                     <input class="form-check-input m-0" type="radio" name="vnpBankCode" value="INTCARD">
-                                    <i class="bi bi-globe2 fs-4 text-info-emphasis"></i>
+                                    <span class="stat-chip bg-warning-subtle text-warning-emphasis" style="width:40px;height:40px;border-radius:10px;font-size:1.15rem;">
+                                        <i class="bi bi-globe2"></i>
+                                    </span>
                                     <div>
-                                        <div class="fw-semibold text-dark">Thẻ thanh toán quốc tế</div>
-                                        <div class="small text-muted">Visa, Mastercard, JCB</div>
+                                        <div class="fw-bold text-dark">Thẻ thanh toán quốc tế</div>
+                                        <div class="small text-muted">Chấp nhận thẻ Visa, Mastercard, JCB</div>
                                     </div>
                                 </label>
                             </div>
                         </div>
                     </div>
-                    <div class="d-grid gap-2">
-                        <button type="button" id="btnVnPay" class="btn btn-primary fw-bold shadow-sm py-2">
-                            <i class="bi bi-lock-fill me-2"></i>Thanh Toán Ngay Qua VNPay
+
+                    <div class="d-grid gap-2 pt-2">
+                        <button type="button" id="btnVnPay" class="btn btn-cta py-2 fs-6">
+                            <i class="bi bi-shield-lock-fill me-2"></i>Thanh Toán Ngay Qua VNPay
                         </button>
                         <button type="button" id="btnCancel" class="btn btn-outline-danger fw-semibold">
-                            <i class="bi bi-x-circle me-1"></i>Hủy giao dịch & Chọn lại ghế
+                            <i class="bi bi-x-circle me-1"></i>Hủy giao dịch &amp; Chọn lại ghế
                         </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="col-lg-5">
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-header bg-primary text-white py-3 rounded-top-4">
-                    <h2 class="fs-5 fw-bold mb-0"><i class="bi bi-receipt me-2"></i>Chi Tiết Đơn Đặt Vé</h2>
+        <div class="col-lg-5 order-summary-sticky">
+            <div class="card">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <span class="stat-chip bg-primary-subtle text-primary" style="width:38px;height:38px;border-radius:10px;font-size:1.05rem;">
+                        <i class="bi bi-receipt-cutoff"></i>
+                    </span>
+                    <div>
+                        <h2 class="fs-5 fw-bold text-dark mb-0">Chi Tiết Đơn Đặt Vé</h2>
+                        <div class="small text-muted">Đối soát thông tin trước khi thanh toán</div>
+                    </div>
                 </div>
                 <div class="card-body p-4">
-                    <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Mã giao dịch:</span><span class="fw-bold font-monospace text-primary" id="paymentRef"></span></div>
-                    <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Hành khách:</span><span class="fw-bold" id="passengerName"></span></div>
-                    <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Số điện thoại:</span><span id="passengerPhone"></span></div>
-                    <div class="d-flex justify-content-between mb-3 small"><span class="text-muted">Email nhận vé:</span><span id="passengerEmail"></span></div>
+                    <div class="surface-subtle p-3 mb-3 small">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Mã giao dịch:</span>
+                            <span class="fw-bold font-monospace text-primary tabular-nums" id="paymentRef"></span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Hành khách:</span>
+                            <span class="fw-bold text-dark" id="passengerName"></span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Số điện thoại:</span>
+                            <span class="fw-medium text-dark tabular-nums" id="passengerPhone"></span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Email nhận vé:</span>
+                            <span class="fw-medium text-dark text-break text-end" id="passengerEmail"></span>
+                        </div>
+                    </div>
 
-                    <!-- 1 khối cho mỗi chuyến (vé khứ hồi sẽ có 2 khối: chiều đi + chiều về) -->
+                    <!-- 1 khối cho mỗi chuyến (vé khứ hồi có 2 khối: chiều đi + chiều về) -->
                     <div id="tripLegsContainer" class="mb-3"></div>
 
-                    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Tạm tính:</span><span id="subtotalAmount">—</span></div>
-                    <div class="d-flex justify-content-between small mb-2"><span class="text-muted">Khuyến mãi:</span><span class="text-success fw-semibold" id="discountAmount">0 đ</span></div>
-                    <div class="d-flex justify-content-between align-items-center pt-3 border-top"><span class="fw-bold">Tổng thanh toán:</span><span class="fs-4 fw-bold text-danger" id="totalAmount"></span></div>
+                    <!-- Thông tin mã khuyến mãi & Đối soát giá -->
+                    <div class="mb-3">
+                        <label class="form-label small text-muted mb-1" for="appliedCouponInput">Ưu đãi khuyến mãi của đơn</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-ticket-perforated text-primary"></i></span>
+                            <input type="text" id="appliedCouponInput" class="form-control font-monospace fw-semibold" value="Không áp dụng mã" readonly>
+                            <span id="appliedCouponBadge" class="input-group-text fw-semibold text-muted">Mặc định</span>
+                        </div>
+                    </div>
+
+                    <div class="surface-subtle p-3">
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-muted">Tổng gốc:</span>
+                            <span class="fw-semibold text-dark tabular-nums" id="subtotalAmount">—</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-muted">Giảm giá:</span>
+                            <span class="text-success fw-bold tabular-nums" id="discountAmount">0 đ</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="fw-bold text-dark">Thực thanh toán:</span>
+                            <span class="fs-4 fw-extrabold tabular-nums" style="color: var(--cta); font-weight: 800;" id="totalAmount"></span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

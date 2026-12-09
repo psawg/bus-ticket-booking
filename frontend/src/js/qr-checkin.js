@@ -43,8 +43,8 @@ export function classifyScanFeedback(scanResult) {
         case 'CHECKED_IN_OK':
             return {
                 tone: 'success',
-                cardClass: 'border-success bg-success-subtle',
-                badgeClass: 'bg-success text-white',
+                cardClass: 'qr-result-success',
+                badgeClass: 'status-badge status-badge-success',
                 badgeText: 'Đã lên xe',
                 icon: 'bi-check-circle-fill text-success',
                 title: 'Đã xác nhận lên xe thành công!',
@@ -55,8 +55,8 @@ export function classifyScanFeedback(scanResult) {
         case 'VALID':
             return {
                 tone: 'valid',
-                cardClass: 'border-primary bg-white',
-                badgeClass: 'bg-primary text-white',
+                cardClass: 'qr-result-valid',
+                badgeClass: 'status-badge status-badge-info',
                 badgeText: 'Vé hợp lệ',
                 icon: 'bi-patch-check-fill text-primary',
                 title: 'Vé hợp lệ — Sẵn sàng lên xe',
@@ -67,8 +67,8 @@ export function classifyScanFeedback(scanResult) {
         case 'ALREADY_CHECKED_IN':
             return {
                 tone: 'danger',
-                cardClass: 'border-danger bg-danger-subtle',
-                badgeClass: 'bg-danger text-white',
+                cardClass: 'qr-result-danger',
+                badgeClass: 'status-badge status-badge-danger',
                 badgeText: 'Đã sử dụng',
                 icon: 'bi-exclamation-octagon-fill text-danger',
                 title: 'Cảnh báo: Vé đã được check-in trước đó',
@@ -79,8 +79,8 @@ export function classifyScanFeedback(scanResult) {
         case 'CANCELLED':
             return {
                 tone: 'danger',
-                cardClass: 'border-danger bg-danger-subtle',
-                badgeClass: 'bg-danger text-white',
+                cardClass: 'qr-result-danger',
+                badgeClass: 'status-badge status-badge-danger',
                 badgeText: 'Vé đã hủy',
                 icon: 'bi-x-octagon-fill text-danger',
                 title: 'Cảnh báo: Vé đã bị hủy',
@@ -91,8 +91,8 @@ export function classifyScanFeedback(scanResult) {
         case 'UNPAID':
             return {
                 tone: 'danger',
-                cardClass: 'border-danger bg-danger-subtle',
-                badgeClass: 'bg-danger text-white',
+                cardClass: 'qr-result-danger',
+                badgeClass: 'status-badge status-badge-danger',
                 badgeText: 'Chưa thanh toán',
                 icon: 'bi-exclamation-triangle-fill text-danger',
                 title: 'Cảnh báo: Vé chưa thanh toán',
@@ -103,8 +103,8 @@ export function classifyScanFeedback(scanResult) {
         case 'WRONG_TRIP':
             return {
                 tone: 'danger',
-                cardClass: 'border-danger bg-danger-subtle',
-                badgeClass: 'bg-danger text-white',
+                cardClass: 'qr-result-danger',
+                badgeClass: 'status-badge status-badge-danger',
                 badgeText: 'Sai chuyến xe',
                 icon: 'bi-sign-stop-fill text-danger',
                 title: 'Cảnh báo: Vé không thuộc chuyến đang soát',
@@ -116,8 +116,8 @@ export function classifyScanFeedback(scanResult) {
         default:
             return {
                 tone: 'danger',
-                cardClass: 'border-danger bg-danger-subtle',
-                badgeClass: 'bg-danger text-white',
+                cardClass: 'qr-result-danger',
+                badgeClass: 'status-badge status-badge-danger',
                 badgeText: 'Không hợp lệ',
                 icon: 'bi-question-octagon-fill text-danger',
                 title: 'Cảnh báo: Không tìm thấy vé',

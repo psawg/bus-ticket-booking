@@ -13,41 +13,47 @@
 <div id="navbar"></div>
 
 <div class="container my-4" style="max-width: 650px;">
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="card-header bg-danger text-white py-3">
-            <h1 class="fs-5 card-title fw-bold mb-0"><i class="bi bi-calendar2-plus me-2"></i><span id="formTitle">Thêm Chuyến Xe Mới</span></h1>
+    <div class="card overflow-hidden">
+        <div class="card-header py-3 d-flex align-items-center gap-2">
+            <span class="stat-chip bg-primary-subtle text-primary" style="width:38px;height:38px;border-radius:10px;font-size:1.05rem;">
+                <i class="bi bi-calendar2-plus"></i>
+            </span>
+            <div>
+                <h1 class="fs-5 fw-bold text-dark mb-0"><span id="formTitle">Thêm Chuyến Xe Mới</span></h1>
+                <div class="small text-muted">Chọn tuyến đường, xe phụ trách, khung giờ và đơn giá</div>
+            </div>
         </div>
         <div class="card-body p-4">
             <div id="flash"></div>
             <form id="tripForm">
                 <div class="mb-3">
-                    <label class="form-label fw-bold text-secondary" for="routeId">Chọn tuyến đường</label>
+                    <label class="form-label small" for="routeId">Chọn tuyến đường <span class="text-danger">*</span></label>
                     <select class="form-select" id="routeId" required><option value="">-- Chọn tuyến --</option></select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold text-secondary" for="busId">Chọn xe phụ trách</label>
+                    <label class="form-label small" for="busId">Chọn xe phụ trách <span class="text-danger">*</span></label>
                     <select class="form-select" id="busId" required><option value="">-- Chọn xe khách --</option></select>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold text-secondary" for="departureTime">Thời gian khởi hành</label>
-                        <input type="datetime-local" class="form-control" id="departureTime" required>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small" for="departureTime">Thời gian khởi hành <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control tabular-nums" id="departureTime" required>
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold text-secondary" for="arrivalTime">Thời gian đến nơi</label>
-                        <input type="datetime-local" class="form-control" id="arrivalTime" required>
+                    <div class="col-md-6">
+                        <label class="form-label small" for="arrivalTime">Thời gian đến nơi <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control tabular-nums" id="arrivalTime" required>
                     </div>
                 </div>
                 <div class="mb-4">
-                    <label class="form-label fw-bold text-secondary" for="price">Giá vé (VNĐ)</label>
+                    <label class="form-label small" for="price">Đơn giá vé (VNĐ) <span class="text-danger">*</span></label>
                     <div class="input-group">
-                        <span class="input-group-text bg-light text-success fw-bold">đ</span>
-                        <input type="number" step="1000" class="form-control" id="price" placeholder="Ví dụ: 250000" required>
+                        <span class="input-group-text text-primary fw-bold">đ</span>
+                        <input type="number" step="1000" class="form-control tabular-nums fw-semibold" id="price" placeholder="Ví dụ: 250000" required>
                     </div>
                 </div>
-                <div class="d-flex justify-content-between pt-2">
+                <div class="d-flex justify-content-between pt-3 border-top">
                     <a href="trips.html" class="btn btn-outline-secondary fw-semibold"><i class="bi bi-arrow-left me-1"></i>Quay lại danh sách</a>
-                    <button type="submit" class="btn btn-danger fw-bold shadow-sm px-4"><i class="bi bi-check-circle me-1"></i>Lưu chuyến xe</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4"><i class="bi bi-check2-circle me-1"></i>Lưu chuyến xe</button>
                 </div>
             </form>
         </div>
@@ -67,7 +73,6 @@
     const $ = (id) => document.getElementById(id);
     const flashBox = $('flash');
     const id = queryParam('id');
-    // "2026-11-26T08:00:00" -> "2026-11-26T08:00" cho input datetime-local
     const toInputValue = (iso) => (iso ? String(iso).slice(0, 16) : '');
 
     async function load() {

@@ -14,23 +14,29 @@
 
 <div class="container my-4">
     <div id="flash"></div>
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
-            <div>
-                <h1 class="fs-4 fw-bold text-primary mb-1"><i class="bi bi-calendar-week me-2"></i>Lịch Chuyến Xe Điều Hành</h1>
-                <p class="text-muted small mb-0">Theo dõi tình trạng lấp đầy ghế và kiểm tra hành khách từng chuyến</p>
+    <div class="card overflow-hidden">
+        <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-chip bg-primary-subtle text-primary"><i class="bi bi-calendar-week"></i></div>
+                <div>
+                    <h1 class="fs-4 fw-bold text-dark mb-0">Lịch Chuyến Xe Điều Hành</h1>
+                    <p class="text-muted small mb-0">Theo dõi tình trạng lấp đầy ghế và danh sách hành khách từng chuyến</p>
+                </div>
             </div>
-            <a href="employee-tickets.html" class="btn btn-warning fw-bold shadow-sm"><i class="bi bi-qr-code-scan me-1"></i>Soát vé nhanh</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="employee-pos.html" class="btn btn-outline-primary fw-semibold"><i class="bi bi-shop me-1"></i>Bán vé POS</a>
+                <a href="employee-tickets.html" class="btn btn-cta"><i class="bi bi-qr-code-scan me-1"></i>Soát vé QR</a>
+            </div>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-primary text-primary">
+                    <thead>
                     <tr>
-                        <th class="ps-4">Mã chuyến</th><th>Tuyến đường</th><th>Xe & Biển số</th><th>Giờ khởi hành</th><th>Tình trạng ghế</th><th class="text-end pe-4">Nghiệp vụ</th>
+                        <th class="ps-4">Mã chuyến</th><th>Tuyến đường</th><th>Xe &amp; Biển số</th><th>Giờ khởi hành</th><th>Tình trạng ghế</th><th class="text-end pe-4">Nghiệp vụ</th>
                     </tr>
                     </thead>
-                    <tbody id="tripsBody"><tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                    <tbody id="tripsBody"><tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -54,15 +60,28 @@
         try {
             const data = await gql('query { allTrips { id departureTime bookedSeats bus { busName licensePlate seatCount } route { departure destination } } }');
             const trips = [...(data.allTrips ?? [])].sort((a, b) => String(a.departureTime).localeCompare(String(b.departureTime)));
-            document.getElementById('tripsBody').innerHTML = trips.length ? trips.map((t) => `
+            document.getElementById('tripsBody').innerHTML = trips.length ? trips.map((t) => {
+                const sold = (t.bookedSeats ?? []).length;
+                const cap = t.bus?.seatCount ?? 0;
+                const pct = cap > 0 ? Math.min(100, Math.round((sold * 100) / cap)) : 0;
+                return `
                 <tr>
-                    <td class="ps-4"><span class="badge bg-secondary">#${t.id}</span></td>
+                    <td class="ps-4"><span class="badge status-badge status-badge-neutral tabular-nums">#${t.id}</span></td>
                     <td class="fw-bold text-dark">${t.route ? `${escapeHtml(t.route.departure)} ➔ ${escapeHtml(t.route.destination)}` : ''}</td>
-                    <td>${t.bus ? `<span class="fw-semibold">${escapeHtml(t.bus.busName)}</span><br><span class="badge bg-light text-dark border font-monospace">${escapeHtml(t.bus.licensePlate)}</span>` : ''}</td>
-                    <td class="small"><i class="bi bi-clock text-success me-1"></i>${formatDateTime(t.departureTime)}</td>
-                    <td><span class="badge bg-info text-dark fs-6">${(t.bookedSeats ?? []).length} / ${t.bus?.seatCount ?? 0} ghế</span></td>
-                    <td class="text-end pe-4"><a href="employee-trip-passengers.html?tripId=${t.id}" class="btn btn-sm btn-primary fw-bold"><i class="bi bi-people-fill me-1"></i>Danh sách khách & Check-in</a></td>
-                </tr>`).join('') : '<tr><td colspan="6" class="text-center py-4 text-muted">Hiện chưa có chuyến xe nào được lên lịch.</td></tr>';
+                    <td>${t.bus ? `<div class="fw-semibold text-dark">${escapeHtml(t.bus.busName)}</div><span class="plate-pill mt-1">${escapeHtml(t.bus.licensePlate)}</span>` : ''}</td>
+                    <td class="small tabular-nums"><i class="bi bi-clock text-primary me-1"></i>${formatDateTime(t.departureTime)}</td>
+                    <td style="min-width: 150px;">
+                        <div class="d-flex justify-content-between small mb-1 tabular-nums">
+                            <span class="fw-semibold text-dark">${sold} / ${cap} ghế</span>
+                            <span class="text-muted">${pct}%</span>
+                        </div>
+                        <div class="progress" style="height: 6px; background-color: var(--ink-200);">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: ${pct}%"></div>
+                        </div>
+                    </td>
+                    <td class="text-end pe-4"><a href="employee-trip-passengers.html?tripId=${t.id}" class="btn btn-sm btn-primary fw-semibold"><i class="bi bi-people-fill me-1"></i>Danh sách khách &amp; Check-in</a></td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="6" class="text-center py-4 text-muted">Hiện chưa có chuyến xe nào được lên lịch.</td></tr>';
         } catch (error) {
             document.getElementById('tripsBody').innerHTML = '';
             showAlert(flashBox, 'danger', error.message);

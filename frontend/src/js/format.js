@@ -64,25 +64,31 @@ export function destImage(destination) {
     return match ? `/images/destinations/${match[1]}.jpg` : '/images/banners/hero-banner.jpg';
 }
 
-// Badge trạng thái vé dùng chung cho Vé của tôi / Soát vé / Quản lý vé
+// Badge trạng thái vé dùng chung cho Vé của tôi / Soát vé / Quản lý vé (Pastel Light Mode — WCAG AA)
 export function ticketStatusBadge(ticket) {
     const { status, paymentStatus } = ticket;
     if (status === 'PENDING_PAYMENT') {
-        return '<span class="badge bg-info text-dark"><i class="bi bi-hourglass-split me-1"></i>Chờ thanh toán</span>';
+        return '<span class="badge status-badge status-badge-warning"><i class="bi bi-hourglass-split"></i>Chờ thanh toán</span>';
     }
-    if (status === 'BOOKED') return '<span class="badge bg-warning text-dark">Chờ lên xe</span>';
-    if (status === 'CHECKED_IN') return '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Đã lên xe</span>';
+    if (status === 'BOOKED') {
+        return '<span class="badge status-badge status-badge-success"><i class="bi bi-ticket-perforated"></i>Chờ lên xe</span>';
+    }
+    if (status === 'CHECKED_IN') {
+        return '<span class="badge status-badge status-badge-success"><i class="bi bi-check-circle-fill"></i>Đã lên xe</span>';
+    }
     if (paymentStatus === 'REFUND_PENDING') {
-        return '<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Đã hủy — Chờ hoàn tiền</span>';
+        return '<span class="badge status-badge status-badge-warning"><i class="bi bi-hourglass-split"></i>Đã hủy — Chờ hoàn tiền</span>';
     }
     if (paymentStatus === 'REFUNDED') {
-        return '<span class="badge bg-info-subtle text-info-emphasis border"><i class="bi bi-check2-circle me-1"></i>Đã hủy — Đã hoàn tiền</span>';
+        return '<span class="badge status-badge status-badge-info"><i class="bi bi-check2-circle"></i>Đã hủy — Đã hoàn tiền</span>';
     }
     if (paymentStatus === 'PAID') {
-        return '<span class="badge bg-secondary-subtle text-dark border"><i class="bi bi-slash-circle me-1"></i>Đã hủy — Không hoàn tiền</span>';
+        return '<span class="badge status-badge status-badge-danger"><i class="bi bi-slash-circle"></i>Đã hủy — Không hoàn tiền</span>';
     }
-    if (paymentStatus === 'EXPIRED') return '<span class="badge bg-secondary">Hết hạn / Chưa thanh toán</span>';
-    return '<span class="badge bg-secondary">Đã hủy</span>';
+    if (paymentStatus === 'EXPIRED') {
+        return '<span class="badge status-badge status-badge-danger"><i class="bi bi-clock-history"></i>Hết hạn / Chưa thanh toán</span>';
+    }
+    return '<span class="badge status-badge status-badge-danger"><i class="bi bi-x-circle"></i>Đã hủy</span>';
 }
 
 export function seatsLabel(seats) {

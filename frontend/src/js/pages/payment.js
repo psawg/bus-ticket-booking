@@ -11,7 +11,7 @@ const flashBox = $('flash');
 renderFlash(flashBox);
 
 const paymentRef = queryParam('ref');
-let soleTripId = null; // chỉ có giá trị khi đơn này chỉ gồm 1 chuyến (vé một chiều)
+let soleTripId = null;
 
 function startCountdown(seconds) {
     let remaining = seconds;
@@ -31,15 +31,15 @@ function startCountdown(seconds) {
     tick();
 }
 
-// 1 khối hiển thị cho mỗi chuyến trong đơn (vé khứ hồi có 2 khối: chiều đi + chiều về)
 function tripLegHtml(trip, seats) {
     const route = trip?.route ? `${escapeHtml(trip.route.departure)} ➔ ${escapeHtml(trip.route.destination)}` : '';
     const bus = trip?.bus ? `${escapeHtml(trip.bus.busName)} (${escapeHtml(trip.bus.licensePlate)})` : '';
-    return `<div class="bg-light rounded-3 p-3 border mb-2">
+    const seatPills = seats.map((s) => `<span class="seat-pill me-1">${escapeHtml(s)}</span>`).join('');
+    return `<div class="surface-subtle p-3 mb-2">
         <div class="fw-bold text-primary mb-1">${route}</div>
-        <div class="small text-muted mb-1">${bus}</div>
-        <div class="small text-muted">Khởi hành: <strong class="text-dark">${formatDateTime(trip?.departureTime)}</strong></div>
-        <div class="small text-muted">Ghế: <span class="badge bg-dark">${escapeHtml(seats.join(', '))}</span></div>
+        <div class="small text-muted mb-1"><i class="bi bi-bus-front me-1"></i>${bus}</div>
+        <div class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>Khởi hành: <strong class="text-dark tabular-nums">${formatDateTime(trip?.departureTime)}</strong></div>
+        <div class="small text-muted d-flex align-items-center flex-wrap gap-1"><span>Ghế:</span>${seatPills}</div>
     </div>`;
 }
 
@@ -70,11 +70,10 @@ async function load() {
     $('paymentRef').textContent = order.paymentRef;
     $('passengerName').textContent = first.passengerName;
     $('passengerPhone').textContent = first.passengerPhone;
-    $('passengerEmail').textContent = first.passengerEmail ?? '';
+    $('passengerEmail').textContent = first.passengerEmail || '—';
 
     $('roundTripBanner').classList.toggle('d-none', tripIds.length <= 1);
 
-    // Gộp vé theo từng chuyến để hiển thị 1 khối/chuyến (vé khứ hồi: chiều đi + chiều về)
     const seatsByTrip = new Map();
     order.tickets.forEach((t) => {
         const id = t.trip?.id;
@@ -95,6 +94,21 @@ async function load() {
         ? `-${formatMoney(order.discountAmount)}${order.couponCode ? ` (${order.couponCode})` : ''}`
         : '0 đ';
     $('totalAmount').textContent = formatMoney(order.totalAmount);
+
+    const couponInput = $('appliedCouponInput');
+    const couponBadge = $('appliedCouponBadge');
+    if (couponInput && couponBadge) {
+        if (order.couponCode) {
+            couponInput.value = order.couponCode;
+            couponBadge.textContent = 'Đã áp dụng';
+            couponBadge.className = 'input-group-text fw-bold text-success bg-success-subtle border-success-subtle';
+        } else {
+            couponInput.value = 'Không áp dụng mã';
+            couponBadge.textContent = '0 đ';
+            couponBadge.className = 'input-group-text fw-semibold text-muted';
+        }
+    }
+
     startCountdown(order.remainingSeconds);
 }
 
@@ -136,7 +150,7 @@ if (user) {
         window.location.href = 'my-tickets.html';
     } else {
         load().catch((error) => {
-            if (error.redirecting) return; // đang về trang đăng nhập, giữ ?next= trỏ lại đơn này
+            if (error.redirecting) return;
             setFlash('danger', error.message);
             window.location.href = 'my-tickets.html';
         });

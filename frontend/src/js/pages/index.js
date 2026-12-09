@@ -5,6 +5,8 @@ import { renderFlash, showAlert } from '../flash.js';
 import {
     buildReturnPrecheckVars,
     busImage,
+    busTypeCode,
+    busTypeLabel,
     destImage,
     escapeHtml,
     filterEligibleReturnTrips,
@@ -39,7 +41,6 @@ const SEARCH = `query($dep: String, $dest: String, $date: String, $busType: Stri
 
 // ===== Khôi phục bộ lọc từ URL (để có thể chia sẻ / tải lại trang) =====
 const params = new URLSearchParams(window.location.search);
-// Vé khứ hồi: có mặt khi khách đã chọn ghế chiều đi (id chuyến đi đó) và giờ đang ở bước chọn chuyến VỀ
 const pickReturnForTripId = params.get('pickReturnFor');
 
 $('departureInput').value = (pickReturnForTripId ? params.get('returnDep') : params.get('departure')) ?? '';
@@ -138,14 +139,36 @@ function syncUrl(f) {
 
 function ratingHtml(routeId) {
     const r = ratings[routeId];
-    if (!r || !r.count) return '';
-    return `<div class="small mb-2"><span class="text-accent"><i class="bi bi-star-fill"></i></span>
-        <span class="fw-semibold">${r.average.toFixed(1)}</span> <span class="text-muted">(${r.count} đánh giá)</span></div>`;
+    if (!r || !r.count) {
+        return `<span class="small text-muted"><i class="bi bi-star text-accent me-1"></i>Chưa có đánh giá</span>`;
+    }
+    return `<span class="small d-inline-flex align-items-center gap-1">
+        <i class="bi bi-star-fill text-accent"></i>
+        <strong class="text-dark tabular-nums">${r.average.toFixed(1)}</strong>
+        <span class="text-muted">(${r.count})</span>
+    </span>`;
 }
 
-// Bước chọn chuyến VỀ: đi thẳng sang chọn ghế, mang theo id chuyến đi đã chọn ghế trước đó
-// Tìm chuyến bình thường (khứ hồi): mang theo tiêu chí tìm chuyến về (đảo chiều đi/đến) để hỏi lại sau khi chọn ghế chiều đi
-// Một chiều: giữ nguyên như cũ
+function splitIsoParts(iso) {
+    if (!iso) return { time: '--:--', date: '' };
+    const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    if (!m) return { time: String(iso), date: '' };
+    return { time: `${m[4]}:${m[5]}`, date: `${m[3]}/${m[2]}/${m[1]}` };
+}
+
+function computeDurationLabel(depIso, arrIso) {
+    if (!depIso || !arrIso) return 'Chạy thẳng';
+    const depMs = new Date(depIso).getTime();
+    const arrMs = new Date(arrIso).getTime();
+    if (Number.isNaN(depMs) || Number.isNaN(arrMs) || arrMs <= depMs) return 'Chạy thẳng';
+    const mins = Math.round((arrMs - depMs) / 60000);
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h > 0 && m > 0) return `${h}h${String(m).padStart(2, '0')}p`;
+    if (h > 0) return `${h} giờ`;
+    return `${m} phút`;
+}
+
 function bookingHref(tripId, tripObj = null) {
     if (pickReturnForTripId) {
         return `seat-selection.html?tripId=${tripId}&outboundTripId=${pickReturnForTripId}`;
@@ -167,27 +190,60 @@ function bookingHref(tripId, tripObj = null) {
 
 function tripCard(trip) {
     const busName = trip.bus?.busName ?? 'Xe khách';
+    const typeLabel = busTypeLabel(busTypeCode(busName));
+    const totalSeats = trip.bus?.seatCount ?? 40;
     const avail = trip.availableSeats ?? 0;
-    const route = trip.route ? `${escapeHtml(trip.route.departure)} ➔ ${escapeHtml(trip.route.destination)}` : 'Tuyến đang cập nhật';
+    const depPlace = trip.route?.departure ? escapeHtml(trip.route.departure) : 'Điểm đi';
+    const destPlace = trip.route?.destination ? escapeHtml(trip.route.destination) : 'Điểm đến';
+    const depParts = splitIsoParts(trip.departureTime);
+    const arrParts = splitIsoParts(trip.arrivalTime);
+    const duration = computeDurationLabel(trip.departureTime, trip.arrivalTime);
+
+    const seatBadgeClass = avail <= 0
+        ? 'status-badge-danger'
+        : (avail <= 5 ? 'status-badge-warning' : 'status-badge-success');
+    const seatBadgeText = avail > 0 ? `Còn ${avail}/${totalSeats} chỗ` : 'Hết vé';
+
     return `
         <div class="col-md-6 col-lg-4">
-            <div class="card trip-card border-0 shadow-sm rounded-4 h-100 overflow-hidden" data-trip-id="${trip.id}">
+            <div class="card trip-card h-100 overflow-hidden" data-trip-id="${trip.id}">
                 <div class="trip-thumb-wrap">
-                    <img src="${busImage(busName)}" alt="${escapeHtml(busName)}" onerror="this.style.display='none'">
-                    <span class="badge badge-op text-white"><i class="bi bi-bus-front me-1"></i>${escapeHtml(busName)}</span>
-                    <span class="badge badge-seats ${avail > 0 ? 'bg-success' : 'bg-danger'}">${avail > 0 ? `Còn ${avail} chỗ` : 'Hết vé'}</span>
-                    <div class="route-overlay"><div class="fw-extrabold">${route}</div></div>
+                    <img src="${busImage(busName)}" alt="${escapeHtml(busName)}" loading="lazy" onerror="this.style.display='none'">
+                    <span class="badge badge-op"><i class="bi bi-bus-front text-primary me-1"></i>${escapeHtml(busName)}</span>
+                    <span class="badge status-badge badge-seats ${seatBadgeClass} tabular-nums">${seatBadgeText}</span>
+                    <span class="trip-type-tag">${escapeHtml(typeLabel)}</span>
                 </div>
-                <div class="card-body p-4 d-flex flex-column">
-                    ${trip.route ? ratingHtml(trip.route.id) : ''}
-                    <div class="small text-muted mb-3">
-                        <div class="mb-1"><i class="bi bi-clock text-success me-1"></i>Khởi hành: <strong class="text-dark">${formatDateTime(trip.departureTime)}</strong></div>
-                        <div class="mb-1"><i class="bi bi-flag text-danger me-1"></i>Dự kiến đến: ${formatDateTime(trip.arrivalTime)}</div>
-                        <div><i class="bi bi-upc-scan me-1"></i>Biển số: <span class="font-monospace">${escapeHtml(trip.bus?.licensePlate ?? '')}</span> · ${trip.bus?.seatCount ?? 40} chỗ</div>
+                <div class="card-body p-3 p-xl-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        ${trip.route ? ratingHtml(trip.route.id) : '<span></span>'}
+                        <span class="plate-pill">${escapeHtml(trip.bus?.licensePlate ?? '—')}</span>
                     </div>
-                    <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
-                        <div><span class="text-muted small d-block">Giá vé</span><span class="fs-5 fw-bold text-danger">${formatMoney(trip.price)}</span></div>
-                        <a href="${bookingHref(trip.id)}" class="btn btn-primary fw-bold px-3 btn-book-outbound" data-trip-id="${trip.id}">Chọn ghế & Đặt vé</a>
+
+                    <div class="trip-timeline d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <div class="trip-time-node text-start">
+                            <div class="time-val">${escapeHtml(depParts.time)}</div>
+                            <div class="place-val" title="${depPlace}">${depPlace}</div>
+                            <div class="date-val">${escapeHtml(depParts.date)}</div>
+                        </div>
+                        <div class="trip-timeline-track">
+                            <span class="trip-duration-pill"><i class="bi bi-clock me-1"></i>${escapeHtml(duration)}</span>
+                            <div class="trip-dotted-line"><span></span></div>
+                        </div>
+                        <div class="trip-time-node text-end">
+                            <div class="time-val">${escapeHtml(arrParts.time)}</div>
+                            <div class="place-val ms-auto" title="${destPlace}">${destPlace}</div>
+                            <div class="date-val">${escapeHtml(arrParts.date || depParts.date)}</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <span class="text-muted d-block" style="font-size:0.74rem;font-weight:600;">Giá vé / khách</span>
+                            <span class="trip-price-tag">${formatMoney(trip.price)}</span>
+                        </div>
+                        <a href="${bookingHref(trip.id)}" class="btn ${avail > 0 ? 'btn-cta' : 'btn-outline-secondary'} px-3 py-2 btn-book-outbound" data-trip-id="${trip.id}">
+                            Chọn ghế <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -196,10 +252,11 @@ function tripCard(trip) {
 
 function emptyState(message, showResetButton = true) {
     const resetBtn = showResetButton
-        ? '<div><button type="button" class="btn btn-outline-primary btn-sm" id="btnShowAll">Xem tất cả chuyến xe</button></div>'
+        ? '<div class="mt-2"><button type="button" class="btn btn-outline-primary btn-sm fw-semibold px-3" id="btnShowAll"><i class="bi bi-arrow-counterclockwise me-1"></i>Xem tất cả chuyến xe</button></div>'
         : '';
-    return `<div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-5 text-center">
-        <p class="text-muted mb-2">${message ?? 'Không tìm thấy chuyến xe nào phù hợp với điều kiện tìm kiếm.'}</p>
+    return `<div class="col-12"><div class="card p-5 text-center">
+        <div class="mx-auto mb-2 text-muted" style="font-size:2rem;"><i class="bi bi-search"></i></div>
+        <p class="text-muted fw-medium mb-2">${message ?? 'Không tìm thấy chuyến xe nào phù hợp với điều kiện tìm kiếm.'}</p>
         ${resetBtn}
     </div></div>`;
 }
@@ -217,18 +274,19 @@ function renderTripsPagination(totalPages) {
         return;
     }
     const pageBtn = (page, label, disabled, active) => `
-        <button type="button" class="btn btn-sm ${active ? 'btn-primary' : 'btn-outline-secondary'}" data-page="${page}" ${disabled ? 'disabled' : ''}>${label}</button>`;
-    const buttons = [pageBtn(currentTripsPage - 1, 'Trang trước', currentTripsPage === 1, false)];
+        <button type="button" class="btn btn-sm tabular-nums ${active ? 'btn-primary' : 'btn-outline-secondary'}" data-page="${page}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+    const buttons = [pageBtn(currentTripsPage - 1, '<i class="bi bi-chevron-left me-1"></i>Trước', currentTripsPage === 1, false)];
     for (let page = 1; page <= totalPages; page += 1) buttons.push(pageBtn(page, page, false, page === currentTripsPage));
-    buttons.push(pageBtn(currentTripsPage + 1, 'Trang tiếp theo', currentTripsPage === totalPages, false));
+    buttons.push(pageBtn(currentTripsPage + 1, 'Tiếp<i class="bi bi-chevron-right ms-1"></i>', currentTripsPage === totalPages, false));
     box.innerHTML = buttons.join('');
 }
 
-// Phân trang phía client: allTrips đã tải hết từ server, đổi trang chỉ cắt lại mảng, không gọi lại API
 function renderTripsPage() {
     const { page, totalPages, pageItems } = paginate(allTrips, currentTripsPage, TRIPS_PAGE_SIZE);
     currentTripsPage = page;
-    $('tripCountText').textContent = allTrips.length ? `Hiển thị ${pageItems.length} trên ${allTrips.length} chuyến` : '';
+    const countEl = $('tripCountText');
+    countEl.textContent = allTrips.length ? `Hiển thị ${pageItems.length} / ${allTrips.length} chuyến` : '';
+    countEl.classList.toggle('d-none', !allTrips.length);
     $('tripsGrid').innerHTML = pageItems.length ? pageItems.map((t) => tripCard(t)).join('')
         : emptyState(pickReturnForTripId ? 'Không tìm thấy chuyến về phù hợp. Vui lòng đổi ngày hoặc điểm đến.' : null, !pickReturnForTripId);
     $('btnShowAll')?.addEventListener('click', resetSearch);
@@ -260,8 +318,8 @@ async function search() {
     const f = filters();
     syncUrl(f);
     $('outboundTitle').textContent = pickReturnForTripId
-        ? 'Chuyến Về'
-        : (isRoundTrip() && $('returnDateInput').value ? 'Chuyến Đi' : 'Các Chuyến Xe Đang Mở Bán');
+        ? 'Chọn Chuyến Về'
+        : (isRoundTrip() && $('returnDateInput').value ? 'Chọn Chuyến Đi' : 'Các Chuyến Xe Đang Mở Bán');
     try {
         const data = await gql(SEARCH, f);
         let trips = data.searchTrips ?? [];
@@ -270,11 +328,11 @@ async function search() {
             trips = filterEligibleReturnTrips(trips, outboundTripRef);
         }
 
-        // Vé khứ hồi: chỉ hiện kết quả khi CẢ 2 chiều đều có chuyến hợp lệ (tách riêng bộ lọc giờ/loại xe cho chiều về)
         if (!pickReturnForTripId && isRoundTrip() && $('returnDateInput').value) {
             if (!trips.length) {
                 allTrips = [];
                 $('tripCountText').textContent = '';
+                $('tripCountText').classList.add('d-none');
                 $('tripsGrid').innerHTML = emptyState('Không tìm thấy chuyến đi phù hợp với điều kiện tìm kiếm.');
                 $('btnShowAll')?.addEventListener('click', resetSearch);
                 $('tripsPagination').innerHTML = '';
@@ -285,6 +343,7 @@ async function search() {
             if (!returnTrips.length) {
                 allTrips = [];
                 $('tripCountText').textContent = '';
+                $('tripCountText').classList.add('d-none');
                 $('tripsGrid').innerHTML = emptyState(
                     'Không tìm thấy chuyến về phù hợp vào ngày đã chọn. Vui lòng đổi ngày về hoặc điểm đến.', false);
                 $('tripsPagination').innerHTML = '';
@@ -294,6 +353,7 @@ async function search() {
             if (!trips.length) {
                 allTrips = [];
                 $('tripCountText').textContent = '';
+                $('tripCountText').classList.add('d-none');
                 $('tripsGrid').innerHTML = emptyState(
                     'Không có chuyến về nào khởi hành sau giờ đến dự kiến của chuyến đi trong ngày đã chọn. Vui lòng chọn ngày về muộn hơn.', false);
                 $('tripsPagination').innerHTML = '';
@@ -356,10 +416,10 @@ async function loadRoutesAndRatings() {
         $('popularSection').classList.toggle('d-none', routes.length === 0);
         $('routesGrid').innerHTML = routes.map((r) => `
             <div class="col-sm-6 col-lg-3">
-                <div class="card dest-card border-0 shadow-sm rounded-4" data-dep="${escapeHtml(r.departure)}" data-dest="${escapeHtml(r.destination)}">
-                    <img src="${destImage(r.destination)}" alt="${escapeHtml(r.destination)}" onerror="this.style.display='none'">
+                <div class="card dest-card border-0" data-dep="${escapeHtml(r.departure)}" data-dest="${escapeHtml(r.destination)}">
+                    <img src="${destImage(r.destination)}" alt="${escapeHtml(r.destination)}" loading="lazy" onerror="this.style.display='none'">
                     <div class="dest-overlay">
-                        <span class="badge badge-km">${r.distanceKm} km</span>
+                        <span class="badge badge-km"><i class="bi bi-signpost-2 me-1"></i>${r.distanceKm} km</span>
                         <div class="route-label">${escapeHtml(r.departure)} ➔ ${escapeHtml(r.destination)}</div>
                     </div>
                 </div>
@@ -394,7 +454,6 @@ async function loadRolePanels() {
     }
 }
 
-// Đang ở bước chọn chuyến VỀ cho vé khứ hồi: thu gọn hero-copy nhưng giữ lại thanh đổi ngày về + bộ lọc giờ/loại xe/sắp xếp
 function setupPickReturnMode() {
     if (!pickReturnForTripId) return;
     document.querySelector('.hero-copy')?.classList.add('d-none');
@@ -445,6 +504,5 @@ if (pickReturnForTripId) {
     loadOutboundReference().then(search);
 } else {
     loadRolePanels();
-    // Nạp điểm đánh giá trước để thẻ chuyến hiện luôn số sao
     loadRoutesAndRatings().then(search);
 }

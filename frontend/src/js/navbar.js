@@ -15,7 +15,7 @@ export function updateNotificationBadgeCount(unreadCount) {
     badge.classList.toggle('d-none', count <= 0);
 }
 
-// Thanh điều hướng theo vai trò (tương đương fragments/navbar.html cũ), vẽ vào <div id="navbar">
+// Thanh điều hướng theo vai trò (kính mờ Light Mode), vẽ vào <div id="navbar">
 export function renderNavbar(activeKey) {
     const container = document.getElementById('navbar');
     if (!container) return;
@@ -40,25 +40,25 @@ export function renderNavbar(activeKey) {
         const manageActive = ['buses', 'routes', 'trips', 'admin-users', 'admin-tickets', 'refunds', 'promotions'].includes(activeKey) ? ' active' : '';
         items.push(`
             <div class="dropdown d-inline-block">
-                <a class="nav-link dropdown-toggle${manageActive}" href="#" role="button" data-bs-toggle="dropdown">Quản lý hệ thống</a>
-                <ul class="dropdown-menu shadow border-0">
+                <a class="nav-link dropdown-toggle${manageActive}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Quản lý hệ thống</a>
+                <ul class="dropdown-menu">
                     <li><a class="dropdown-item" href="buses.html"><i class="bi bi-bus-front text-primary me-2"></i>Quản lý Xe</a></li>
                     <li><a class="dropdown-item" href="routes.html"><i class="bi bi-signpost-split text-success me-2"></i>Quản lý Tuyến</a></li>
-                    <li><a class="dropdown-item" href="trips.html"><i class="bi bi-calendar2-check text-danger me-2"></i>Quản lý Chuyến</a></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item" href="admin-tickets.html"><i class="bi bi-ticket-detailed text-warning me-2"></i>Quản lý Vé đặt</a></li>
-                    <li><a class="dropdown-item" href="refunds.html"><i class="bi bi-cash-coin text-success me-2"></i>Duyệt hoàn tiền</a></li>
-                    <li><a class="dropdown-item" href="admin-users.html"><i class="bi bi-people text-info me-2"></i>Quản lý Người dùng & NV</a></li>
+                    <li><a class="dropdown-item" href="trips.html"><i class="bi bi-calendar2-check text-primary me-2"></i>Quản lý Chuyến</a></li>
+                    <li><hr class="dropdown-divider my-1"></li>
+                    <li><a class="dropdown-item" href="admin-tickets.html"><i class="bi bi-ticket-detailed text-primary me-2"></i>Quản lý Vé đặt</a></li>
+                    <li><a class="dropdown-item" href="refunds.html"><i class="bi bi-cash-coin text-warning me-2"></i>Duyệt hoàn tiền</a></li>
+                    <li><a class="dropdown-item" href="admin-users.html"><i class="bi bi-people text-primary me-2"></i>Quản lý Người dùng & NV</a></li>
                     <li><a class="dropdown-item" href="promotions.html"><i class="bi bi-percent text-danger me-2"></i>Mã khuyến mãi</a></li>
                 </ul>
             </div>`);
     }
 
-    const bellActive = activeKey === 'notifications' ? ' border-primary text-primary' : ' text-secondary';
+    const bellActive = activeKey === 'notifications' ? ' is-active' : '';
     const userBlock = user
-        ? `<a href="notifications.html" class="btn btn-light border rounded-circle position-relative d-inline-flex align-items-center justify-content-center${bellActive}" style="width: 38px; height: 38px;" title="Thông báo">
-               <i class="bi bi-bell-fill"></i>
-               <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+        ? `<a href="notifications.html" class="notif-bell-btn${bellActive}" title="Thông báo" aria-label="Thông báo">
+               <i class="bi bi-bell"></i>
+               <span id="notificationBadge" class="notif-badge d-none">0</span>
            </a>
            <a href="profile.html" class="user-chip" title="Xem & cập nhật hồ sơ cá nhân">
                <span class="avatar"><i class="bi bi-person-fill"></i></span>
@@ -72,7 +72,7 @@ export function renderNavbar(activeKey) {
     container.innerHTML = `
         <header class="app-header">
             <nav class="navbar navbar-expand-lg container-fluid px-3 px-lg-4">
-                <div class="d-flex flex-wrap align-items-center justify-content-between w-100 py-2 py-lg-0" style="min-height: 80px;">
+                <div class="d-flex flex-wrap align-items-center justify-content-between w-100 py-2 py-lg-0" style="min-height: 74px;">
                     <a href="index.html" class="d-flex align-items-center gap-3 text-decoration-none flex-shrink-0">
                         <span class="logo-badge"><i class="bi bi-bus-front-fill"></i></span>
                         <span class="d-flex flex-column">
@@ -81,7 +81,7 @@ export function renderNavbar(activeKey) {
                         </span>
                     </a>
 
-                    <button class="navbar-toggler d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <button class="navbar-toggler d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="Mở menu điều hướng">
                         <span class="navbar-toggler-icon"></span>
                     </button>
 
