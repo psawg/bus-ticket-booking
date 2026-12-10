@@ -28,8 +28,8 @@ Nền tảng web đặt vé xe khách trực tuyến và điều hành nhà xe x
 | STT | MSSV | Họ và tên | Nhiệm vụ chính phụ trách | Tỷ lệ đóng góp |
 | :---: | :---: | :--- | :--- | :---: |
 | 1 | `3121410418` | **Phạm Đặng Phước Sang** | Thiết kế kiến trúc Backend (Spring Boot 4, GraphQL, Security JWT), xây dựng lõi đặt vé một chiều/khứ hồi, thanh toán VNPay, hủy/hoàn tiền, phân hệ quản trị (tuyến, xe, chuyến, khuyến mãi), quầy bán vé POS, nâng cấp giao diện Light Mode và kiểm thử hệ thống. | **40%** |
-| 2 | `3123410139` | **Nguyễn Quốc Hưng** | Hoàn thiện giao diện các trang nghiệp vụ, chuẩn hóa dữ liệu mẫu, kiểm thử chức năng giao diện và biên soạn tài liệu báo cáo đồ án. | **30%** |
-| 3 | `3123410266` | **Dương Thạch Phú** | Chuẩn hóa và tách biệt kiến trúc Backend – Frontend, tích hợp đăng nhập Google (OAuth2) và phát triển Trợ lý ảo AI Chatbot (Spring AI – Gemini). | **30%** |
+| 2 | `3123410139` | **Nguyễn Quốc Hưng** | Hoàn thiện giao diện các trang nghiệp vụ, chuẩn hóa dữ liệu mẫu, kiểm thử chức năng giao diện và biên soạn tài liệu báo cáo đồ án. | **28%** |
+| 3 | `3123410266` | **Dương Thạch Phú** | Chuẩn hóa và tách biệt kiến trúc Backend – Frontend, tích hợp đăng nhập Google (OAuth2) và phát triển Trợ lý ảo AI Chatbot (Spring AI – Gemini). | **32%** |
 | **Tổng** | — | **3 thành viên (Nhóm 8)** | **Hoàn thành đồng bộ toàn bộ hạng mục đồ án học phần.** | **100%** |
 
 ---
