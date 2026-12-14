@@ -28,8 +28,8 @@ Nền tảng web đặt vé xe khách trực tuyến và điều hành nhà xe x
 | STT | MSSV | Họ và tên | Nhiệm vụ chính phụ trách | Tỷ lệ đóng góp |
 | :---: | :---: | :--- | :--- | :---: |
 | 1 | `3121410418` | **Phạm Đặng Phước Sang** | Thiết kế kiến trúc Backend (Spring Boot 4, GraphQL, Security JWT), xây dựng lõi đặt vé một chiều/khứ hồi, thanh toán VNPay, hủy/hoàn tiền, phân hệ quản trị (tuyến, xe, chuyến, khuyến mãi), quầy bán vé POS, nâng cấp giao diện Light Mode và kiểm thử hệ thống. | **40%** |
-| 2 | `3123410139` | **Nguyễn Quốc Hưng** | Hoàn thiện giao diện các trang nghiệp vụ, chuẩn hóa dữ liệu mẫu, kiểm thử chức năng giao diện và biên soạn tài liệu báo cáo đồ án. | **30%** |
-| 3 | `3123410266` | **Dương Thạch Phú** | Chuẩn hóa và tách biệt kiến trúc Backend – Frontend, tích hợp đăng nhập Google (OAuth2) và phát triển Trợ lý ảo AI Chatbot (Spring AI – Gemini). | **30%** |
+| 2 | `3123410139` | **Nguyễn Quốc Hưng** | Hoàn thiện giao diện các trang nghiệp vụ, chuẩn hóa dữ liệu mẫu, kiểm thử chức năng giao diện và biên soạn tài liệu báo cáo đồ án. | **28%** |
+| 3 | `3123410266` | **Dương Thạch Phú** | Chuẩn hóa và tách biệt kiến trúc Backend – Frontend, tích hợp đăng nhập Google (OAuth2) và phát triển Trợ lý ảo AI Chatbot (Spring AI – Gemini). | **32%** |
 | **Tổng** | — | **3 thành viên (Nhóm 8)** | **Hoàn thành đồng bộ toàn bộ hạng mục đồ án học phần.** | **100%** |
 
 ---
@@ -182,111 +182,96 @@ bus-ticket-booking/
 
 ## 8. Hướng dẫn cài đặt và chạy dự án
 
-### Yêu cầu môi trường
-* **Cách A (Chạy trực tiếp trên máy):**
-  * **JDK 25** (khuyến nghị `OpenJDK 25.0.1` — kiểm tra bằng lệnh `java -version`; nếu mở bằng **IntelliJ IDEA**, IDE hỗ trợ tự tải JDK 25 trong *Project Structure*).
-  * **Node.js 18+** và **npm**
-  * **MySQL 8.0** (cổng `3306`)
-* **Cách B (Chạy nhanh bằng Docker — không cần cài JDK 25, Node.js hay MySQL trên máy):**
-  * Chỉ cần cài **Docker Desktop**.
+Bạn có thể chọn **Cách A (chạy trực tiếp trên máy cục bộ)** hoặc **Cách B (chạy trọn gói bằng Docker Compose — không cần cài JDK 25, Node.js hay MySQL trên máy)**.
 
----
+### Yêu cầu môi trường (nếu chạy trực tiếp theo Cách A)
+* **JDK 25** (khuyến nghị `OpenJDK 25.0.1` — kiểm tra bằng `java -version`, hoặc tải tự động qua IntelliJ IDEA → *Project Structure → SDK*).
+* **Node.js 18+** và **npm** (kiểm tra bằng `node -v`).
+* **MySQL 8.0** đang chạy ở cổng `3306`.
 
-### Bước 1: Clone mã nguồn về máy
+### Bước 1: Clone mã nguồn
 ```bash
 git clone https://github.com/psawg/bus-ticket-booking.git
 cd bus-ticket-booking
 ```
 
 ### Bước 2: Tạo tệp cấu hình biến môi trường `.env`
-Sao chép `.env.example` thành `.env` ngay tại **thư mục gốc dự án** (`bus-ticket-booking/.env`). Tệp `.env` đã nằm trong `.gitignore` (không đẩy lên Git).
+Tạo tệp `.env` ở thư mục gốc dự án (tham khảo `.env.example`; tệp `.env` đã nằm trong `.gitignore`, **không commit lên Git**):
 
 ```env
-# ========================
-# 1. CẤU HÌNH BẮT BUỘC
-# ========================
+# === PHẦN BẮT BUỘC ===
+# 1. MySQL 8 cục bộ (nếu MySQL root không đặt mật khẩu thì giữ nguyên DB_PASSWORD= để trống, không xóa dòng này)
 DB_USERNAME=root
-# Lưu ý: Nếu MySQL cục bộ không đặt mật khẩu, VẪN GIỮ DÒNG DB_PASSWORD= ĐỂ TRỐNG (không xóa dòng này)
 DB_PASSWORD=mat_khau_mysql_cua_ban
 
-# Chế độ thanh toán (SIMULATOR chạy mô phỏng cục bộ 100% không cần mạng/key thật)
+# 2. Thanh toán VNPay (SIMULATOR mặc định chạy cục bộ không cần đăng ký; đổi sang SANDBOX nếu dùng VNPay Sandbox thật)
 VNPAY_MODE=SIMULATOR
 VNPAY_TMN_CODE=SGUBUS01
 VNPAY_HASH_SECRET=SGU_BUS_TICKET_HMAC_SHA512_SECRET_KEY_2026_DEMO
 
-# ========================
-# 2. CẤU HÌNH TÙY CHỌN (Bỏ dấu # nếu muốn bật tính năng tương ứng)
-# ========================
-# Gửi Email vé QR thật qua Gmail SMTP (mặc định tắt để không ảnh hưởng luồng chạy cục bộ)
+# === PHẦN TÙY CHỌN (bỏ dấu # và điền khóa thật khi cần kiểm thử tính năng mở rộng) ===
+# 3. Gửi Email vé QR thật qua Gmail SMTP (bật Xác minh 2 bước và dùng App Password 16 ký tự viết liền không dấu cách)
 MAIL_ENABLED=false
-# MAIL_HOST=smtp.gmail.com
-# MAIL_PORT=587
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
 # MAIL_USERNAME=your_email@gmail.com
-# MAIL_PASSWORD=your_16_char_app_password
+# MAIL_PASSWORD=your16charapppass
 # MAIL_FROM=
 
-# Đăng nhập Google OAuth2 (tùy chọn)
-# GOOGLE_CLIENT_ID=
-# GOOGLE_CLIENT_SECRET=
+# 4. Đăng nhập Google OAuth2 (redirect URI: http://localhost:8080/login/oauth2/code/google)
+# GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
+# GOOGLE_CLIENT_SECRET=your_google_client_secret
 
-# Trợ lý ảo Spring AI - Google Gemini (để trống/comment thì Chatbot tự chuyển sang chế độ fallback an toàn)
-# GEMINI_API_KEY=
+# 5. Trợ lý ảo AI - Google Gemini (nếu để comment/trống, Chatbot tự chạy ở chế độ fallback an toàn)
+# GEMINI_API_KEY=AIza...
 ```
 
----
+### Bước 3: Nạp cơ sở dữ liệu và khởi chạy
 
-### Bước 3A: Chạy trực tiếp trên máy cục bộ
+#### Cách A: Chạy trực tiếp trên máy cục bộ
 
-#### 1. Nạp cơ sở dữ liệu `bus_ticket_db` vào MySQL 8
-Chọn **1 trong 3 cách** phù hợp với môi trường của bạn:
-* **Windows PowerShell:**
-  ```powershell
-  Get-Content bus_ticket_db_backup.sql -Raw | mysql -u root -p
-  ```
-* **Command Prompt (CMD) / Git Bash / macOS / Linux:**
-  ```bash
-  mysql -u root -p < bus_ticket_db_backup.sql
-  ```
-* **MySQL Workbench:** Mở tệp `bus_ticket_db_backup.sql` → bấm **Execute** (biểu tượng tia sét).
+1. **Nạp tệp sao lưu cơ sở dữ liệu sạch `bus_ticket_db_backup.sql` vào MySQL 8:**
+   * **Windows PowerShell:**
+     ```powershell
+     Get-Content .us_ticket_db_backup.sql -Raw | mysql -u root -p
+     ```
+   * **Windows Command Prompt (CMD) / Git Bash / macOS / Linux:**
+     ```bash
+     mysql -u root -p < bus_ticket_db_backup.sql
+     ```
+   * **Hoặc dùng MySQL Workbench:** Mở *Server → Data Import → Import from Self-Contained File* → chọn `bus_ticket_db_backup.sql` → bấm *Start Import*.
+   *(Lưu ý: Nếu cơ sở dữ liệu `bus_ticket_db` trống, `DataInitializer` cũng tự động khởi tạo dữ liệu mẫu cơ bản khi Backend chạy).*
 
-*(Ghi chú: Nếu chưa nạp file SQL, ứng dụng vẫn có `DataInitializer` tự tạo dữ liệu nền cơ bản khi khởi động).*
+2. **Mở 2 cửa sổ Terminal chạy song song Backend và Frontend:**
+   * **Terminal 1 — Backend (Spring Boot 4, cổng `8080`):**
+     ```powershell
+     cd backend
+     # Windows PowerShell / CMD:
+     .\mvnw.cmd spring-boot:run
+     # macOS / Linux:
+     ./mvnw spring-boot:run
+     ```
+     *(Hoặc mở thư mục `backend/` bằng IntelliJ IDEA và bấm **Run** tại lớp `BusTicketBookingApplication`).*
+   * **Terminal 2 — Frontend (Vite, cổng `5173`):**
+     ```bash
+     cd frontend
+     npm install
+     npm run dev
+     ```
 
-#### 2. Khởi chạy song song 2 cửa sổ Terminal
-
-* **Terminal 1 — Khởi chạy Backend (Spring Boot 4, cổng `8080`):**
-  ```bash
-  cd backend
-  # Windows (PowerShell / CMD):
-  .\mvnw.cmd spring-boot:run
-  # macOS / Linux:
-  ./mvnw spring-boot:run
-  ```
-  *Xác nhận thành công:* Log hiển thị `Started BusTicketBookingApplication in ... seconds` và đang lắng nghe tại cổng `8080`.
-
-* **Terminal 2 — Khởi chạy Frontend (Vite, cổng `5173`):**
-  ```bash
-  cd frontend
-  npm install
-  npm run dev
-  ```
-  *Xác nhận thành công:* Log hiển thị `Local: http://localhost:5173/`.
-
----
-
-### Bước 3B: Hoặc chạy nhanh toàn hệ thống bằng Docker Compose
-Nếu máy chưa cài sẵn JDK 25 hoặc MySQL 8, chỉ cần chạy đúng 1 lệnh tại thư mục gốc (sau khi đã tạo `.env` ở Bước 2):
+#### Cách B: Chạy trọn gói bằng Docker Compose (khuyên dùng nếu máy chưa cài JDK 25 / MySQL 8)
+Đảm bảo **Docker Desktop** đang bật, sau đó chạy tại thư mục gốc dự án:
 ```bash
 docker compose up --build
 ```
 
----
-
-### Bước 4: Truy cập và kiểm tra ứng dụng
-Mở trình duyệt truy cập **`http://localhost:5173/index.html`** — nếu hiển thị danh sách các chuyến xe đang mở bán và không báo lỗi mất kết nối là hệ thống đã sẵn sàng.
-
-* **Web Application:** `http://localhost:5173/index.html`
-* **GraphQL Endpoint:** `http://localhost:8080/graphql`
-* **VNPay IPN Webhook:** `http://localhost:8080/api/vnpay/ipn`
+### Bước 4: Kiểm tra khởi động thành công
+* **Backend sẵn sàng:** Console Terminal 1 hiển thị `Tomcat started on port 8080` và `Started BusTicketBookingApplication` (không báo lỗi kết nối MySQL).
+* **Frontend sẵn sàng:** Mở trình duyệt truy cập **`http://localhost:5173/index.html`** — danh sách chuyến xe đang mở bán hiển thị đầy đủ và không có thông báo lỗi mất kết nối máy chủ.
+* **Các điểm truy cập chính:**
+  * **Web Application:** `http://localhost:5173/index.html`
+  * **GraphQL Endpoint:** `http://localhost:8080/graphql`
+  * **VNPay IPN Webhook:** `http://localhost:8080/api/vnpay/ipn`
 
 ---
 
